@@ -1,0 +1,43 @@
+class CustomerModel {
+  final String id;
+  final String companyName;
+  final String contactPerson;
+  final String mobile;
+  final String? whatsapp;
+  final String? email;
+  final String segment;
+  final String location;
+  final String city;
+  final String riskCategory;
+  final String status;
+
+  const CustomerModel({
+    required this.id,
+    required this.companyName,
+    required this.contactPerson,
+    required this.mobile,
+    this.whatsapp,
+    this.email,
+    required this.segment,
+    required this.location,
+    required this.city,
+    required this.riskCategory,
+    required this.status,
+  });
+
+  factory CustomerModel.fromJson(Map<String, dynamic> json) {
+    return CustomerModel(
+      id: json['id'].toString(),
+      companyName: json['company_name']?.toString() ?? '',
+      contactPerson: json['contact_person']?.toString() ?? '',
+      mobile: json['mobile']?.toString() ?? '',
+      whatsapp: json['whatsapp']?.toString(),
+      email: json['email']?.toString(),
+      segment: json['segment']?.toString() ?? 'garment',
+      location: json['location']?.toString() ?? '',
+      city: json['city']?.toString() ?? '',
+      riskCategory: json['risk_category']?.toString() ?? 'low',
+      status: json['status']?.toString() ?? 'clear',
+    );
+  }
+}
