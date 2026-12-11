@@ -27,9 +27,19 @@ class MainShellLayout extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authProvider).value;
     final role = user?.role ?? UserRole.fieldSalesExecutive;
+    final isDashboard = currentNavIndex == 0;
 
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: isDashboard ? AppColors.primaryDark : AppColors.surface,
+        foregroundColor: isDashboard ? Colors.white : AppColors.primary,
+        surfaceTintColor: Colors.transparent,
+        bottom: isDashboard
+            ? null
+            : const PreferredSize(
+                preferredSize: Size.fromHeight(1),
+                child: Divider(height: 1, color: AppColors.border),
+              ),
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -55,11 +65,11 @@ class MainShellLayout extends ConsumerWidget {
               child: Text(
                 title,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AppColors.textLight,
+                style: TextStyle(
+                  color: isDashboard ? AppColors.textLight : AppColors.primary,
                   fontSize: 17,
                   fontWeight: FontWeight.bold,
-                  letterSpacing: 0.6,
+                  letterSpacing: isDashboard ? 0.6 : 0,
                 ),
               ),
             ),

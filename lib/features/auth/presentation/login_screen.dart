@@ -8,6 +8,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/fs_button.dart';
 import '../../../core/widgets/fs_card.dart';
 import '../../../core/widgets/fs_text_field.dart';
+import '../../../core/widgets/auth_background.dart';
 import '../application/auth_notifier.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -21,6 +22,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  bool _rememberMe = true;
 
   @override
   void dispose() {
@@ -31,7 +33,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
-    await ref.read(authProvider.notifier).login(
+    await ref
+        .read(authProvider.notifier)
+        .login(
           email: _emailController.text,
           password: _passwordController.text,
         );
@@ -39,7 +43,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final authState = ref.read(authProvider);
     if (authState.hasError) {
       final err = authState.error;
-      final message = err is ApiException ? err.message : 'Unable to sign in. Please try again.';
+      final message = err is ApiException
+          ? err.message
+          : 'Unable to sign in. Please try again.';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(message), backgroundColor: AppColors.error),
       );
@@ -70,8 +76,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final isLoading = ref.watch(authProvider).isLoading;
 
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.primaryGradient),
+      body: AuthBackground(
         child: SafeArea(
           child: Column(
             children: [
@@ -79,66 +84,60 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 alignment: Alignment.centerLeft,
                 child: IconButton(
                   onPressed: () => context.go('/'),
-                  icon: const Icon(Icons.arrow_back, color: Colors.white),
+                  icon: const Icon(Icons.arrow_back, color: AppColors.primary),
                   tooltip: 'Back to Home',
                 ),
               ),
               Expanded(
                 child: Center(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(24),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 16,
+                    ),
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 420),
+                      constraints: const BoxConstraints(maxWidth: 550),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Container(
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(20),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: Colors.black26,
-                                  blurRadius: 12,
-                                  offset: Offset(0, 4),
-                                ),
-                              ],
-                            ),
-                            child: Image.asset(
-                              'assets/images/logo.png',
-                              height: 68,
-                              fit: BoxFit.contain,
-                              errorBuilder: (_, _, _) => const Icon(
-                                Icons.location_on_rounded,
-                                size: 56,
-                                color: AppColors.accent,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                          const Text('FIELD SERVICE', style: AppTextStyles.brandTitle),
-                          const SizedBox(height: 6),
-                          Text(
-                            'Sign in with your account',
-                            style: AppTextStyles.bodySecondary.copyWith(color: Colors.white70),
-                          ),
-                          const SizedBox(height: 24),
+                          const AuthBrandHeader(),
+                          const SizedBox(height: 20),
                           FsCard(
-                            padding: const EdgeInsets.all(24),
+                            padding: const EdgeInsets.all(30),
+                            borderRadius: 28,
                             child: Form(
                               key: _formKey,
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
+                                  Column(
+                                    children: [
+                                      Text(
+                                        'Welcome Back',
+                                        style: AppTextStyles.titleLarge
+                                            .copyWith(
+                                              color: AppColors.primary,
+                                              fontSize: 26,
+                                            ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      const Text(
+                                        'Sign in to your account',
+                                        style: AppTextStyles.bodySecondary,
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 20),
                                   FsTextField(
                                     label: 'Email Address',
-                                    hint: 'name@company.com',
+                                    hint: 'Enter your email address',
                                     controller: _emailController,
                                     prefixIcon: Icons.email_outlined,
                                     keyboardType: TextInputType.emailAddress,
                                     validator: (val) {
-                                      if (val == null || val.trim().isEmpty || !val.contains('@')) {
+                                      if (val == null ||
+                                          val.trim().isEmpty ||
+                                          !val.contains('@')) {
                                         return 'Enter a valid email address';
                                       }
                                       return null;
@@ -158,31 +157,74 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                       return null;
                                     },
                                   ),
-                                  Align(
-                                    alignment: Alignment.centerRight,
-                                    child: TextButton(
-                                      onPressed: _showForgotPasswordPlaceholder,
-                                      child: const Text('Forgot Password?'),
-                                    ),
+                                  Wrap(
+                                    alignment: WrapAlignment.spaceBetween,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    spacing: 8,
+                                    runSpacing: 4,
+                                    children: [
+                                      Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Checkbox(
+                                            value: _rememberMe,
+                                            activeColor: AppColors.accent,
+                                            checkColor: AppColors.primary,
+                                            visualDensity:
+                                                VisualDensity.compact,
+                                            materialTapTargetSize:
+                                                MaterialTapTargetSize
+                                                    .shrinkWrap,
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(4),
+                                            ),
+                                            onChanged: (value) => setState(
+                                              () =>
+                                                  _rememberMe = value ?? false,
+                                            ),
+                                          ),
+                                          const Text(
+                                            'Remember Me',
+                                            style: AppTextStyles.bodySecondary,
+                                          ),
+                                        ],
+                                      ),
+                                      TextButton(
+                                        onPressed:
+                                            _showForgotPasswordPlaceholder,
+                                        style: TextButton.styleFrom(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 4,
+                                          ),
+                                        ),
+                                        child: const Text('Forgot Password?'),
+                                      ),
+                                    ],
                                   ),
                                   const SizedBox(height: 8),
                                   FsButton(
                                     text: 'LOGIN',
                                     isLoading: isLoading,
                                     onPressed: _submit,
+                                    height: 62,
+                                    trailingIcon: Icons.chevron_right_rounded,
                                   ),
-                                  const SizedBox(height: 16),
+                                  const SizedBox(height: 12),
                                   Wrap(
                                     alignment: WrapAlignment.center,
-                                    crossAxisAlignment: WrapCrossAlignment.center,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
                                     children: [
                                       const Text(
                                         "Don't have an account? ",
                                         style: AppTextStyles.bodySecondary,
                                       ),
                                       TextButton(
-                                        onPressed: () => context.go('/register'),
-                                        child: const Text('Create New Account'),
+                                        onPressed: () =>
+                                            context.go('/register'),
+                                        child: const Text('Register'),
                                       ),
                                     ],
                                   ),
@@ -190,6 +232,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               ),
                             ),
                           ),
+                          const SizedBox(height: 16),
                         ],
                       ),
                     ),

@@ -1,56 +1,56 @@
 import 'package:flutter/material.dart';
 
-/// Color palette derived directly from the FIELD SERVICE logo:
-/// Deep Navy (#0E214D) -> Ocean Teal (#0F6270) -> Emerald Growth (#08A878).
+/// Color palette used by the Field Sales UI reference.
 class AppColors {
   const AppColors._();
 
-  // Brand Colors (Logo-Matched)
-  static const Color primary = Color(0xFF0E214D); // Deep Navy (bottom-right pin)
-  static const Color primaryDark = Color(0xFF081533); // Midnight Navy (AppBar / Drawer header)
-  static const Color primaryLight = Color(0xFF1A3A73);
-  static const Color teal = Color(0xFF0F6270); // Ocean Teal (mid gradient)
-  static const Color secondary = Color(0xFF0F6270);
-  static const Color accent = Color(0xFF08A878); // Emerald Green (growth arrow & top arc)
-  static const Color accentBright = Color(0xFF0FC283);
-  static const Color accentDark = Color(0xFF06825D);
+  // Field Sales brand colors.
+  static const Color primary = Color(0xFF141842);
+  static const Color primaryDark = Color(0xFF0A2E42);
+  static const Color primaryLight = Color(0xFF184E68);
+  static const Color teal = Color(0xFF127C7E);
+  static const Color secondary = teal;
+  static const Color accent = Color(0xFF0CA678);
+  static const Color accentBright = Color(0xFF18B886);
+  static const Color accentDark = Color(0xFF098560);
   static const Color accentLight = Color(0xFFE6F7F1);
 
   // Surfaces
-  static const Color background = Color(0xFFF4F8FA);
-  static const Color backgroundAlt = Color(0xFFEAF2F5);
+  static const Color background = Color(0xFFFAFAFA);
+  static const Color backgroundAlt = Color(0xFFF0F5F7);
   static const Color surface = Colors.white;
-  static const Color surfaceAlt = Color(0xFFF8FAFC);
+  static const Color surfaceAlt = Color(0xFFF7F9FA);
 
   // Text
-  static const Color textPrimary = Color(0xFF0E214D);
-  static const Color textDark = Color(0xFF1E293B);
-  static const Color textSecondary = Color(0xFF64748B);
+  static const Color textPrimary = Color(0xFF141842);
+  static const Color textDark = Color(0xFF141842);
+  static const Color textSecondary = Color(0xFF6B7280);
   static const Color textLight = Colors.white;
-  static const Color textHint = Color(0xFF94A3B8);
+  static const Color textHint = Color(0xFF9CA3AF);
 
   // Borders & Greyscale
-  static const Color border = Color(0xFFCBD5E1);
-  static const Color borderLight = Color(0xFFE2E8F0);
-  static const Color grey500 = Color(0xFF64748B);
+  static const Color border = Color(0xFFE5E7EB);
+  static const Color borderLight = Color(0xFFE5E7EB);
+  static const Color grey500 = Color(0xFF6B7280);
 
   // Semantic Status
-  static const Color success = Color(0xFF08A878);
+  static const Color success = Color(0xFF0CA678);
   static const Color successLight = Color(0xFFE6F7F1);
-  static const Color warning = Color(0xFFF59E0B);
-  static const Color warningLight = Color(0xFFFEF3C7);
-  static const Color error = Color(0xFFDC2626);
-  static const Color errorLight = Color(0xFFFEE2E2);
-  static const Color info = Color(0xFF0284C7);
-  static const Color infoLight = Color(0xFFE0F2FE);
+  static const Color warning = Color(0xFFE5A323);
+  static const Color warningLight = Color(0xFFFFF8E6);
+  static const Color error = Color(0xFFD64545);
+  static const Color errorLight = Color(0xFFFDECEC);
+  static const Color info = Color(0xFF127C7E);
+  static const Color infoLight = Color(0xFFE6F4F4);
 
-  static const Color shadow = Color(0x0D0E214D);
+  static const Color shadow = Color(0x0D141842);
+  static const Color mintBackground = Color(0xFFEFFAF6);
 
   // Logo-inspired gradients
   static const LinearGradient primaryGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [primaryDark, primary, teal],
+    colors: [primary, primaryLight],
   );
 
   static const LinearGradient growthGradient = LinearGradient(

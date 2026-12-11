@@ -8,6 +8,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/fs_button.dart';
 import '../../../core/widgets/fs_card.dart';
 import '../../../core/widgets/fs_text_field.dart';
+import '../../../core/widgets/auth_background.dart';
 import '../application/auth_notifier.dart';
 import '../data/auth_models.dart';
 
@@ -43,7 +44,9 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _submitting = true);
     try {
-      await ref.read(authRepositoryProvider).register(
+      await ref
+          .read(authRepositoryProvider)
+          .register(
             fullName: _nameCtrl.text,
             email: _emailCtrl.text,
             mobileNumber: _mobileCtrl.text,
@@ -54,7 +57,9 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Registration successful! Please sign in with your credentials.'),
+          content: Text(
+            'Registration successful! Please sign in with your credentials.',
+          ),
           backgroundColor: AppColors.success,
         ),
       );
@@ -62,7 +67,9 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _submitting = false);
-      final msg = e is ApiException ? e.message : 'Registration failed. Please try again.';
+      final msg = e is ApiException
+          ? e.message
+          : 'Registration failed. Please try again.';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(msg), backgroundColor: AppColors.error),
       );
@@ -72,8 +79,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.primaryGradient),
+      body: AuthBackground(
         child: SafeArea(
           child: Column(
             children: [
@@ -81,7 +87,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                 alignment: Alignment.centerLeft,
                 child: IconButton(
                   onPressed: () => context.go('/login'),
-                  icon: const Icon(Icons.arrow_back, color: Colors.white),
+                  icon: const Icon(Icons.arrow_back, color: AppColors.primary),
                   tooltip: 'Back to Login',
                 ),
               ),
@@ -94,28 +100,41 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Text('Create Account', style: AppTextStyles.brandTitle),
-                          const SizedBox(height: 6),
-                          Text(
-                            'Register as a Sales Supervisor or Field Sales Executive',
-                            textAlign: TextAlign.center,
-                            style: AppTextStyles.bodySecondary.copyWith(color: Colors.white70),
-                          ),
+                          const AuthBrandHeader(),
                           const SizedBox(height: 20),
                           FsCard(
                             padding: const EdgeInsets.all(24),
+                            borderRadius: 24,
                             child: Form(
                               key: _formKey,
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
+                                  Column(
+                                    children: [
+                                      Text(
+                                        'Create Account',
+                                        style: AppTextStyles.titleLarge
+                                            .copyWith(color: AppColors.primary),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      const Text(
+                                        'Register as a Sales Supervisor or Field Sales Executive',
+                                        textAlign: TextAlign.center,
+                                        style: AppTextStyles.bodySecondary,
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 20),
                                   FsTextField(
                                     label: 'Full Name',
                                     hint: 'Enter your full name',
                                     controller: _nameCtrl,
                                     prefixIcon: Icons.person_outline,
                                     validator: (v) =>
-                                        (v == null || v.trim().length < 2) ? 'Enter full name' : null,
+                                        (v == null || v.trim().length < 2)
+                                        ? 'Enter full name'
+                                        : null,
                                   ),
                                   const SizedBox(height: 14),
                                   FsTextField(
@@ -124,7 +143,8 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                                     controller: _emailCtrl,
                                     prefixIcon: Icons.email_outlined,
                                     keyboardType: TextInputType.emailAddress,
-                                    validator: (v) => (v == null || !v.contains('@'))
+                                    validator: (v) =>
+                                        (v == null || !v.contains('@'))
                                         ? 'Enter a valid email'
                                         : null,
                                   ),
@@ -135,7 +155,8 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                                     controller: _mobileCtrl,
                                     prefixIcon: Icons.phone_outlined,
                                     keyboardType: TextInputType.phone,
-                                    validator: (v) => (v == null || v.trim().length < 10)
+                                    validator: (v) =>
+                                        (v == null || v.trim().length < 10)
                                         ? 'Enter a valid mobile number'
                                         : null,
                                   ),
@@ -145,11 +166,13 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                                     isExpanded: true,
                                     decoration: InputDecoration(
                                       labelText: 'Select Role',
-                                      prefixIcon: const Icon(Icons.badge_outlined),
+                                      prefixIcon: const Icon(
+                                        Icons.badge_outlined,
+                                      ),
                                       filled: true,
-                                      fillColor: AppColors.surface,
+                                      fillColor: AppColors.surfaceAlt,
                                       border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(10),
+                                        borderRadius: BorderRadius.circular(12),
                                       ),
                                     ),
                                     items: const [
@@ -163,7 +186,9 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                                       ),
                                     ],
                                     onChanged: (val) {
-                                      if (val != null) setState(() => _selectedRole = val);
+                                      if (val != null) {
+                                        setState(() => _selectedRole = val);
+                                      }
                                     },
                                   ),
                                   const SizedBox(height: 14),
@@ -208,7 +233,8 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                                   const SizedBox(height: 12),
                                   Wrap(
                                     alignment: WrapAlignment.center,
-                                    crossAxisAlignment: WrapCrossAlignment.center,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
                                     children: [
                                       const Text(
                                         'Already have an account? ',
