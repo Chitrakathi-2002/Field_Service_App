@@ -1,32 +1,69 @@
 import '../../../core/constants/api_endpoints.dart';
 import '../../../core/network/api_client.dart';
-import '../../auth/data/auth_models.dart';
 
-class TeamSummary {
+class SupervisorListItem {
   final String id;
-  final String name;
-  final String? territoryId;
-  final String? supervisorId;
-  final bool isActive;
-  final int memberCount;
+  final String fullName;
+  final String email;
+  final String mobileNumber;
+  final String accountStatus;
+  final int assignedExecutivesCount;
+  final int teamCustomersCount;
 
-  const TeamSummary({
+  const SupervisorListItem({
     required this.id,
-    required this.name,
-    this.territoryId,
-    this.supervisorId,
-    required this.isActive,
-    required this.memberCount,
+    required this.fullName,
+    required this.email,
+    required this.mobileNumber,
+    required this.accountStatus,
+    required this.assignedExecutivesCount,
+    required this.teamCustomersCount,
   });
 
-  factory TeamSummary.fromJson(Map<String, dynamic> json) {
-    return TeamSummary(
+  factory SupervisorListItem.fromJson(Map<String, dynamic> json) {
+    return SupervisorListItem(
       id: json['id'].toString(),
-      name: json['name']?.toString() ?? '',
-      territoryId: json['territory_id']?.toString(),
-      supervisorId: json['supervisor_id']?.toString(),
-      isActive: json['is_active'] as bool? ?? true,
-      memberCount: json['member_count'] as int? ?? 0,
+      fullName: json['full_name']?.toString() ?? '',
+      email: json['email']?.toString() ?? '',
+      mobileNumber: json['mobile_number']?.toString() ?? '',
+      accountStatus: json['account_status']?.toString() ?? 'ACTIVE',
+      assignedExecutivesCount: json['assigned_executives_count'] as int? ?? 0,
+      teamCustomersCount: json['team_customers_count'] as int? ?? 0,
+    );
+  }
+}
+
+class ExecutiveListItem {
+  final String id;
+  final String fullName;
+  final String email;
+  final String mobileNumber;
+  final String accountStatus;
+  final String? assignedSupervisorId;
+  final String? assignedSupervisorName;
+  final int totalCustomersAdded;
+
+  const ExecutiveListItem({
+    required this.id,
+    required this.fullName,
+    required this.email,
+    required this.mobileNumber,
+    required this.accountStatus,
+    this.assignedSupervisorId,
+    this.assignedSupervisorName,
+    required this.totalCustomersAdded,
+  });
+
+  factory ExecutiveListItem.fromJson(Map<String, dynamic> json) {
+    return ExecutiveListItem(
+      id: json['id'].toString(),
+      fullName: json['full_name']?.toString() ?? '',
+      email: json['email']?.toString() ?? '',
+      mobileNumber: json['mobile_number']?.toString() ?? '',
+      accountStatus: json['account_status']?.toString() ?? 'ACTIVE',
+      assignedSupervisorId: json['assigned_supervisor_id']?.toString(),
+      assignedSupervisorName: json['assigned_supervisor_name']?.toString(),
+      totalCustomersAdded: json['total_customers_added'] as int? ?? 0,
     );
   }
 }
@@ -34,81 +71,36 @@ class TeamSummary {
 class AdminRepository {
   final ApiClient apiClient;
 
-  AdminRepository({required this.apiClient});
+  AdminRepository(this.apiClient);
 
-  Future<List<UserProfile>> listUsers({UserRole? role, String? search}) async {
+  Future<List<SupervisorListItem>> listSupervisors() async {
     final res = await apiClient.get(
-      ApiEndpoints.users,
-      queryParameters: {
-        'page_size': 100,
-        if (role != null) 'role': role.apiValue,
-        if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
-      },
+      ApiEndpoints.adminSupervisors,
+      queryParameters: {'page_size': 100},
     );
-    final raw = res['data'] as List<dynamic>? ?? const [];
-    return raw.map((u) => UserProfile.fromJson(u as Map<String, dynamic>)).toList();
+    final list = res['data'] as List<dynamic>? ?? [];
+    return list.map((e) => SupervisorListItem.fromJson(e as Map<String, dynamic>)).toList();
   }
 
-  Future<UserProfile> createUser({
-    required String name,
-    required String email,
-    required String mobile,
-    required String password,
-    required UserRole role,
-    String? teamId,
-    String? region,
+  Future<List<ExecutiveListItem>> listExecutives() async {
+    final res = await apiClient.get(
+      ApiEndpoints.adminExecutives,
+      queryParameters: {'page_size': 100},
+    );
+    final list = res['data'] as List<dynamic>? ?? [];
+    return list.map((e) => ExecutiveListItem.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  Future<void> assignExecutiveToSupervisor({
+    required String executiveId,
+    required String supervisorId,
   }) async {
-    final res = await apiClient.post(
-      ApiEndpoints.users,
+    await apiClient.post(
+      ApiEndpoints.adminAssignments,
       data: {
-        'name': name.trim(),
-        'email': email.trim(),
-        'mobile': mobile.trim(),
-        'password': password,
-        'role': role.apiValue,
-        if (teamId != null && teamId.isNotEmpty) 'team_id': teamId,
-        if (region != null && region.trim().isNotEmpty) 'region': region.trim(),
+        'executive_id': executiveId,
+        'supervisor_id': supervisorId,
       },
     );
-    return UserProfile.fromJson(res['data'] as Map<String, dynamic>);
-  }
-
-  Future<UserProfile> toggleUserActive(String userId, bool isActive) async {
-    final res = await apiClient.patch(
-      ApiEndpoints.userById(userId),
-      data: {'is_active': isActive},
-    );
-    return UserProfile.fromJson(res['data'] as Map<String, dynamic>);
-  }
-
-  Future<List<TeamSummary>> listTeams() async {
-    final res = await apiClient.get(ApiEndpoints.teams, queryParameters: {'page_size': 100});
-    final raw = res['data'] as List<dynamic>? ?? const [];
-    return raw.map((t) => TeamSummary.fromJson(t as Map<String, dynamic>)).toList();
-  }
-
-  Future<TeamSummary> createTeam({
-    required String name,
-    String? supervisorId,
-  }) async {
-    final res = await apiClient.post(
-      ApiEndpoints.teams,
-      data: {
-        'name': name.trim(),
-        if (supervisorId != null && supervisorId.isNotEmpty) 'supervisor_id': supervisorId,
-      },
-    );
-    return TeamSummary.fromJson(res['data'] as Map<String, dynamic>);
-  }
-
-  Future<UserProfile> assignTeamMember({
-    required String teamId,
-    required String userId,
-  }) async {
-    final res = await apiClient.post(
-      ApiEndpoints.assignTeamMember(teamId),
-      data: {'user_id': userId},
-    );
-    return UserProfile.fromJson(res['data'] as Map<String, dynamic>);
   }
 }

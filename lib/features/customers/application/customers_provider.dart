@@ -4,10 +4,10 @@ import '../../../core/providers/core_providers.dart';
 import '../data/customer_models.dart';
 import '../data/customer_repository.dart';
 
-final customerRepositoryProvider = Provider<CustomerRepository>(
-  (ref) => CustomerRepository(apiClient: ref.watch(apiClientProvider)),
-);
+final customerRepositoryProvider = Provider<CustomerRepository>((ref) {
+  return CustomerRepository(ref.watch(apiClientProvider));
+});
 
-final customersListProvider = FutureProvider.autoDispose<List<CustomerModel>>((ref) async {
-  return ref.read(customerRepositoryProvider).listCustomers();
+final myCustomersProvider = FutureProvider.autoDispose<List<CustomerModel>>((ref) async {
+  return ref.watch(customerRepositoryProvider).listMyCustomers();
 });

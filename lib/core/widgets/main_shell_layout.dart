@@ -51,13 +51,16 @@ class MainShellLayout extends ConsumerWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Text(
-              title,
-              style: const TextStyle(
-                color: AppColors.textLight,
-                fontSize: 17,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 0.6,
+            Flexible(
+              child: Text(
+                title,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppColors.textLight,
+                  fontSize: 17,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 0.6,
+                ),
               ),
             ),
           ],
@@ -69,7 +72,7 @@ class MainShellLayout extends ConsumerWidget {
               child: InkWell(
                 onTap: () => context.go('/profile'),
                 borderRadius: BorderRadius.circular(20),
-                child: FsAvatar(name: user.name, radius: 16),
+                child: FsAvatar(name: user.fullName, radius: 16),
               ),
             ),
         ],
@@ -145,92 +148,62 @@ class MainShellLayout extends ConsumerWidget {
                   title: const Text('Dashboard', style: AppTextStyles.inputText),
                   onTap: () {
                     Navigator.pop(context);
-                    context.go('/dashboard');
-                  },
-                ),
-                ListTile(
-                  leading: const Icon(Icons.people_outline, color: AppColors.primary),
-                  title: const Text('Customers', style: AppTextStyles.inputText),
-                  onTap: () {
-                    Navigator.pop(context);
-                    context.go('/customers');
-                  },
-                ),
-                ListTile(
-                  leading: const Icon(Icons.explore_outlined, color: AppColors.primary),
-                  title: const Text('Visit Plan', style: AppTextStyles.inputText),
-                  onTap: () {
-                    Navigator.pop(context);
-                    context.go('/visits');
-                  },
-                ),
-                ListTile(
-                  leading: const Icon(Icons.filter_alt_outlined, color: AppColors.primary),
-                  title: const Text('Lead Pipeline', style: AppTextStyles.inputText),
-                  onTap: () {
-                    Navigator.pop(context);
-                    context.go('/leads');
-                  },
-                ),
-                ListTile(
-                  leading: const Icon(Icons.receipt_long_outlined, color: AppColors.primary),
-                  title: const Text('Invoices', style: AppTextStyles.inputText),
-                  onTap: () {
-                    Navigator.pop(context);
-                    context.go('/invoices');
-                  },
-                ),
-                ListTile(
-                  leading: const Icon(Icons.payments_outlined, color: AppColors.primary),
-                  title: const Text('Payments', style: AppTextStyles.inputText),
-                  onTap: () {
-                    Navigator.pop(context);
-                    context.go('/payments');
-                  },
-                ),
-                ListTile(
-                  leading: const Icon(Icons.request_quote_outlined, color: AppColors.primary),
-                  title: const Text('Expense Claims', style: AppTextStyles.inputText),
-                  onTap: () {
-                    Navigator.pop(context);
-                    context.go('/expenses');
-                  },
-                ),
-                ListTile(
-                  leading: const Icon(Icons.report_problem_outlined, color: AppColors.primary),
-                  title: const Text('Complaints', style: AppTextStyles.inputText),
-                  onTap: () {
-                    Navigator.pop(context);
-                    context.go('/complaints');
+                    context.go(role.dashboardRoute);
                   },
                 ),
                 if (role == UserRole.salesAdministrator) ...[
                   ListTile(
-                    leading: const Icon(Icons.manage_accounts_outlined, color: AppColors.primary),
-                    title: const Text('User Management', style: AppTextStyles.inputText),
+                    leading: const Icon(Icons.supervisor_account_outlined, color: AppColors.primary),
+                    title: const Text('Sales Supervisors', style: AppTextStyles.inputText),
                     onTap: () {
                       Navigator.pop(context);
-                      context.go('/users');
+                      context.go('/admin/supervisors');
                     },
                   ),
                   ListTile(
-                    leading: const Icon(Icons.groups_outlined, color: AppColors.primary),
-                    title: const Text('Team Management', style: AppTextStyles.inputText),
+                    leading: const Icon(Icons.badge_outlined, color: AppColors.primary),
+                    title: const Text('Field Sales Executives', style: AppTextStyles.inputText),
                     onTap: () {
                       Navigator.pop(context);
-                      context.go('/teams');
+                      context.go('/admin/executives');
+                    },
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.assignment_ind_outlined, color: AppColors.primary),
+                    title: const Text('Assign Supervisor', style: AppTextStyles.inputText),
+                    onTap: () {
+                      Navigator.pop(context);
+                      context.go('/admin/assign-supervisor');
                     },
                   ),
                 ],
-                if (role == UserRole.salesSupervisor || role == UserRole.fieldSalesExecutive)
+                if (role == UserRole.salesSupervisor)
                   ListTile(
                     leading: const Icon(Icons.groups_outlined, color: AppColors.primary),
                     title: const Text('My Team', style: AppTextStyles.inputText),
                     onTap: () {
                       Navigator.pop(context);
-                      context.go('/my-team');
+                      context.go('/supervisor/my-team');
                     },
                   ),
+                if (role == UserRole.fieldSalesExecutive) ...[
+                  ListTile(
+                    leading: const Icon(Icons.people_outline, color: AppColors.primary),
+                    title: const Text('My Customers', style: AppTextStyles.inputText),
+                    onTap: () {
+                      Navigator.pop(context);
+                      context.go('/executive/customers');
+                    },
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.person_add_alt_1_outlined, color: AppColors.primary),
+                    title: const Text('Add Customer', style: AppTextStyles.inputText),
+                    onTap: () {
+                      Navigator.pop(context);
+                      context.go('/executive/customers/add');
+                    },
+                  ),
+                ],
                 ListTile(
                   leading: const Icon(Icons.person_outline, color: AppColors.primary),
                   title: const Text('Profile', style: AppTextStyles.inputText),
@@ -257,36 +230,38 @@ class MainShellLayout extends ConsumerWidget {
   }
 
   Widget _buildBottomNav(BuildContext context, UserRole role) {
+    final items = switch (role) {
+      UserRole.salesAdministrator => const [
+          (icon: Icons.dashboard_outlined, active: Icons.dashboard, label: 'Dashboard', route: '/admin/dashboard'),
+          (icon: Icons.supervisor_account_outlined, active: Icons.supervisor_account, label: 'Supervisors', route: '/admin/supervisors'),
+          (icon: Icons.badge_outlined, active: Icons.badge, label: 'Executives', route: '/admin/executives'),
+          (icon: Icons.person_outline, active: Icons.person, label: 'Profile', route: '/profile'),
+        ],
+      UserRole.salesSupervisor => const [
+          (icon: Icons.dashboard_outlined, active: Icons.dashboard, label: 'Dashboard', route: '/supervisor/dashboard'),
+          (icon: Icons.groups_outlined, active: Icons.groups, label: 'My Team', route: '/supervisor/my-team'),
+          (icon: Icons.person_outline, active: Icons.person, label: 'Profile', route: '/profile'),
+        ],
+      UserRole.fieldSalesExecutive => const [
+          (icon: Icons.dashboard_outlined, active: Icons.dashboard, label: 'Dashboard', route: '/executive/dashboard'),
+          (icon: Icons.people_outline, active: Icons.people, label: 'Customers', route: '/executive/customers'),
+          (icon: Icons.person_add_alt_1_outlined, active: Icons.person_add_alt_1, label: 'Add', route: '/executive/customers/add'),
+          (icon: Icons.person_outline, active: Icons.person, label: 'Profile', route: '/profile'),
+        ],
+    };
+
     return NavigationBar(
-      selectedIndex: currentNavIndex.clamp(0, 3),
-      onDestinationSelected: (index) {
-        if (index == 0) context.go('/dashboard');
-        if (index == 1) context.go('/customers');
-        if (index == 2) context.go('/visits');
-        if (index == 3) context.go('/profile');
-      },
-      destinations: const [
-        NavigationDestination(
-          icon: Icon(Icons.dashboard_outlined),
-          selectedIcon: Icon(Icons.dashboard),
-          label: 'Home',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.people_outline),
-          selectedIcon: Icon(Icons.people),
-          label: 'Customers',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.explore_outlined),
-          selectedIcon: Icon(Icons.explore),
-          label: 'Visits',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.person_outline),
-          selectedIcon: Icon(Icons.person),
-          label: 'Profile',
-        ),
-      ],
+      selectedIndex: currentNavIndex.clamp(0, items.length - 1),
+      onDestinationSelected: (index) => context.go(items[index].route),
+      destinations: items
+          .map(
+            (e) => NavigationDestination(
+              icon: Icon(e.icon),
+              selectedIcon: Icon(e.active),
+              label: e.label,
+            ),
+          )
+          .toList(),
     );
   }
 }

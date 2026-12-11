@@ -1,17 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/core_providers.dart';
-import '../../auth/data/auth_models.dart';
 import '../data/admin_repository.dart';
 
-final adminRepositoryProvider = Provider<AdminRepository>(
-  (ref) => AdminRepository(apiClient: ref.watch(apiClientProvider)),
-);
-
-final adminUsersProvider = FutureProvider.autoDispose<List<UserProfile>>((ref) async {
-  return ref.read(adminRepositoryProvider).listUsers();
+final adminRepositoryProvider = Provider<AdminRepository>((ref) {
+  return AdminRepository(ref.watch(apiClientProvider));
 });
 
-final adminTeamsProvider = FutureProvider.autoDispose<List<TeamSummary>>((ref) async {
-  return ref.read(adminRepositoryProvider).listTeams();
+final adminSupervisorsProvider = FutureProvider.autoDispose<List<SupervisorListItem>>((ref) async {
+  return ref.watch(adminRepositoryProvider).listSupervisors();
+});
+
+final adminExecutivesProvider = FutureProvider.autoDispose<List<ExecutiveListItem>>((ref) async {
+  return ref.watch(adminRepositoryProvider).listExecutives();
 });

@@ -1,43 +1,40 @@
 class CustomerModel {
   final String id;
-  final String companyName;
-  final String contactPerson;
-  final String mobile;
-  final String? whatsapp;
+  final String customerName;
+  final String mobileNumber;
   final String? email;
-  final String segment;
-  final String location;
-  final String city;
-  final String riskCategory;
-  final String status;
+  final String? address;
+  final String createdByExecutiveId;
+  final String createdByExecutiveName;
+  final String? supervisorId;
+  final String? supervisorName;
+  final DateTime createdAt;
 
   const CustomerModel({
     required this.id,
-    required this.companyName,
-    required this.contactPerson,
-    required this.mobile,
-    this.whatsapp,
+    required this.customerName,
+    required this.mobileNumber,
     this.email,
-    required this.segment,
-    required this.location,
-    required this.city,
-    required this.riskCategory,
-    required this.status,
+    this.address,
+    required this.createdByExecutiveId,
+    required this.createdByExecutiveName,
+    this.supervisorId,
+    this.supervisorName,
+    required this.createdAt,
   });
 
   factory CustomerModel.fromJson(Map<String, dynamic> json) {
     return CustomerModel(
       id: json['id'].toString(),
-      companyName: json['company_name']?.toString() ?? '',
-      contactPerson: json['contact_person']?.toString() ?? '',
-      mobile: json['mobile']?.toString() ?? '',
-      whatsapp: json['whatsapp']?.toString(),
+      customerName: json['customer_name']?.toString() ?? '',
+      mobileNumber: json['mobile_number']?.toString() ?? '',
       email: json['email']?.toString(),
-      segment: json['segment']?.toString() ?? 'garment',
-      location: json['location']?.toString() ?? '',
-      city: json['city']?.toString() ?? '',
-      riskCategory: json['risk_category']?.toString() ?? 'low',
-      status: json['status']?.toString() ?? 'clear',
+      address: json['address']?.toString(),
+      createdByExecutiveId: json['created_by_executive_id'].toString(),
+      createdByExecutiveName: json['created_by_executive_name']?.toString() ?? '',
+      supervisorId: json['supervisor_id']?.toString(),
+      supervisorName: json['supervisor_name']?.toString(),
+      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ?? DateTime.now(),
     );
   }
 }

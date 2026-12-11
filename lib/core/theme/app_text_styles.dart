@@ -50,8 +50,19 @@ class AppTextStyles {
     color: AppColors.textDark,
   );
 
+  static const TextStyle bodyBold = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.bold,
+    color: AppColors.textDark,
+  );
+
   static const TextStyle bodySecondary = TextStyle(
     fontSize: 13,
+    color: AppColors.textSecondary,
+  );
+
+  static const TextStyle detailText = TextStyle(
+    fontSize: 12,
     color: AppColors.textSecondary,
   );
 
