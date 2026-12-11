@@ -58,15 +58,15 @@ class ProfileScreen extends ConsumerWidget {
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.phone_outlined, color: AppColors.primary),
-                  title: const Text('Mobile'),
-                  subtitle: Text(user.mobile),
+                  title: const Text('Mobile Number'),
+                  subtitle: Text(user.mobileNumber),
                 ),
                 const Divider(height: 1),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.map_outlined, color: AppColors.primary),
-                  title: const Text('Region'),
-                  subtitle: Text(user.region ?? 'Not specified'),
+                  leading: const Icon(Icons.verified_user_outlined, color: AppColors.primary),
+                  title: const Text('Account Status'),
+                  subtitle: Text(user.accountStatus),
                 ),
                 const Divider(height: 1),
                 ListTile(
@@ -97,9 +97,8 @@ class ProfileScreen extends ConsumerWidget {
     UserProfile user,
   ) async {
     final formKey = GlobalKey<FormState>();
-    final nameCtrl = TextEditingController(text: user.name);
-    final mobileCtrl = TextEditingController(text: user.mobile);
-    final regionCtrl = TextEditingController(text: user.region ?? '');
+    final nameCtrl = TextEditingController(text: user.fullName);
+    final mobileCtrl = TextEditingController(text: user.mobileNumber);
     var saving = false;
 
     await showDialog<void>(
@@ -114,23 +113,17 @@ class ProfileScreen extends ConsumerWidget {
               children: [
                 FsTextField(
                   label: 'Full Name',
-                  hint: 'Your name',
+                  hint: 'Your full name',
                   controller: nameCtrl,
                   validator: (v) => (v == null || v.trim().length < 2) ? 'Required' : null,
                 ),
                 const SizedBox(height: 10),
                 FsTextField(
-                  label: 'Mobile',
+                  label: 'Mobile Number',
                   hint: '10-digit mobile',
                   controller: mobileCtrl,
                   keyboardType: TextInputType.phone,
                   validator: (v) => (v == null || v.trim().length < 10) ? 'Min 10 digits' : null,
-                ),
-                const SizedBox(height: 10),
-                FsTextField(
-                  label: 'Region',
-                  hint: 'e.g. West (MH)',
-                  controller: regionCtrl,
                 ),
               ],
             ),
@@ -147,9 +140,8 @@ class ProfileScreen extends ConsumerWidget {
                   setState(() => saving = true);
                   try {
                     await ref.read(profileRepositoryProvider).updateProfile(
-                          name: nameCtrl.text,
-                          mobile: mobileCtrl.text,
-                          region: regionCtrl.text,
+                          fullName: nameCtrl.text,
+                          mobileNumber: mobileCtrl.text,
                         );
                     ref.invalidate(authProvider);
                     if (ctx.mounted) Navigator.pop(ctx);

@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -22,7 +21,7 @@ class _FakeRoleNotifier extends AuthNotifier {
 }
 
 void main() {
-  testWidgets('Redirects unauthenticated user to FIELD SERVICE LoginScreen', (tester) async {
+  testWidgets('Public HomeScreen opens first without forced login', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [authProvider.overrideWith(_FakeUnauthenticatedNotifier.new)],
@@ -31,32 +30,55 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('FIELD SERVICE'), findsOneWidget);
-    expect(find.text('SIGN IN'), findsOneWidget);
+    expect(find.text('Welcome to Field Service'), findsOneWidget);
+    expect(find.text('Login'), findsOneWidget);
+
+    await tester.tap(find.text('Login'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Create New Account'), findsOneWidget);
+    expect(find.text('Forgot Password?'), findsOneWidget);
   });
 
-  testWidgets('Routes Sales Administrator to Admin dashboard with live metrics', (tester) async {
+  testWidgets('RegistrationScreen only exposes Supervisor and Executive roles', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [authProvider.overrideWith(_FakeUnauthenticatedNotifier.new)],
+        child: const FieldServiceApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final createBtn = find.text('CREATE NEW ACCOUNT');
+    await tester.ensureVisible(createBtn);
+    await tester.tap(createBtn);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Create Account'), findsOneWidget);
+    expect(find.text('Sales Administrator'), findsNothing);
+  });
+
+  testWidgets('Routes Sales Administrator to AdminDashboardScreen', (tester) async {
     const admin = UserProfile(
       id: '11111111-1111-1111-1111-111111111111',
-      name: 'Admin User',
+      fullName: 'Admin User',
       email: 'admin@example.com',
-      mobile: '9000000001',
+      mobileNumber: '9000000001',
       role: UserRole.salesAdministrator,
-      isActive: true,
+      accountStatus: 'ACTIVE',
     );
 
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           authProvider.overrideWith(() => _FakeRoleNotifier(admin)),
-          dashboardDataProvider.overrideWith(
-            (ref) async => const DashboardData(
-              role: UserRole.salesAdministrator,
-              scopeLabel: 'Organization Overview',
-              metrics: [
-                DashboardMetric(key: 'total_users', label: 'Total Users', value: '12'),
-                DashboardMetric(key: 'total_teams', label: 'Sales Teams', value: '3'),
-              ],
+          adminDashboardProvider.overrideWith(
+            (ref) async => const AdminDashboardData(
+              totalSupervisors: 2,
+              totalExecutives: 5,
+              totalCustomers: 14,
+              assignedExecutives: 3,
+              unassignedExecutives: 2,
             ),
           ),
         ],
@@ -65,34 +87,32 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('FIELD SERVICE'), findsOneWidget);
+    expect(find.text('Administrator Dashboard'), findsOneWidget);
     expect(find.text('Welcome, Admin User'), findsOneWidget);
-    expect(find.text('Organization Overview'), findsOneWidget);
-    expect(find.text('User & Role Management'), findsOneWidget);
-    expect(find.byIcon(Icons.manage_accounts), findsOneWidget);
+    expect(find.text('Total Sales Supervisors'), findsOneWidget);
+    expect(find.text('14'), findsOneWidget);
   });
 
-  testWidgets('Routes Sales Supervisor to My Sales Team workspace', (tester) async {
+  testWidgets('Routes Sales Supervisor to SupervisorDashboardScreen', (tester) async {
     const supervisor = UserProfile(
       id: '22222222-2222-2222-2222-222222222222',
-      name: 'Supervisor User',
+      fullName: 'Supervisor User',
       email: 'sup@example.com',
-      mobile: '9000000002',
+      mobileNumber: '9000000002',
       role: UserRole.salesSupervisor,
-      isActive: true,
+      accountStatus: 'ACTIVE',
     );
 
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           authProvider.overrideWith(() => _FakeRoleNotifier(supervisor)),
-          dashboardDataProvider.overrideWith(
-            (ref) async => const DashboardData(
-              role: UserRole.salesSupervisor,
-              scopeLabel: 'Alpha Team',
-              metrics: [
-                DashboardMetric(key: 'team_members', label: 'Team Members', value: '5'),
-              ],
+          supervisorDashboardProvider.overrideWith(
+            (ref) async => const SupervisorDashboardData(
+              totalAssignedExecutives: 3,
+              totalTeamCustomers: 9,
+              activeTeamMembers: 3,
+              inactiveOrPendingTeamMembers: 0,
             ),
           ),
         ],
@@ -101,8 +121,41 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.text('Supervisor Dashboard'), findsOneWidget);
     expect(find.text('Welcome, Supervisor User'), findsOneWidget);
-    expect(find.text('Alpha Team'), findsOneWidget);
-    expect(find.text('My Sales Team'), findsOneWidget);
+    expect(find.text('Assigned Executives'), findsOneWidget);
+    expect(find.text('9'), findsOneWidget);
+  });
+
+  testWidgets('Routes Field Sales Executive to ExecutiveDashboardScreen', (tester) async {
+    const executive = UserProfile(
+      id: '33333333-3333-3333-3333-333333333333',
+      fullName: 'Executive User',
+      email: 'exec@example.com',
+      mobileNumber: '9000000003',
+      role: UserRole.fieldSalesExecutive,
+      accountStatus: 'ACTIVE',
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authProvider.overrideWith(() => _FakeRoleNotifier(executive)),
+          executiveDashboardProvider.overrideWith(
+            (ref) async => const ExecutiveDashboardData(
+              myTotalCustomers: 4,
+              assignedSupervisor: null,
+              accountInfo: executive,
+            ),
+          ),
+        ],
+        child: const FieldServiceApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Executive Dashboard'), findsOneWidget);
+    expect(find.text('My Total Customers'), findsOneWidget);
+    expect(find.text('4'), findsOneWidget);
   });
 }

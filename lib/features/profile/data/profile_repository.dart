@@ -11,16 +11,14 @@ class ProfileRepository {
   ProfileRepository({required this.apiClient});
 
   Future<UserProfile> updateProfile({
-    required String name,
-    required String mobile,
-    String? region,
+    required String fullName,
+    required String mobileNumber,
   }) async {
     final res = await apiClient.patch(
       ApiEndpoints.me,
       data: {
-        'name': name.trim(),
-        'mobile': mobile.trim(),
-        if (region != null && region.trim().isNotEmpty) 'region': region.trim(),
+        'full_name': fullName.trim(),
+        'mobile_number': mobileNumber.trim(),
       },
     );
     return UserProfile.fromJson(res['data'] as Map<String, dynamic>);

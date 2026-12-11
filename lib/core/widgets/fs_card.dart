@@ -15,7 +15,7 @@ class FsCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(16.0),
     this.backgroundColor,
     this.borderRadius = 16.0,
-    this.elevation = 4.0,
+    this.elevation = 2.0,
     this.border,
   });
 
@@ -26,18 +26,18 @@ class FsCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: backgroundColor ?? AppColors.surface,
         borderRadius: BorderRadius.circular(borderRadius),
-        border: border,
+        border: border ?? Border.all(color: AppColors.border),
         boxShadow: elevation > 0
             ? [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: elevation * 2,
-                  offset: Offset(0, elevation / 2),
+                  color: AppColors.shadow,
+                  blurRadius: elevation * 6,
+                  offset: Offset(0, elevation * 2),
                 ),
               ]
             : null,
       ),
-      child: child,
+      child: Material(type: MaterialType.transparency, child: child),
     );
   }
 }
