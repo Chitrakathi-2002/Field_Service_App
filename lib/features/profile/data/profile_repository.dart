@@ -32,10 +32,7 @@ class ProfileRepository {
   }) async {
     await apiClient.post(
       ApiEndpoints.changePassword,
-      data: {
-        'current_password': currentPassword,
-        'new_password': newPassword,
-      },
+      data: {'current_password': currentPassword, 'new_password': newPassword},
     );
   }
 }

@@ -13,13 +13,13 @@ class ApiClient {
     String? baseUrl,
     void Function()? onSessionExpired,
   }) : _dio = Dio(
-          BaseOptions(
-            baseUrl: baseUrl ?? AppConfig.apiBaseUrl,
-            connectTimeout: const Duration(seconds: 10),
-            receiveTimeout: const Duration(seconds: 20),
-            headers: const {'Content-Type': 'application/json'},
-          ),
-        ) {
+         BaseOptions(
+           baseUrl: baseUrl ?? AppConfig.apiBaseUrl,
+           connectTimeout: const Duration(seconds: 10),
+           receiveTimeout: const Duration(seconds: 20),
+           headers: const {'Content-Type': 'application/json'},
+         ),
+       ) {
     _dio.interceptors.add(
       AuthInterceptor(
         storage: storage,
@@ -29,24 +29,15 @@ class ApiClient {
     );
   }
 
-  Future<Map<String, dynamic>> get(
-    String path, {
-    Map<String, dynamic>? queryParameters,
-  }) async {
+  Future<Map<String, dynamic>> get(String path, {Map<String, dynamic>? queryParameters}) async {
     return _guard(() => _dio.get<Map<String, dynamic>>(path, queryParameters: queryParameters));
   }
 
-  Future<Map<String, dynamic>> post(
-    String path, {
-    Object? data,
-  }) async {
+  Future<Map<String, dynamic>> post(String path, {Object? data}) async {
     return _guard(() => _dio.post<Map<String, dynamic>>(path, data: data));
   }
 
-  Future<Map<String, dynamic>> patch(
-    String path, {
-    Object? data,
-  }) async {
+  Future<Map<String, dynamic>> patch(String path, {Object? data}) async {
     return _guard(() => _dio.patch<Map<String, dynamic>>(path, data: data));
   }
 

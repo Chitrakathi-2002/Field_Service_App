@@ -8,8 +8,13 @@ final adminRepositoryProvider = Provider<AdminRepository>(
   (ref) => AdminRepository(apiClient: ref.watch(apiClientProvider)),
 );
 
+/// Approved (active or deactivated) accounts. Pending and rejected requests are listed apart.
 final adminUsersProvider = FutureProvider.autoDispose<List<UserProfile>>((ref) async {
-  return ref.read(adminRepositoryProvider).listUsers();
+  return ref.read(adminRepositoryProvider).listUsers(status: UserStatus.active);
+});
+
+final adminPendingUsersProvider = FutureProvider.autoDispose<List<UserProfile>>((ref) async {
+  return ref.read(adminRepositoryProvider).listUsers(status: UserStatus.pending);
 });
 
 final adminTeamsProvider = FutureProvider.autoDispose<List<TeamSummary>>((ref) async {

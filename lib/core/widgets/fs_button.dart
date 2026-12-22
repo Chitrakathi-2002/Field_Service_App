@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 
-enum FsButtonType { primary, secondary, danger }
+enum FsButtonType { primary, secondary, danger, onDark }
 
 class FsButton extends StatelessWidget {
   final String text;
@@ -38,6 +38,9 @@ class FsButton extends StatelessWidget {
       case FsButtonType.secondary:
         backgroundColor = Colors.transparent;
         foregroundColor = isDisabled ? AppColors.primary.withValues(alpha: 0.5) : AppColors.primary;
+      case FsButtonType.onDark:
+        backgroundColor = Colors.transparent;
+        foregroundColor = isDisabled ? AppColors.textOnDarkMuted : AppColors.textLight;
       case FsButtonType.danger:
         backgroundColor = isDisabled ? AppColors.error.withValues(alpha: 0.5) : AppColors.error;
         foregroundColor = Colors.white;
@@ -57,14 +60,23 @@ class FsButton extends StatelessWidget {
                 Icon(icon, size: 18, color: foregroundColor),
                 const SizedBox(width: 8),
               ],
-              Text(text, style: AppTextStyles.buttonText.copyWith(color: foregroundColor)),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    text,
+                    maxLines: 1,
+                    style: AppTextStyles.buttonText.copyWith(color: foregroundColor),
+                  ),
+                ),
+              ),
             ],
           );
 
     return SizedBox(
       width: width ?? double.infinity,
       height: height,
-      child: type == FsButtonType.secondary
+      child: type == FsButtonType.secondary || type == FsButtonType.onDark
           ? OutlinedButton(
               onPressed: isDisabled ? null : onPressed,
               style: OutlinedButton.styleFrom(

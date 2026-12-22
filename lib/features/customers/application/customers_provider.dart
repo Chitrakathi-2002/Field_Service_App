@@ -11,3 +11,7 @@ final customerRepositoryProvider = Provider<CustomerRepository>(
 final customersListProvider = FutureProvider.autoDispose<List<CustomerModel>>((ref) async {
   return ref.read(customerRepositoryProvider).listCustomers();
 });
+
+final customerByIdProvider = FutureProvider.autoDispose.family<CustomerModel, String>((ref, id) {
+  return ref.read(customerRepositoryProvider).getCustomer(id);
+});

@@ -35,25 +35,13 @@ class AppTextStyles {
     color: AppColors.textDark,
   );
 
-  static const TextStyle inputHint = TextStyle(
-    color: AppColors.textHint,
-    fontSize: 13,
-  );
+  static const TextStyle inputHint = TextStyle(color: AppColors.textHint, fontSize: 13);
 
-  static const TextStyle inputText = TextStyle(
-    fontSize: 14,
-    color: AppColors.textPrimary,
-  );
+  static const TextStyle inputText = TextStyle(fontSize: 14, color: AppColors.textPrimary);
 
-  static const TextStyle body = TextStyle(
-    fontSize: 14,
-    color: AppColors.textDark,
-  );
+  static const TextStyle body = TextStyle(fontSize: 14, color: AppColors.textDark);
 
-  static const TextStyle bodySecondary = TextStyle(
-    fontSize: 13,
-    color: AppColors.textSecondary,
-  );
+  static const TextStyle bodySecondary = TextStyle(fontSize: 13, color: AppColors.textSecondary);
 
   static const TextStyle buttonText = TextStyle(
     fontSize: 14,

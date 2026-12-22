@@ -6,10 +6,14 @@ import '../features/admin/presentation/teams_management_screen.dart';
 import '../features/admin/presentation/users_management_screen.dart';
 import '../features/auth/application/auth_notifier.dart';
 import '../features/auth/data/auth_models.dart';
+import '../features/auth/presentation/forgot_password_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
+import '../features/auth/presentation/register_screen.dart';
+import '../features/auth/presentation/reset_password_screen.dart';
 import '../features/complaints/presentation/complaints_screen.dart';
 import '../features/customers/data/customer_models.dart';
 import '../features/customers/presentation/add_edit_customer_screen.dart';
+import '../features/customers/presentation/customer_loader.dart';
 import '../features/customers/presentation/customer_profile_screen.dart';
 import '../features/customers/presentation/customers_screen.dart';
 import '../features/dashboard/presentation/dashboard_screen.dart';
@@ -18,52 +22,133 @@ import '../features/invoices_payments/presentation/invoices_list_screen.dart';
 import '../features/invoices_payments/presentation/payments_screen.dart';
 import '../features/leads/presentation/lead_pipeline_screen.dart';
 import '../features/profile/presentation/profile_screen.dart';
+import '../features/public/application/splash_controller.dart';
+import '../features/public/presentation/splash_screen.dart';
+import '../features/public/presentation/welcome_screen.dart';
 import '../features/team/presentation/my_team_screen.dart';
 import '../features/visits/presentation/journey_plan_screen.dart';
 import '../features/visits/presentation/log_visit_screen.dart';
 
+abstract final class AppRoutes {
+  static const splash = '/splash';
+  static const welcome = '/welcome';
+  static const login = '/login';
+  static const register = '/register';
+  static const forgotPassword = '/forgot-password';
+  static const resetPassword = '/reset-password';
+  static const dashboard = '/dashboard';
+
+  static String customer(String id) => '/customers/$id';
+  static String editCustomer(String id) => '/customers/$id/edit';
+  static String logVisit(String customerId) => '/customers/$customerId/visit';
+
+  /// Reachable without signing in.
+  static const public = {welcome, login, register, forgotPassword, resetPassword};
+
+  /// Signed-in users are bounced from these to the dashboard. Reset stays reachable so a link
+  /// from email works even on a device where someone is signed in.
+  static const signedOutOnly = {welcome, login, register, forgotPassword};
+
+  static const adminOnly = {'/users', '/teams'};
+}
+
+/// Pings GoRouter whenever auth state changes, so redirects re-run without rebuilding the router
+/// (rebuilding it would reset the navigation stack).
+class _AuthRefresh extends ChangeNotifier {
+  void ping() => notifyListeners();
+}
+
+/// Pure redirect policy, kept separate so it can be unit-tested.
+String? resolveRedirect({
+  required AsyncValue<UserProfile?> auth,
+  required Uri uri,
+  required String matchedLocation,
+  bool splashDone = true,
+}) {
+  final loc = matchedLocation;
+  final starting = !splashDone || (auth.isLoading && !auth.hasValue && !auth.hasError);
+  if (starting) {
+    if (loc == AppRoutes.splash) return null;
+    return Uri(path: AppRoutes.splash, queryParameters: {'from': uri.toString()}).toString();
+  }
+
+  final user = auth.value;
+  if (user == null) {
+    if (loc == AppRoutes.splash) return AppRoutes.welcome;
+    return AppRoutes.public.contains(loc) ? null : AppRoutes.login;
+  }
+
+  if (loc == AppRoutes.splash) {
+    final from = uri.queryParameters['from'];
+    final safe = from != null && from.startsWith('/') && !from.startsWith('//');
+    return safe && from != AppRoutes.splash ? from : AppRoutes.dashboard;
+  }
+  if (AppRoutes.signedOutOnly.contains(loc)) return AppRoutes.dashboard;
+  if (user.role != UserRole.salesAdministrator && AppRoutes.adminOnly.contains(loc)) {
+    return AppRoutes.dashboard;
+  }
+  return null;
+}
+
 final appRouterProvider = Provider<GoRouter>((ref) {
-  final authState = ref.watch(authProvider);
+  final refresh = _AuthRefresh();
+  ref.listen(authProvider, (_, _) => refresh.ping());
+  ref.listen(splashDoneProvider, (_, _) => refresh.ping());
 
-  return GoRouter(
-    initialLocation: '/login',
-    redirect: (BuildContext context, GoRouterState state) {
-      if (authState.isLoading && !authState.hasValue) {
-        return null;
-      }
-      final user = authState.value;
-      final isLoggedIn = user != null;
-      final loc = state.matchedLocation;
-
-      if (!isLoggedIn && loc != '/login') return '/login';
-      if (isLoggedIn && loc == '/login') return '/dashboard';
-
-      if (isLoggedIn && user.role != UserRole.salesAdministrator) {
-        if (loc == '/users' || loc == '/teams') return '/dashboard';
-      }
-      return null;
-    },
+  final router = GoRouter(
+    initialLocation: AppRoutes.splash,
+    refreshListenable: refresh,
+    redirect: (context, state) => resolveRedirect(
+      auth: ref.read(authProvider),
+      uri: state.uri,
+      matchedLocation: state.matchedLocation,
+      splashDone: ref.read(splashDoneProvider),
+    ),
     routes: [
-      GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
-      GoRoute(path: '/dashboard', builder: (_, _) => const DashboardScreen()),
+      GoRoute(path: AppRoutes.splash, builder: (_, _) => const SplashScreen()),
+      GoRoute(path: AppRoutes.welcome, builder: (_, _) => const WelcomeScreen()),
+      GoRoute(path: AppRoutes.login, builder: (_, _) => const LoginScreen()),
+      GoRoute(path: AppRoutes.register, builder: (_, _) => const RegisterScreen()),
+      GoRoute(path: AppRoutes.forgotPassword, builder: (_, _) => const ForgotPasswordScreen()),
+      GoRoute(
+        path: AppRoutes.resetPassword,
+        builder: (_, state) =>
+            ResetPasswordScreen(initialToken: state.uri.queryParameters['token']),
+      ),
+      GoRoute(path: AppRoutes.dashboard, builder: (_, _) => const DashboardScreen()),
       GoRoute(path: '/users', builder: (_, _) => const UsersManagementScreen()),
       GoRoute(path: '/teams', builder: (_, _) => const TeamsManagementScreen()),
       GoRoute(path: '/my-team', builder: (_, _) => const MyTeamScreen()),
       GoRoute(path: '/customers', builder: (_, _) => const CustomersScreen()),
+      // Must precede '/customers/:id'.
       GoRoute(path: '/customers/new', builder: (_, _) => const AddEditCustomerScreen()),
       GoRoute(
-        path: '/customers/detail',
-        builder: (_, state) => CustomerProfileScreen(customer: state.extra! as CustomerModel),
-      ),
-      GoRoute(
-        path: '/customers/edit',
-        builder: (_, state) => AddEditCustomerScreen(existing: state.extra! as CustomerModel),
+        path: '/customers/:id',
+        builder: (_, state) => CustomerLoader(
+          id: state.pathParameters['id']!,
+          initial: state.extra is CustomerModel ? state.extra! as CustomerModel : null,
+          builder: (c) => CustomerProfileScreen(customer: c),
+        ),
+        routes: [
+          GoRoute(
+            path: 'edit',
+            builder: (_, state) => CustomerLoader(
+              id: state.pathParameters['id']!,
+              initial: state.extra is CustomerModel ? state.extra! as CustomerModel : null,
+              builder: (c) => AddEditCustomerScreen(existing: c),
+            ),
+          ),
+          GoRoute(
+            path: 'visit',
+            builder: (_, state) => CustomerLoader(
+              id: state.pathParameters['id']!,
+              initial: state.extra is CustomerModel ? state.extra! as CustomerModel : null,
+              builder: (c) => LogVisitScreen(customer: c),
+            ),
+          ),
+        ],
       ),
       GoRoute(path: '/visits', builder: (_, _) => const JourneyPlanScreen()),
-      GoRoute(
-        path: '/visits/log',
-        builder: (_, state) => LogVisitScreen(customer: state.extra! as CustomerModel),
-      ),
       GoRoute(path: '/leads', builder: (_, _) => const LeadPipelineScreen()),
       GoRoute(path: '/invoices', builder: (_, _) => const InvoicesListScreen()),
       GoRoute(path: '/payments', builder: (_, _) => const PaymentsScreen()),
@@ -72,4 +157,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen()),
     ],
   );
+
+  ref.onDispose(() {
+    router.dispose();
+    refresh.dispose();
+  });
+  return router;
 });

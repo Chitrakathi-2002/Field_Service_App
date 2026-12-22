@@ -28,6 +28,7 @@ class AppColors {
   static const Color textSecondary = Color(0xFF64748B);
   static const Color textLight = Colors.white;
   static const Color textHint = Color(0xFF94A3B8);
+  static const Color textOnDarkMuted = Color(0xB3FFFFFF); // 70% white on navy surfaces
 
   // Borders & Greyscale
   static const Color border = Color(0xFFCBD5E1);
@@ -45,6 +46,10 @@ class AppColors {
   static const Color infoLight = Color(0xFFE0F2FE);
 
   static const Color shadow = Color(0x0D0E214D);
+
+  // Translucent layers used on the navy brand gradient (welcome, auth screens)
+  static const Color surfaceOnDark = Color(0x14FFFFFF); // 8% white
+  static const Color borderOnDark = Color(0x29FFFFFF); // 16% white
 
   // Logo-inspired gradients
   static const LinearGradient primaryGradient = LinearGradient(

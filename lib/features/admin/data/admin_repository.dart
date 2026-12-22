@@ -36,12 +36,13 @@ class AdminRepository {
 
   AdminRepository({required this.apiClient});
 
-  Future<List<UserProfile>> listUsers({UserRole? role, String? search}) async {
+  Future<List<UserProfile>> listUsers({UserRole? role, String? search, UserStatus? status}) async {
     final res = await apiClient.get(
       ApiEndpoints.users,
       queryParameters: {
         'page_size': 100,
         if (role != null) 'role': role.apiValue,
+        if (status != null) 'status': status.apiValue,
         if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
       },
     );
@@ -74,10 +75,7 @@ class AdminRepository {
   }
 
   Future<UserProfile> toggleUserActive(String userId, bool isActive) async {
-    final res = await apiClient.patch(
-      ApiEndpoints.userById(userId),
-      data: {'is_active': isActive},
-    );
+    final res = await apiClient.patch(ApiEndpoints.userById(userId), data: {'is_active': isActive});
     return UserProfile.fromJson(res['data'] as Map<String, dynamic>);
   }
 
@@ -87,10 +85,7 @@ class AdminRepository {
     return raw.map((t) => TeamSummary.fromJson(t as Map<String, dynamic>)).toList();
   }
 
-  Future<TeamSummary> createTeam({
-    required String name,
-    String? supervisorId,
-  }) async {
+  Future<TeamSummary> createTeam({required String name, String? supervisorId}) async {
     final res = await apiClient.post(
       ApiEndpoints.teams,
       data: {
@@ -101,14 +96,36 @@ class AdminRepository {
     return TeamSummary.fromJson(res['data'] as Map<String, dynamic>);
   }
 
-  Future<UserProfile> assignTeamMember({
-    required String teamId,
-    required String userId,
-  }) async {
+  Future<UserProfile> assignTeamMember({required String teamId, required String userId}) async {
     final res = await apiClient.post(
       ApiEndpoints.assignTeamMember(teamId),
       data: {'user_id': userId},
     );
+    return UserProfile.fromJson(res['data'] as Map<String, dynamic>);
+  }
+
+  Future<UserProfile> approveUser({
+    required String userId,
+    required UserRole role,
+    String? teamId,
+  }) async {
+    final res = await apiClient.post(
+      ApiEndpoints.approveUser(userId),
+      data: {'role': role.apiValue, if (teamId != null && teamId.isNotEmpty) 'team_id': teamId},
+    );
+    return UserProfile.fromJson(res['data'] as Map<String, dynamic>);
+  }
+
+  Future<UserProfile> rejectUser({required String userId, required String reason}) async {
+    final res = await apiClient.post(
+      ApiEndpoints.rejectUser(userId),
+      data: {'reason': reason.trim()},
+    );
+    return UserProfile.fromJson(res['data'] as Map<String, dynamic>);
+  }
+
+  Future<UserProfile> removeTeamMember({required String teamId, required String userId}) async {
+    final res = await apiClient.delete(ApiEndpoints.removeTeamMember(teamId, userId));
     return UserProfile.fromJson(res['data'] as Map<String, dynamic>);
   }
 }

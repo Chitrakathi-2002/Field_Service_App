@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/errors/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/validation/validators.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/fs_avatar.dart';
 import '../../../core/widgets/fs_button.dart';
@@ -11,6 +12,7 @@ import '../../../core/widgets/fs_text_field.dart';
 import '../../../core/widgets/main_shell_layout.dart';
 import '../../auth/data/auth_models.dart';
 import '../application/admin_providers.dart';
+import 'pending_registrations_view.dart';
 
 class UsersManagementScreen extends ConsumerWidget {
   const UsersManagementScreen({super.key});
@@ -18,6 +20,7 @@ class UsersManagementScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final usersAsync = ref.watch(adminUsersProvider);
+    final pendingCount = ref.watch(adminPendingUsersProvider).value?.length ?? 0;
 
     return MainShellLayout(
       title: 'User Management',
@@ -27,76 +30,108 @@ class UsersManagementScreen extends ConsumerWidget {
         icon: const Icon(Icons.person_add_alt_1),
         label: const Text('Add User'),
       ),
-      body: RefreshIndicator(
-        onRefresh: () => ref.refresh(adminUsersProvider.future),
-        child: usersAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (err, _) => Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  err is ApiException ? err.message : 'Failed to load users',
-                  style: AppTextStyles.body.copyWith(color: AppColors.error),
-                ),
-                TextButton(
-                  onPressed: () => ref.invalidate(adminUsersProvider),
-                  child: const Text('Retry'),
-                ),
-              ],
+      body: DefaultTabController(
+        length: 2,
+        child: Column(
+          children: [
+            Material(
+              color: AppColors.surface,
+              child: TabBar(
+                labelColor: AppColors.primary,
+                indicatorColor: AppColors.accent,
+                tabs: [
+                  const Tab(text: 'Users'),
+                  Tab(
+                    text: pendingCount > 0
+                        ? 'Pending requests ($pendingCount)'
+                        : 'Pending requests',
+                  ),
+                ],
+              ),
             ),
-          ),
-          data: (users) => ListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: users.length,
-            itemBuilder: (context, index) {
-              final u = users[index];
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: FsCard(
-                  child: Row(
-                    children: [
-                      FsAvatar(name: u.name, radius: 22),
-                      const SizedBox(width: 12),
-                      Expanded(
+            Expanded(
+              child: TabBarView(
+                children: [
+                  RefreshIndicator(
+                    onRefresh: () => ref.refresh(adminUsersProvider.future),
+                    child: usersAsync.when(
+                      loading: () => const Center(child: CircularProgressIndicator()),
+                      error: (err, _) => Center(
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(u.name, style: AppTextStyles.titleSmall),
-                            Text(u.email, style: AppTextStyles.bodySecondary),
-                            const SizedBox(height: 4),
-                            Wrap(
-                              spacing: 6,
-                              children: [
-                                Chip(
-                                  label: Text(u.role.displayName),
-                                  visualDensity: VisualDensity.compact,
-                                ),
-                                Chip(
-                                  label: Text(u.isActive ? 'Active' : 'Inactive'),
-                                  backgroundColor:
-                                      u.isActive ? AppColors.successLight : AppColors.errorLight,
-                                  visualDensity: VisualDensity.compact,
-                                ),
-                              ],
+                            Text(
+                              err is ApiException ? err.message : 'Failed to load users',
+                              style: AppTextStyles.body.copyWith(color: AppColors.error),
+                            ),
+                            TextButton(
+                              onPressed: () => ref.invalidate(adminUsersProvider),
+                              child: const Text('Retry'),
                             ),
                           ],
                         ),
                       ),
-                      Switch(
-                        value: u.isActive,
-                        activeTrackColor: AppColors.accent,
-                        onChanged: (val) async {
-                          await ref.read(adminRepositoryProvider).toggleUserActive(u.id, val);
-                          ref.invalidate(adminUsersProvider);
+                      data: (users) => ListView.builder(
+                        padding: const EdgeInsets.all(16),
+                        itemCount: users.length,
+                        itemBuilder: (context, index) {
+                          final u = users[index];
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: FsCard(
+                              child: Row(
+                                children: [
+                                  FsAvatar(name: u.name, radius: 22),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(u.name, style: AppTextStyles.titleSmall),
+                                        Text(u.email, style: AppTextStyles.bodySecondary),
+                                        const SizedBox(height: 4),
+                                        Wrap(
+                                          spacing: 6,
+                                          children: [
+                                            Chip(
+                                              label: Text(u.role.displayName),
+                                              visualDensity: VisualDensity.compact,
+                                            ),
+                                            Chip(
+                                              label: Text(u.isActive ? 'Active' : 'Inactive'),
+                                              backgroundColor: u.isActive
+                                                  ? AppColors.successLight
+                                                  : AppColors.errorLight,
+                                              visualDensity: VisualDensity.compact,
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Switch(
+                                    value: u.isActive,
+                                    activeTrackColor: AppColors.accent,
+                                    onChanged: (val) async {
+                                      await ref
+                                          .read(adminRepositoryProvider)
+                                          .toggleUserActive(u.id, val);
+                                      ref.invalidate(adminUsersProvider);
+                                    },
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
                         },
                       ),
-                    ],
+                    ),
                   ),
-                ),
-              );
-            },
-          ),
+                  const PendingRegistrationsView(),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -126,7 +161,7 @@ class UsersManagementScreen extends ConsumerWidget {
                     label: 'Full Name',
                     hint: 'Jane Doe',
                     controller: nameCtrl,
-                    validator: (v) => (v == null || v.trim().length < 2) ? 'Required' : null,
+                    validator: Validators.name,
                   ),
                   const SizedBox(height: 10),
                   FsTextField(
@@ -134,7 +169,7 @@ class UsersManagementScreen extends ConsumerWidget {
                     hint: 'jane@company.com',
                     controller: emailCtrl,
                     keyboardType: TextInputType.emailAddress,
-                    validator: (v) => (v == null || !v.contains('@')) ? 'Invalid email' : null,
+                    validator: Validators.email,
                   ),
                   const SizedBox(height: 10),
                   FsTextField(
@@ -142,15 +177,15 @@ class UsersManagementScreen extends ConsumerWidget {
                     hint: '9876543210',
                     controller: mobileCtrl,
                     keyboardType: TextInputType.phone,
-                    validator: (v) => (v == null || v.trim().length < 10) ? 'Min 10 digits' : null,
+                    validator: Validators.mobile,
                   ),
                   const SizedBox(height: 10),
                   FsTextField(
                     label: 'Temporary Password',
-                    hint: 'Min 8 characters',
+                    hint: '8+ characters, a letter and a number',
                     controller: passwordCtrl,
                     isPassword: true,
-                    validator: (v) => (v == null || v.length < 8) ? 'Min 8 chars' : null,
+                    validator: Validators.newPassword,
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<UserRole>(
@@ -181,7 +216,9 @@ class UsersManagementScreen extends ConsumerWidget {
                   if (!formKey.currentState!.validate()) return;
                   setState(() => saving = true);
                   try {
-                    await ref.read(adminRepositoryProvider).createUser(
+                    await ref
+                        .read(adminRepositoryProvider)
+                        .createUser(
                           name: nameCtrl.text,
                           email: emailCtrl.text,
                           mobile: mobileCtrl.text,

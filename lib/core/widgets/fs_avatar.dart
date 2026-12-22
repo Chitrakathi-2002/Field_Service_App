@@ -7,14 +7,17 @@ class FsAvatar extends StatelessWidget {
 
   const FsAvatar({super.key, required this.name, this.radius = 20.0});
 
-  String _initials(String input) {
-    final trimmed = input.trim();
-    if (trimmed.isEmpty) return 'U';
-    final parts = trimmed.split(RegExp(r'\s+'));
-    if (parts.length > 1) {
-      return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
-    }
-    return parts.first[0].toUpperCase();
+  /// Initials from the words of the name that start with a letter, so decorations such as
+  /// "(Admin)" or numbers do not end up in the avatar: "Rohan Deshmukh (Admin)" -> "RD".
+  static String initials(String input) {
+    final words = input
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty && RegExp(r'^\p{L}', unicode: true).hasMatch(w))
+        .toList();
+    if (words.isEmpty) return 'U';
+    if (words.length == 1) return words.first.characters.first.toUpperCase();
+    return '${words.first.characters.first}${words[1].characters.first}'.toUpperCase();
   }
 
   @override
@@ -22,11 +25,13 @@ class FsAvatar extends StatelessWidget {
     return CircleAvatar(
       radius: radius,
       backgroundColor: AppColors.primary,
+      foregroundColor: AppColors.accentBright,
       child: Text(
-        _initials(name),
+        initials(name),
         style: TextStyle(
-          color: AppColors.accent,
-          fontSize: radius * 0.8,
+          color: AppColors.accentBright,
+          fontSize: radius * 0.72,
+          letterSpacing: 0.5,
           fontWeight: FontWeight.bold,
         ),
       ),

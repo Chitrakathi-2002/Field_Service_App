@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../routing/app_router.dart';
+
 import '../../../core/errors/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -91,9 +93,9 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
                 ),
                 data: (items) {
                   final filtered = items.where((c) {
-                    final matchesSeg =
-                        _selectedSegment == 'all' || c.segment == _selectedSegment;
-                    final matchesQuery = _search.isEmpty ||
+                    final matchesSeg = _selectedSegment == 'all' || c.segment == _selectedSegment;
+                    final matchesQuery =
+                        _search.isEmpty ||
                         c.companyName.toLowerCase().contains(_search) ||
                         c.contactPerson.toLowerCase().contains(_search) ||
                         c.city.toLowerCase().contains(_search);
@@ -131,7 +133,7 @@ class _CustomerTile extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 12),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
-        onTap: () => context.push('/customers/detail', extra: customer),
+        onTap: () => context.push(AppRoutes.customer(customer.id), extra: customer),
         child: FsCard(
           child: Row(
             children: [

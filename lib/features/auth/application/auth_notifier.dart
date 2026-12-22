@@ -14,14 +14,17 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
 class AuthNotifier extends AsyncNotifier<UserProfile?> {
   @override
   Future<UserProfile?> build() async {
+    // When the network layer can no longer refresh the session, drop to signed-out.
+    final sub = ref.watch(sessionEventsProvider).onExpired.listen((_) {
+      if (state.value != null) state = const AsyncData(null);
+    });
+    ref.onDispose(sub.cancel);
     return ref.read(authRepositoryProvider).restoreSession();
   }
 
-  Future<void> login({
-    required String email,
-    required String password,
-  }) async {
-    state = const AsyncLoading();
+  Future<void> login({required String email, required String password}) async {
+    // No AsyncLoading here: the router treats a loading state as "app still starting".
+    // Screens show their own progress indicator while this future runs.
     state = await AsyncValue.guard(
       () => ref.read(authRepositoryProvider).login(email: email, password: password),
     );
@@ -33,6 +36,4 @@ class AuthNotifier extends AsyncNotifier<UserProfile?> {
   }
 }
 
-final authProvider = AsyncNotifierProvider<AuthNotifier, UserProfile?>(
-  AuthNotifier.new,
-);
+final authProvider = AsyncNotifierProvider<AuthNotifier, UserProfile?>(AuthNotifier.new);

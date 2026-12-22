@@ -131,10 +131,9 @@ class TeamsManagementScreen extends ConsumerWidget {
                   if (!formKey.currentState!.validate()) return;
                   setState(() => saving = true);
                   try {
-                    await ref.read(adminRepositoryProvider).createTeam(
-                          name: nameCtrl.text,
-                          supervisorId: selectedSupervisorId,
-                        );
+                    await ref
+                        .read(adminRepositoryProvider)
+                        .createTeam(name: nameCtrl.text, supervisorId: selectedSupervisorId);
                     ref.invalidate(adminTeamsProvider);
                     if (ctx.mounted) Navigator.pop(ctx);
                   } catch (e) {

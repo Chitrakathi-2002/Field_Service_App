@@ -1,0 +1,132 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/config/app_config.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/fs_button.dart';
+import '../../../routing/app_router.dart';
+
+/// Public home for signed-out visitors: what the product does, and the way in.
+class WelcomeScreen extends StatelessWidget {
+  const WelcomeScreen({super.key});
+
+  static const _benefits = [
+    (
+      icon: Icons.verified_outlined,
+      title: 'Verified field visits',
+      body: 'Check in at customer sites with location and time on record.',
+    ),
+    (
+      icon: Icons.filter_alt_outlined,
+      title: 'Pipeline visibility',
+      body: 'Every lead and follow-up in one place, from first call to conversion.',
+    ),
+    (
+      icon: Icons.insights_outlined,
+      title: 'Team performance',
+      body: 'Supervisors and administrators see targets and activity as it happens.',
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: DecoratedBox(
+        decoration: const BoxDecoration(gradient: AppColors.primaryGradient),
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Image.asset(
+                        'assets/images/logo.png',
+                        height: 72,
+                        semanticLabel: '${AppConfig.appName} logo',
+                        errorBuilder: (_, _, _) => const Icon(
+                          Icons.location_on_rounded,
+                          size: 56,
+                          color: AppColors.accent,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    const Text(
+                      AppConfig.appName,
+                      style: AppTextStyles.brandTitle,
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Field sales and workforce management for teams on the move.',
+                      style: AppTextStyles.body.copyWith(color: AppColors.textOnDarkMuted),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 28),
+                    for (final b in _benefits) ...[
+                      _BenefitTile(icon: b.icon, title: b.title, body: b.body),
+                      const SizedBox(height: 12),
+                    ],
+                    const SizedBox(height: 16),
+                    FsButton(text: 'SIGN IN', onPressed: () => context.go(AppRoutes.login)),
+                    const SizedBox(height: 12),
+                    FsButton(
+                      text: 'REQUEST ACCESS',
+                      type: FsButtonType.onDark,
+                      onPressed: () => context.push(AppRoutes.register),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BenefitTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String body;
+
+  const _BenefitTile({required this.icon, required this.title, required this.body});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceOnDark,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.borderOnDark),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: AppColors.accentBright, size: 26),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: AppTextStyles.titleSmall.copyWith(color: AppColors.textLight)),
+                const SizedBox(height: 4),
+                Text(
+                  body,
+                  style: AppTextStyles.bodySecondary.copyWith(color: AppColors.textOnDarkMuted),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

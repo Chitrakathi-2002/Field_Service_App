@@ -6,20 +6,30 @@ class ApiEndpoints {
   static const String refresh = '/auth/refresh';
   static const String me = '/auth/me';
   static const String changePassword = '/auth/change-password';
+  static const String register = '/auth/register';
+  static const String logout = '/auth/logout';
+  static const String forgotPassword = '/auth/forgot-password';
+  static const String resetPassword = '/auth/reset-password';
 
   static const String dashboard = '/dashboard';
   static const String users = '/users';
   static String userById(String id) => '/users/$id';
+  static String approveUser(String id) => '/users/$id/approve';
+  static String rejectUser(String id) => '/users/$id/reject';
 
   static const String teams = '/teams';
   static const String myTeam = '/teams/my-team';
   static const String territories = '/teams/territories';
   static String teamById(String id) => '/teams/$id';
   static String assignTeamMember(String teamId) => '/teams/$teamId/members';
+  static String removeTeamMember(String teamId, String userId) => '/teams/$teamId/members/$userId';
+  static const String myTeams = '/teams/my-teams';
 
   static const String products = '/products';
   static const String customers = '/customers';
   static String customerById(String id) => '/customers/$id';
+  static String archiveCustomer(String id) => '/customers/$id/archive';
+  static String restoreCustomer(String id) => '/customers/$id/restore';
 
   static const String visits = '/visits';
   static String visitStatus(String id) => '/visits/$id/status';

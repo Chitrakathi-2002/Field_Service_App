@@ -20,6 +20,11 @@ class CustomerRepository {
     return raw.map((c) => CustomerModel.fromJson(c as Map<String, dynamic>)).toList();
   }
 
+  Future<CustomerModel> getCustomer(String id) async {
+    final res = await apiClient.get(ApiEndpoints.customerById(id));
+    return CustomerModel.fromJson(res['data'] as Map<String, dynamic>);
+  }
+
   Future<CustomerModel> createCustomer(Map<String, dynamic> payload) async {
     final res = await apiClient.post(ApiEndpoints.customers, data: payload);
     return CustomerModel.fromJson(res['data'] as Map<String, dynamic>);
@@ -30,7 +35,10 @@ class CustomerRepository {
     return CustomerModel.fromJson(res['data'] as Map<String, dynamic>);
   }
 
-  Future<void> deleteCustomer(String id) async {
-    await apiClient.delete(ApiEndpoints.customerById(id));
+  /// Executives and supervisors archive; administrators permanently delete when the customer has
+  /// no financial records. Returns the server's confirmation message.
+  Future<String> deleteCustomer(String id) async {
+    final res = await apiClient.delete(ApiEndpoints.customerById(id));
+    return (res['data'] as Map<String, dynamic>?)?['message']?.toString() ?? 'Customer archived';
   }
 }

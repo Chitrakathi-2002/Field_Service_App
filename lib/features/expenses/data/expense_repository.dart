@@ -57,10 +57,7 @@ class ExpenseRepository {
   }
 
   Future<ExpenseClaimModel> decideExpense(String id, bool approved) async {
-    final res = await apiClient.post(
-      ApiEndpoints.decideExpense(id),
-      data: {'approved': approved},
-    );
+    final res = await apiClient.post(ApiEndpoints.decideExpense(id), data: {'approved': approved});
     return ExpenseClaimModel.fromJson(res['data'] as Map<String, dynamic>);
   }
 }

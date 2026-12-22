@@ -52,10 +52,9 @@ class ComplaintsScreen extends ConsumerWidget {
                       ),
                       trailing: Chip(
                         label: Text(c.status.toUpperCase()),
-                        backgroundColor:
-                            c.status == 'resolved' || c.status == 'closed'
-                                ? AppColors.successLight
-                                : AppColors.warningLight,
+                        backgroundColor: c.status == 'resolved' || c.status == 'closed'
+                            ? AppColors.successLight
+                            : AppColors.warningLight,
                       ),
                     ),
                   ),

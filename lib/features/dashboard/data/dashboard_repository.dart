@@ -7,11 +7,7 @@ class DashboardMetric {
   final String label;
   final String value;
 
-  const DashboardMetric({
-    required this.key,
-    required this.label,
-    required this.value,
-  });
+  const DashboardMetric({required this.key, required this.label, required this.value});
 
   factory DashboardMetric.fromJson(Map<String, dynamic> json) {
     return DashboardMetric(
@@ -27,20 +23,14 @@ class DashboardData {
   final String scopeLabel;
   final List<DashboardMetric> metrics;
 
-  const DashboardData({
-    required this.role,
-    required this.scopeLabel,
-    required this.metrics,
-  });
+  const DashboardData({required this.role, required this.scopeLabel, required this.metrics});
 
   factory DashboardData.fromJson(Map<String, dynamic> json) {
     final rawMetrics = json['metrics'] as List<dynamic>? ?? const [];
     return DashboardData(
       role: UserRole.fromApi(json['role']?.toString()),
       scopeLabel: json['scope_label']?.toString() ?? '',
-      metrics: rawMetrics
-          .map((m) => DashboardMetric.fromJson(m as Map<String, dynamic>))
-          .toList(),
+      metrics: rawMetrics.map((m) => DashboardMetric.fromJson(m as Map<String, dynamic>)).toList(),
     );
   }
 }

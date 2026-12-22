@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/errors/api_exception.dart';
+import '../../../core/layout/breakpoints.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/fs_avatar.dart';
@@ -9,6 +10,7 @@ import '../../../core/widgets/fs_button.dart';
 import '../../../core/widgets/fs_card.dart';
 import '../../../core/widgets/fs_text_field.dart';
 import '../../../core/widgets/main_shell_layout.dart';
+import '../../../core/validation/validators.dart';
 import '../../auth/application/auth_notifier.dart';
 import '../../auth/data/auth_models.dart';
 import '../data/profile_repository.dart';
@@ -23,79 +25,153 @@ class ProfileScreen extends ConsumerWidget {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
+    final size = ScreenSize.of(context);
+
+    Widget tile({
+      required IconData icon,
+      required String title,
+      String? subtitle,
+      Color color = AppColors.primary,
+      VoidCallback? onTap,
+    }) => Material(
+      type: MaterialType.transparency,
+      child: ListTile(
+        dense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+        leading: Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(icon, color: color, size: 20),
+        ),
+        title: Text(
+          title,
+          style: AppTextStyles.titleSmall.copyWith(
+            color: color == AppColors.primary ? null : color,
+          ),
+        ),
+        subtitle: subtitle == null ? null : Text(subtitle, style: AppTextStyles.bodySecondary),
+        trailing: onTap == null ? null : const Icon(Icons.chevron_right, size: 20),
+        onTap: onTap,
+      ),
+    );
+
     return MainShellLayout(
       title: 'Profile',
       currentNavIndex: 3,
+      maxContentWidth: ContentWidth.form,
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(size.pagePadding),
         children: [
           FsCard(
+            padding: const EdgeInsets.all(18),
+            child: Row(
+              children: [
+                FsAvatar(name: user.name, radius: size.isCompact ? 28 : 32),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        user.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.titleMedium,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        user.email,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.bodySecondary,
+                      ),
+                      const SizedBox(height: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: AppColors.accentLight,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          user.role.displayName,
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.accentDark,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (!size.isCompact)
+                  OutlinedButton.icon(
+                    onPressed: () => _showEditProfileDialog(context, ref, user),
+                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    label: const Text('Edit profile'),
+                  )
+                else
+                  IconButton(
+                    tooltip: 'Edit profile',
+                    onPressed: () => _showEditProfileDialog(context, ref, user),
+                    icon: const Icon(Icons.edit_outlined),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 8),
+            child: Text('Contact details', style: AppTextStyles.bodySecondary),
+          ),
+          FsCard(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             child: Column(
               children: [
-                FsAvatar(name: user.name, radius: 34),
-                const SizedBox(height: 12),
-                Text(user.name, style: AppTextStyles.titleLarge),
-                const SizedBox(height: 4),
-                Text(user.email, style: AppTextStyles.bodySecondary),
-                const SizedBox(height: 8),
-                Chip(
-                  label: Text(user.role.displayName),
-                  backgroundColor: AppColors.accentLight,
-                ),
-                const SizedBox(height: 12),
-                FsButton(
-                  text: 'Edit Profile',
-                  type: FsButtonType.secondary,
-                  onPressed: () => _showEditProfileDialog(context, ref, user),
+                tile(icon: Icons.phone_outlined, title: 'Mobile', subtitle: user.mobile),
+                const Divider(height: 1),
+                tile(
+                  icon: Icons.map_outlined,
+                  title: 'Region',
+                  subtitle: user.region ?? 'Not specified',
                 ),
               ],
             ),
           ),
           const SizedBox(height: 16),
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 8),
+            child: Text('Security', style: AppTextStyles.bodySecondary),
+          ),
           FsCard(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             child: Column(
               children: [
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.phone_outlined, color: AppColors.primary),
-                  title: const Text('Mobile'),
-                  subtitle: Text(user.mobile),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.map_outlined, color: AppColors.primary),
-                  title: const Text('Region'),
-                  subtitle: Text(user.region ?? 'Not specified'),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.lock_reset, color: AppColors.primary),
-                  title: const Text('Change Password'),
-                  trailing: const Icon(Icons.chevron_right),
+                tile(
+                  icon: Icons.lock_reset,
+                  title: 'Change password',
                   onTap: () => _showChangePasswordDialog(context, ref),
+                ),
+                const Divider(height: 1),
+                tile(
+                  icon: Icons.logout,
+                  title: 'Sign out',
+                  color: AppColors.error,
+                  onTap: () => ref.read(authProvider.notifier).logout(),
                 ),
               ],
             ),
-          ),
-          const SizedBox(height: 20),
-          FsButton(
-            text: 'Sign Out',
-            type: FsButtonType.danger,
-            icon: Icons.logout,
-            onPressed: () => ref.read(authProvider.notifier).logout(),
           ),
         ],
       ),
     );
   }
 
-  Future<void> _showEditProfileDialog(
-    BuildContext context,
-    WidgetRef ref,
-    UserProfile user,
-  ) async {
+  Future<void> _showEditProfileDialog(BuildContext context, WidgetRef ref, UserProfile user) async {
     final formKey = GlobalKey<FormState>();
     final nameCtrl = TextEditingController(text: user.name);
     final mobileCtrl = TextEditingController(text: user.mobile);
@@ -127,11 +203,7 @@ class ProfileScreen extends ConsumerWidget {
                   validator: (v) => (v == null || v.trim().length < 10) ? 'Min 10 digits' : null,
                 ),
                 const SizedBox(height: 10),
-                FsTextField(
-                  label: 'Region',
-                  hint: 'e.g. West (MH)',
-                  controller: regionCtrl,
-                ),
+                FsTextField(label: 'Region', hint: 'e.g. West (MH)', controller: regionCtrl),
               ],
             ),
           ),
@@ -146,7 +218,9 @@ class ProfileScreen extends ConsumerWidget {
                   if (!formKey.currentState!.validate()) return;
                   setState(() => saving = true);
                   try {
-                    await ref.read(profileRepositoryProvider).updateProfile(
+                    await ref
+                        .read(profileRepositoryProvider)
+                        .updateProfile(
                           name: nameCtrl.text,
                           mobile: mobileCtrl.text,
                           region: regionCtrl.text,
@@ -202,7 +276,7 @@ class ProfileScreen extends ConsumerWidget {
                   hint: 'Min 8 characters',
                   controller: newCtrl,
                   isPassword: true,
-                  validator: (v) => (v == null || v.length < 8) ? 'Min 8 chars' : null,
+                  validator: Validators.newPassword,
                 ),
               ],
             ),
@@ -218,19 +292,23 @@ class ProfileScreen extends ConsumerWidget {
                   if (!formKey.currentState!.validate()) return;
                   setState(() => saving = true);
                   try {
-                    await ref.read(profileRepositoryProvider).changePassword(
+                    await ref
+                        .read(profileRepositoryProvider)
+                        .changePassword(
                           currentPassword: currentCtrl.text,
                           newPassword: newCtrl.text,
                         );
-                    if (ctx.mounted) {
-                      Navigator.pop(ctx);
+                    if (ctx.mounted) Navigator.pop(ctx);
+                    if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
-                          content: Text('Password updated successfully'),
+                          content: Text('Password updated. Please sign in again.'),
                           backgroundColor: AppColors.success,
                         ),
                       );
                     }
+                    // The server ends every session after a password change.
+                    await ref.read(authProvider.notifier).logout();
                   } catch (e) {
                     setState(() => saving = false);
                     if (ctx.mounted) {

@@ -8,10 +8,7 @@ class AppConfig {
     defaultValue: 'http://10.0.2.2:8000/api/v1',
   );
 
-  static const String appEnv = String.fromEnvironment(
-    'APP_ENV',
-    defaultValue: 'development',
-  );
+  static const String appEnv = String.fromEnvironment('APP_ENV', defaultValue: 'development');
 
   static const String appName = 'FIELD SERVICE';
 }

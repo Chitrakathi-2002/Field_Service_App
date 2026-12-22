@@ -56,10 +56,7 @@ class LeadRepository {
   }
 
   Future<LeadModel> updateStage(String leadId, String status) async {
-    final res = await apiClient.patch(
-      ApiEndpoints.leadStatus(leadId),
-      data: {'status': status},
-    );
+    final res = await apiClient.patch(ApiEndpoints.leadStatus(leadId), data: {'status': status});
     return LeadModel.fromJson(res['data'] as Map<String, dynamic>);
   }
 }

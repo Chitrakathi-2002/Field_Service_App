@@ -13,10 +13,7 @@ class VisitRepository {
   Future<List<VisitModel>> listVisits({String? visitDate}) async {
     final res = await apiClient.get(
       ApiEndpoints.visits,
-      queryParameters: {
-        'page_size': 50,
-        'visit_date': ?visitDate,
-      },
+      queryParameters: {'page_size': 50, 'visit_date': ?visitDate},
     );
     final raw = res['data'] as List<dynamic>? ?? const [];
     return raw.map((v) => VisitModel.fromJson(v as Map<String, dynamic>)).toList();
@@ -28,10 +25,7 @@ class VisitRepository {
   }
 
   Future<VisitModel> updateStatus(String visitId, String status) async {
-    final res = await apiClient.patch(
-      ApiEndpoints.visitStatus(visitId),
-      data: {'status': status},
-    );
+    final res = await apiClient.patch(ApiEndpoints.visitStatus(visitId), data: {'status': status});
     return VisitModel.fromJson(res['data'] as Map<String, dynamic>);
   }
 }

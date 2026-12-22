@@ -18,7 +18,8 @@ class ExpenseClaimsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authProvider).value;
-    final canApprove = user != null &&
+    final canApprove =
+        user != null &&
         (user.role == UserRole.salesAdministrator || user.role == UserRole.salesSupervisor);
     final expensesAsync = ref.watch(expensesListProvider);
 
@@ -66,8 +67,8 @@ class ExpenseClaimsScreen extends ConsumerWidget {
                               backgroundColor: c.status == 'approved'
                                   ? AppColors.successLight
                                   : (c.status == 'rejected'
-                                      ? AppColors.errorLight
-                                      : AppColors.warningLight),
+                                        ? AppColors.errorLight
+                                        : AppColors.warningLight),
                             ),
                           ],
                         ),
@@ -181,7 +182,9 @@ class ExpenseClaimsScreen extends ConsumerWidget {
                   if (!formKey.currentState!.validate()) return;
                   setState(() => saving = true);
                   try {
-                    await ref.read(expenseRepositoryProvider).createExpense(
+                    await ref
+                        .read(expenseRepositoryProvider)
+                        .createExpense(
                           category: category,
                           amount: double.parse(amountCtrl.text.trim()),
                           description: descCtrl.text.trim(),

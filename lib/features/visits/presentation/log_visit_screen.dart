@@ -91,9 +91,15 @@ class _LogVisitScreenState extends ConsumerState<LogVisitScreen> {
                   items: const [
                     DropdownMenuItem(value: 'Follow-up', child: Text('Follow-up')),
                     DropdownMenuItem(value: 'Order Collection', child: Text('Order Collection')),
-                    DropdownMenuItem(value: 'Payment Collection', child: Text('Payment Collection')),
+                    DropdownMenuItem(
+                      value: 'Payment Collection',
+                      child: Text('Payment Collection'),
+                    ),
                     DropdownMenuItem(value: 'New Product Demo', child: Text('New Product Demo')),
-                    DropdownMenuItem(value: 'Complaint Resolution', child: Text('Complaint Resolution')),
+                    DropdownMenuItem(
+                      value: 'Complaint Resolution',
+                      child: Text('Complaint Resolution'),
+                    ),
                   ],
                   onChanged: (v) => setState(() => _purpose = v ?? 'Follow-up'),
                 ),
@@ -127,11 +133,7 @@ class _LogVisitScreenState extends ConsumerState<LogVisitScreen> {
                   onChanged: (v) => setState(() => _issuesRaised = v),
                 ),
                 const SizedBox(height: 16),
-                FsButton(
-                  text: 'Save Visit Report',
-                  isLoading: _saving,
-                  onPressed: _submit,
-                ),
+                FsButton(text: 'Save Visit Report', isLoading: _saving, onPressed: _submit),
               ],
             ),
           ),
