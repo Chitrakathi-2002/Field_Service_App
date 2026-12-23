@@ -2,8 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/admin/presentation/audit_screen.dart';
+import '../features/admin/presentation/duplicates_screen.dart';
+import '../features/admin/presentation/system_settings_screen.dart';
 import '../features/admin/presentation/teams_management_screen.dart';
 import '../features/admin/presentation/users_management_screen.dart';
+import '../features/alerts/presentation/alerts_screen.dart';
+import '../features/analytics/presentation/analytics_screen.dart';
 import '../features/auth/application/auth_notifier.dart';
 import '../features/auth/data/auth_models.dart';
 import '../features/auth/presentation/forgot_password_screen.dart';
@@ -21,11 +26,15 @@ import '../features/expenses/presentation/expense_claims_screen.dart';
 import '../features/invoices_payments/presentation/invoices_list_screen.dart';
 import '../features/invoices_payments/presentation/payments_screen.dart';
 import '../features/leads/presentation/lead_pipeline_screen.dart';
+import '../features/notifications/presentation/notifications_screen.dart';
 import '../features/profile/presentation/profile_screen.dart';
 import '../features/public/application/splash_controller.dart';
 import '../features/public/presentation/splash_screen.dart';
 import '../features/public/presentation/welcome_screen.dart';
+import '../features/targets/presentation/targets_screen.dart';
 import '../features/team/presentation/my_team_screen.dart';
+import '../features/tracking/presentation/live_map_screen.dart';
+import '../features/tracking/presentation/location_history_screen.dart';
 import '../features/visits/presentation/journey_plan_screen.dart';
 import '../features/visits/presentation/log_visit_screen.dart';
 
@@ -41,6 +50,19 @@ abstract final class AppRoutes {
   static String customer(String id) => '/customers/$id';
   static String editCustomer(String id) => '/customers/$id/edit';
   static String logVisit(String customerId) => '/customers/$customerId/visit';
+  static const notifications = '/notifications';
+  static const locationHistory = '/location-history';
+
+  /// A person's route on a day (`/location-history?user_id=..&date=yyyy-mm-dd`).
+  static String locationHistoryFor({String? userId, DateTime? day}) => Uri(
+    path: locationHistory,
+    queryParameters: {
+      'user_id': ?userId,
+      if (day != null)
+        'date': '${day.year}-${day.month.toString().padLeft(2, '0')}-'
+            '${day.day.toString().padLeft(2, '0')}',
+    },
+  ).toString();
 
   /// Reachable without signing in.
   static const public = {welcome, login, register, forgotPassword, resetPassword};
@@ -49,7 +71,16 @@ abstract final class AppRoutes {
   /// from email works even on a device where someone is signed in.
   static const signedOutOnly = {welcome, login, register, forgotPassword};
 
-  static const adminOnly = {'/users', '/teams'};
+  static const adminOnly = {
+    '/users',
+    '/teams',
+    '/admin/audit',
+    '/admin/settings',
+    '/admin/duplicates',
+  };
+
+  /// Supervisors and administrators only (executives see their own data elsewhere).
+  static const managersOnly = {'/live-map'};
 }
 
 /// Pings GoRouter whenever auth state changes, so redirects re-run without rebuilding the router
@@ -85,6 +116,9 @@ String? resolveRedirect({
   }
   if (AppRoutes.signedOutOnly.contains(loc)) return AppRoutes.dashboard;
   if (user.role != UserRole.salesAdministrator && AppRoutes.adminOnly.contains(loc)) {
+    return AppRoutes.dashboard;
+  }
+  if (user.role == UserRole.fieldSalesExecutive && AppRoutes.managersOnly.contains(loc)) {
     return AppRoutes.dashboard;
   }
   return null;
@@ -155,6 +189,21 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/expenses', builder: (_, _) => const ExpenseClaimsScreen()),
       GoRoute(path: '/complaints', builder: (_, _) => const ComplaintsScreen()),
       GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen()),
+      GoRoute(path: AppRoutes.notifications, builder: (_, _) => const NotificationsScreen()),
+      GoRoute(
+        path: AppRoutes.locationHistory,
+        builder: (_, state) => LocationHistoryScreen(
+          userId: state.uri.queryParameters['user_id'],
+          day: DateTime.tryParse(state.uri.queryParameters['date'] ?? ''),
+        ),
+      ),
+      GoRoute(path: '/live-map', builder: (_, _) => const LiveMapScreen()),
+      GoRoute(path: '/analytics', builder: (_, _) => const AnalyticsScreen()),
+      GoRoute(path: '/targets', builder: (_, _) => const TargetsScreen()),
+      GoRoute(path: '/alerts', builder: (_, _) => const AlertsScreen()),
+      GoRoute(path: '/admin/audit', builder: (_, _) => const AuditScreen()),
+      GoRoute(path: '/admin/settings', builder: (_, _) => const SystemSettingsScreen()),
+      GoRoute(path: '/admin/duplicates', builder: (_, _) => const DuplicatesScreen()),
     ],
   );
 

@@ -10,6 +10,13 @@ class CustomerModel {
   final String city;
   final String riskCategory;
   final String status;
+  final double? latitude;
+  final double? longitude;
+
+  /// Visit verification radius in metres; null means the company default.
+  final int? geofenceRadiusM;
+
+  bool get hasLocation => latitude != null && longitude != null;
 
   const CustomerModel({
     required this.id,
@@ -23,6 +30,9 @@ class CustomerModel {
     required this.city,
     required this.riskCategory,
     required this.status,
+    this.latitude,
+    this.longitude,
+    this.geofenceRadiusM,
   });
 
   factory CustomerModel.fromJson(Map<String, dynamic> json) {
@@ -38,6 +48,9 @@ class CustomerModel {
       city: json['city']?.toString() ?? '',
       riskCategory: json['risk_category']?.toString() ?? 'low',
       status: json['status']?.toString() ?? 'clear',
+      latitude: (json['latitude'] as num?)?.toDouble(),
+      longitude: (json['longitude'] as num?)?.toDouble(),
+      geofenceRadiusM: (json['geofence_radius_m'] as num?)?.toInt(),
     );
   }
 }

@@ -21,6 +21,8 @@ import 'package:field_service_app/features/customers/data/customer_models.dart';
 import 'package:field_service_app/features/dashboard/application/dashboard_provider.dart';
 import 'package:field_service_app/features/dashboard/data/dashboard_repository.dart';
 import 'package:field_service_app/features/leads/data/lead_repository.dart';
+import 'package:field_service_app/features/notifications/data/notification_repository.dart';
+import 'package:field_service_app/features/tracking/data/tracking_repository.dart';
 import 'package:field_service_app/routing/app_router.dart';
 
 /// Loads every font in the app's FontManifest (Inter, Material Icons) so goldens show real
@@ -35,6 +37,18 @@ Future<void> _loadAppFonts() async {
     await loader.load();
   }
 }
+
+/// Not checked in yet: the dashboard shows the check-in card.
+const _offDuty = TrackingStatus(
+  policyVersion: '2026-01',
+  consentGranted: false,
+  onDuty: false,
+  trackingAllowed: false,
+  intervalSeconds: 300,
+  nearCustomerIntervalSeconds: 30,
+  distanceFilterM: 100,
+  maxAccuracyM: 50,
+);
 
 const _phone = Size(390, 844);
 const _desktop = Size(1366, 860);
@@ -138,6 +152,9 @@ const _leads = [
     phone: '9822223333',
     segment: 'garment',
     status: 'new',
+    dealValue: 250000,
+    score: 78,
+    scoreBand: 'hot',
   ),
   LeadModel(
     id: 'l2',
@@ -146,6 +163,8 @@ const _leads = [
     phone: '9822224444',
     segment: 'd2c',
     status: 'trial_running',
+    score: 46,
+    scoreBand: 'warm',
   ),
   LeadModel(
     id: 'l3',
@@ -181,6 +200,9 @@ Future<void> _pumpScreen(
         ),
         customersListProvider.overrideWith((ref) async => customers),
         leadsListProvider.overrideWith((ref) async => _leads),
+        leadsQueryProvider.overrideWith((ref, _) async => _leads),
+        unreadNotificationCountProvider.overrideWith((ref) async => 2),
+        trackingStatusProvider.overrideWith((ref) async => _offDuty),
         adminUsersProvider.overrideWith((ref) async => [_admin, _supervisor, _executive]),
         adminPendingUsersProvider.overrideWith((ref) async => const []),
       ],

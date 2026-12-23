@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
+import '../../../core/formatting/money.dart';
+import '../../../core/network/json.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/fs_badges.dart';
@@ -15,6 +21,25 @@ import '../../../core/widgets/fs_text_field.dart';
 import '../../../core/widgets/main_shell_layout.dart';
 import '../data/lead_repository.dart';
 
+const _sources = {
+  'referral': 'Referral',
+  'walk_in': 'Walk-in',
+  'cold_call': 'Cold call',
+  'website': 'Website',
+  'exhibition': 'Exhibition',
+  'existing_customer': 'Existing customer',
+  'other': 'Other',
+};
+
+final _dateFmt = DateFormat('d MMM yyyy');
+
+FsTone _bandTone(String? band) => switch (band) {
+  'hot' => FsTone.danger,
+  'warm' => FsTone.warning,
+  'cold' => FsTone.info,
+  _ => FsTone.neutral,
+};
+
 class LeadPipelineScreen extends ConsumerStatefulWidget {
   const LeadPipelineScreen({super.key});
 
@@ -24,6 +49,8 @@ class LeadPipelineScreen extends ConsumerStatefulWidget {
 
 class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
   String _stageFilter = 'all';
+  String? _band;
+  String _sort = 'score';
 
   // Current API stages. M3 replaces them with the approved 7-stage pipeline.
   static const _stages = ['new', 'sample_given', 'trial_running', 'converted', 'lost'];
@@ -35,50 +62,90 @@ class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
     _ => FsTone.warning,
   };
 
+  LeadQuery get _query => (band: _band, sort: _sort);
+
+  void _refreshAll() {
+    ref.invalidate(leadsQueryProvider);
+    ref.invalidate(leadsListProvider);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final leadsAsync = ref.watch(leadsListProvider);
+    final leadsAsync = ref.watch(leadsQueryProvider(_query));
 
     return MainShellLayout(
       title: 'Lead Pipeline',
+      actions: [
+        PopupMenuButton<String>(
+          tooltip: 'Sort',
+          icon: const Icon(Icons.sort),
+          initialValue: _sort,
+          onSelected: (v) => setState(() => _sort = v),
+          itemBuilder: (_) => const [
+            PopupMenuItem(value: 'score', child: Text('Best leads first (score)')),
+            PopupMenuItem(value: 'created', child: Text('Newest first')),
+          ],
+        ),
+      ],
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showAddLeadDialog(context),
+        onPressed: () => _showLeadDialog(context),
         icon: const Icon(Icons.add),
         label: const Text('Add Lead'),
       ),
       body: Column(
         children: [
           FsListToolbar(
-            filters: FsFilterChips<String>(
-              options: [('all', 'All'), for (final st in _stages) (st, FsStatusBadge.humanize(st))],
-              selected: _stageFilter,
-              onSelected: (st) => setState(() => _stageFilter = st),
+            filters: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FsFilterChips<String>(
+                  options: [
+                    ('all', 'All'),
+                    for (final st in _stages) (st, FsStatusBadge.humanize(st)),
+                  ],
+                  selected: _stageFilter,
+                  onSelected: (st) => setState(() => _stageFilter = st),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                FsFilterChips<String>(
+                  options: const [
+                    ('any', 'Any score'),
+                    ('hot', 'Hot'),
+                    ('warm', 'Warm'),
+                    ('cold', 'Cold'),
+                  ],
+                  selected: _band ?? 'any',
+                  onSelected: (b) => setState(() => _band = b == 'any' ? null : b),
+                ),
+              ],
             ),
           ),
           Expanded(
             child: RefreshIndicator(
-              onRefresh: () => ref.refresh(leadsListProvider.future),
+              onRefresh: () async {
+                _refreshAll();
+                await ref.read(leadsQueryProvider(_query).future);
+              },
               child: FsAsyncView<List<LeadModel>>(
                 value: leadsAsync,
                 what: 'leads',
-                onRetry: () => ref.invalidate(leadsListProvider),
+                onRetry: () => ref.invalidate(leadsQueryProvider(_query)),
                 data: (leads) {
                   final filtered = _stageFilter == 'all'
                       ? leads
                       : leads.where((l) => l.status == _stageFilter).toList();
                   if (filtered.isEmpty) {
                     return FsScrollableFill(
-                      child: _stageFilter == 'all'
+                      child: _stageFilter == 'all' && _band == null
                           ? const FsEmptyState(
                               icon: Icons.filter_alt_outlined,
                               title: 'No leads yet',
                               message: 'Use "Add Lead" to start tracking a prospect.',
                             )
-                          : FsEmptyState(
+                          : const FsEmptyState(
                               icon: Icons.filter_alt_off_outlined,
-                              title: 'No leads in this stage',
-                              message:
-                                  'Nothing is at "${FsStatusBadge.humanize(_stageFilter)}" right now.',
+                              title: 'No leads match',
+                              message: 'Nothing matches these filters right now.',
                             ),
                     );
                   }
@@ -89,11 +156,18 @@ class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
                     separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
                     itemBuilder: (context, index) {
                       final lead = filtered[index];
+                      final value = lead.dealValue;
                       return FsListCard(
-                        onTap: () => _showStageSheet(context, lead),
-                        leading: FsIconBadge(icon: Icons.trending_up, tone: _tone(lead.status)),
+                        onTap: () => _showLeadSheet(context, lead),
+                        leading: lead.score == null
+                            ? FsIconBadge(icon: Icons.trending_up, tone: _tone(lead.status))
+                            : _ScoreBadge(score: lead.score!, band: lead.scoreBand),
                         title: lead.companyName,
-                        subtitle: '${lead.contactPerson} • ${lead.phone}',
+                        subtitle: [
+                          lead.contactPerson,
+                          lead.phone,
+                          if (value != null && value > 0) formatInr(value),
+                        ].join(' • '),
                         trailing: FsStatusBadge(
                           label: FsStatusBadge.humanize(lead.status),
                           tone: _tone(lead.status),
@@ -110,18 +184,62 @@ class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
     );
   }
 
-  void _showStageSheet(BuildContext context, LeadModel lead) {
+  void _showLeadSheet(BuildContext context, LeadModel lead) {
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       builder: (ctx) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(AppSpacing.xl, 0, AppSpacing.xl, AppSpacing.xl),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Move ${lead.companyName} to', style: AppTextStyles.titleMedium),
-              const SizedBox(height: AppSpacing.md),
+              Text(lead.companyName, style: AppTextStyles.titleMedium),
+              Text(
+                [
+                  if (lead.source != null) 'Source: ${_sources[lead.source] ?? lead.source}',
+                  if (lead.expectedCloseDate != null)
+                    'Expected close ${_dateFmt.format(lead.expectedCloseDate!)}',
+                ].join(' • '),
+                style: AppTextStyles.caption,
+              ),
+              if (lead.score != null) ...[
+                const SizedBox(height: AppSpacing.md),
+                Row(
+                  children: [
+                    _ScoreBadge(score: lead.score!, band: lead.scoreBand),
+                    const SizedBox(width: AppSpacing.md),
+                    Text(
+                      '${FsStatusBadge.humanize(lead.scoreBand ?? '')} lead',
+                      style: AppTextStyles.titleSmall,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text('Why this score', style: AppTextStyles.label),
+                for (final f in lead.scoreFactors)
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.xs),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 44,
+                          child: Text(
+                            f.points > 0 ? '+${f.points}' : '${f.points}',
+                            style: AppTextStyles.label.copyWith(
+                              color: f.points >= 0 ? AppColors.successDark : AppColors.error,
+                            ),
+                          ),
+                        ),
+                        Expanded(child: Text(f.label, style: AppTextStyles.body)),
+                      ],
+                    ),
+                  ),
+              ],
+              const SizedBox(height: AppSpacing.lg),
+              Text('Move to stage', style: AppTextStyles.label),
+              const SizedBox(height: AppSpacing.sm),
               Wrap(
                 spacing: AppSpacing.sm,
                 runSpacing: AppSpacing.sm,
@@ -134,12 +252,34 @@ class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
                         Navigator.pop(ctx);
                         try {
                           await ref.read(leadRepositoryProvider).updateStage(lead.id, stage);
-                          ref.invalidate(leadsListProvider);
+                          _refreshAll();
                         } catch (e) {
                           if (context.mounted) showFsError(context, e);
                         }
                       },
                     ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              Wrap(
+                spacing: AppSpacing.sm,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      _showLeadDialog(context, existing: lead);
+                    },
+                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    label: const Text('Edit details'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      _scheduleFollowUp(context, lead);
+                    },
+                    icon: const Icon(Icons.event_outlined, size: 18),
+                    label: const Text('Schedule follow-up'),
+                  ),
                 ],
               ),
             ],
@@ -149,20 +289,90 @@ class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
     );
   }
 
-  Future<void> _showAddLeadDialog(BuildContext context) async {
+  Future<void> _scheduleFollowUp(BuildContext context, LeadModel lead) async {
+    final now = DateTime.now();
+    final day = await showDatePicker(
+      context: context,
+      initialDate: now.add(const Duration(days: 1)),
+      firstDate: DateTime(now.year, now.month, now.day),
+      lastDate: now.add(const Duration(days: 365)),
+    );
+    if (day == null || !context.mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: const TimeOfDay(hour: 11, minute: 0),
+    );
+    if (time == null || !context.mounted) return;
+    final objectiveCtrl = TextEditingController(text: 'Follow up with ${lead.contactPerson}');
+    var type = 'call';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => AlertDialog(
+          title: Text('Follow-up on ${_dateFmt.format(day)} at ${time.format(ctx)}'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              FsDropdownField<String>(
+                label: 'Type',
+                value: type,
+                items: const [
+                  DropdownMenuItem(value: 'call', child: Text('Call')),
+                  DropdownMenuItem(value: 'visit', child: Text('Visit')),
+                  DropdownMenuItem(value: 'sample', child: Text('Sample')),
+                ],
+                onChanged: (v) => setState(() => type = v ?? 'call'),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              FsTextField(label: 'Objective', controller: objectiveCtrl),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Schedule')),
+          ],
+        ),
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await ref.read(leadRepositoryProvider).scheduleFollowUp(
+            leadId: lead.id,
+            type: type,
+            when: DateTime(day.year, day.month, day.day, time.hour, time.minute),
+            objective: objectiveCtrl.text.trim().length >= 2
+                ? objectiveCtrl.text.trim()
+                : 'Follow up',
+          );
+      _refreshAll();
+      if (context.mounted) {
+        showFsSnackBar(context, 'Follow-up scheduled', kind: FsSnackKind.success);
+      }
+    } catch (e) {
+      if (context.mounted) showFsError(context, e);
+    }
+  }
+
+  /// Adds a lead, or edits one when [existing] is given.
+  Future<void> _showLeadDialog(BuildContext context, {LeadModel? existing}) async {
     final formKey = GlobalKey<FormState>();
-    final companyCtrl = TextEditingController();
-    final contactCtrl = TextEditingController();
-    final phoneCtrl = TextEditingController();
-    final notesCtrl = TextEditingController();
-    var segment = 'garment';
+    final companyCtrl = TextEditingController(text: existing?.companyName ?? '');
+    final contactCtrl = TextEditingController(text: existing?.contactPerson ?? '');
+    final phoneCtrl = TextEditingController(text: existing?.phone ?? '');
+    final notesCtrl = TextEditingController(text: existing?.notes ?? '');
+    final valueCtrl = TextEditingController(
+      text: existing?.dealValue != null ? existing!.dealValue!.toStringAsFixed(0) : '',
+    );
+    var segment = existing?.segment ?? 'garment';
+    var source = existing?.source;
+    var closeDate = existing?.expectedCloseDate;
     var saving = false;
 
     await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
-          title: const Text('Add Sales Lead'),
+          title: Text(existing == null ? 'Add Sales Lead' : 'Edit Lead'),
           content: FsDialogForm(
             formKey: formKey,
             child: Column(
@@ -189,17 +399,64 @@ class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
                   keyboardType: TextInputType.phone,
                   validator: (v) => (v == null || v.trim().length < 10) ? 'Min 10 digits' : null,
                 ),
+                if (existing == null) ...[
+                  const SizedBox(height: AppSpacing.sm + 2),
+                  FsDropdownField<String>(
+                    label: 'Segment',
+                    value: segment,
+                    items: const [
+                      DropdownMenuItem(value: 'garment', child: Text('Garment')),
+                      DropdownMenuItem(value: 'exporter', child: Text('Exporter')),
+                      DropdownMenuItem(value: 'dealer', child: Text('Dealer')),
+                      DropdownMenuItem(value: 'd2c', child: Text('D2C')),
+                    ],
+                    onChanged: (v) => setState(() => segment = v ?? 'garment'),
+                  ),
+                ],
                 const SizedBox(height: AppSpacing.sm + 2),
-                FsDropdownField<String>(
-                  label: 'Segment',
-                  value: segment,
-                  items: const [
-                    DropdownMenuItem(value: 'garment', child: Text('Garment')),
-                    DropdownMenuItem(value: 'exporter', child: Text('Exporter')),
-                    DropdownMenuItem(value: 'dealer', child: Text('Dealer')),
-                    DropdownMenuItem(value: 'd2c', child: Text('D2C')),
+                FsTextField(
+                  label: 'Deal value in ₹ (optional)',
+                  hint: '250000',
+                  controller: valueCtrl,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                ),
+                const SizedBox(height: AppSpacing.sm + 2),
+                FsDropdownField<String?>(
+                  label: 'Source (optional)',
+                  value: source,
+                  items: [
+                    const DropdownMenuItem(value: null, child: Text('Not recorded')),
+                    for (final e in _sources.entries)
+                      DropdownMenuItem(value: e.key, child: Text(e.value)),
                   ],
-                  onChanged: (v) => setState(() => segment = v ?? 'garment'),
+                  onChanged: (v) => setState(() => source = v),
+                ),
+                const SizedBox(height: AppSpacing.sm + 2),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        closeDate == null
+                            ? 'No expected close date'
+                            : 'Expected close ${_dateFmt.format(closeDate!)}',
+                        style: AppTextStyles.bodySecondary,
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () async {
+                        final now = DateTime.now();
+                        final picked = await showDatePicker(
+                          context: ctx,
+                          initialDate: closeDate ?? now.add(const Duration(days: 30)),
+                          firstDate: DateTime(now.year - 1),
+                          lastDate: DateTime(now.year + 3),
+                        );
+                        if (picked != null) setState(() => closeDate = picked);
+                      },
+                      child: Text(closeDate == null ? 'Set date' : 'Change'),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: AppSpacing.sm + 2),
                 FsTextField(
@@ -220,15 +477,26 @@ class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
                 onPressed: () async {
                   if (!formKey.currentState!.validate()) return;
                   setState(() => saving = true);
+                  final value = int.tryParse(valueCtrl.text.trim());
+                  final notes = notesCtrl.text.trim();
+                  final payload = <String, dynamic>{
+                    'company_name': companyCtrl.text.trim(),
+                    'contact_person': contactCtrl.text.trim(),
+                    'phone': phoneCtrl.text.trim(),
+                    'deal_value': value,
+                    'source': source,
+                    'expected_close_date': closeDate == null ? null : isoDate(closeDate!),
+                    'notes': notes.isEmpty ? null : notes,
+                  };
                   try {
-                    await ref.read(leadRepositoryProvider).createLead({
-                      'company_name': companyCtrl.text.trim(),
-                      'contact_person': contactCtrl.text.trim(),
-                      'phone': phoneCtrl.text.trim(),
-                      'segment': segment,
-                      if (notesCtrl.text.trim().isNotEmpty) 'notes': notesCtrl.text.trim(),
-                    });
-                    ref.invalidate(leadsListProvider);
+                    final repo = ref.read(leadRepositoryProvider);
+                    if (existing == null) {
+                      payload.removeWhere((_, v) => v == null);
+                      await repo.createLead({...payload, 'segment': segment});
+                    } else {
+                      await repo.updateLead(existing.id, payload);
+                    }
+                    _refreshAll();
                     if (ctx.mounted) Navigator.pop(ctx);
                   } catch (e) {
                     setState(() => saving = false);
@@ -239,6 +507,29 @@ class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// The lead's 0–100 score in its band colour.
+class _ScoreBadge extends StatelessWidget {
+  final int score;
+  final String? band;
+
+  const _ScoreBadge({required this.score, required this.band});
+
+  @override
+  Widget build(BuildContext context) {
+    final tone = _bandTone(band);
+    return Tooltip(
+      message: '${FsStatusBadge.humanize(band ?? 'unscored')} lead, score $score of 100',
+      child: Container(
+        width: 40,
+        height: 40,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: tone.background, borderRadius: AppRadius.mdAll),
+        child: Text('$score', style: AppTextStyles.label.copyWith(color: tone.foreground)),
       ),
     );
   }

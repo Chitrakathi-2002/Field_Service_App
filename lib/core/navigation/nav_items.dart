@@ -55,6 +55,7 @@ const _admin = 'Administration';
 const _team = 'My team';
 const _sales = 'Sales';
 const _finance = 'Finance & service';
+const _insights = 'Insights';
 
 // ---------------------------------------------------------------- destinations
 
@@ -149,6 +150,83 @@ const _complaints = NavItem(
   section: _finance,
 );
 
+const _analytics = NavItem(
+  label: 'Analytics',
+  icon: Icons.insights_outlined,
+  selectedIcon: Icons.insights,
+  route: '/analytics',
+  section: _insights,
+);
+const _myPerformance = NavItem(
+  label: 'My Performance',
+  shortLabel: 'Performance',
+  icon: Icons.insights_outlined,
+  selectedIcon: Icons.insights,
+  route: '/analytics',
+  section: _insights,
+);
+const _targets = NavItem(
+  label: 'Targets',
+  icon: Icons.flag_outlined,
+  selectedIcon: Icons.flag,
+  route: '/targets',
+  section: _insights,
+);
+const _alerts = NavItem(
+  label: 'Performance Alerts',
+  shortLabel: 'Alerts',
+  icon: Icons.notification_important_outlined,
+  selectedIcon: Icons.notification_important,
+  route: '/alerts',
+  section: _insights,
+);
+const _liveMap = NavItem(
+  label: 'Live Map',
+  icon: Icons.map_outlined,
+  selectedIcon: Icons.map,
+  route: '/live-map',
+  section: _insights,
+);
+const _locationHistory = NavItem(
+  label: 'Location History',
+  shortLabel: 'Routes',
+  icon: Icons.timeline_outlined,
+  selectedIcon: Icons.timeline,
+  route: '/location-history',
+  section: _insights,
+);
+const _myRoute = NavItem(
+  label: 'My Route',
+  icon: Icons.timeline_outlined,
+  selectedIcon: Icons.timeline,
+  route: '/location-history',
+  section: _insights,
+);
+const _duplicates = NavItem(
+  label: 'Duplicate Customers',
+  shortLabel: 'Duplicates',
+  icon: Icons.merge_type_outlined,
+  selectedIcon: Icons.merge_type,
+  route: '/admin/duplicates',
+  section: _admin,
+);
+const _audit = NavItem(
+  label: 'Audit Trail',
+  shortLabel: 'Audit',
+  icon: Icons.history_outlined,
+  selectedIcon: Icons.history,
+  route: '/admin/audit',
+  section: _admin,
+);
+const _systemSettings = NavItem(
+  label: 'System Settings',
+  shortLabel: 'Settings',
+  icon: Icons.tune_outlined,
+  selectedIcon: Icons.tune,
+  route: '/admin/settings',
+  section: _admin,
+);
+
 /// Navigation per role. Each role's phone bottom bar holds the five places that role uses
 /// most; everything else is one tap away in the drawer (phone) or always visible in the
 /// rail/sidebar (tablet, desktop). The server enforces access; this only decides layout.
@@ -167,6 +245,10 @@ List<NavItem> navItemsFor(UserRole role) => switch (role) {
     _payments,
     _expenses,
     _complaints,
+    _myPerformance,
+    _targets,
+    _alerts,
+    _myRoute,
     _profile,
   ],
   UserRole.salesSupervisor => [
@@ -179,12 +261,20 @@ List<NavItem> navItemsFor(UserRole role) => switch (role) {
     _invoices,
     _payments,
     _complaints,
+    _analytics,
+    _targets,
+    _alerts,
+    _liveMap,
+    _locationHistory,
     _profile,
   ],
   UserRole.salesAdministrator => [
     _home,
     _users.asPrimary(),
     _teams.asPrimary(),
+    _duplicates,
+    _audit,
+    _systemSettings,
     _leads.asPrimary(),
     _customers,
     _visits,
@@ -192,6 +282,11 @@ List<NavItem> navItemsFor(UserRole role) => switch (role) {
     _payments,
     _expenses,
     _complaints,
+    _analytics,
+    _targets,
+    _alerts,
+    _liveMap,
+    _locationHistory,
     _profile,
   ],
 };

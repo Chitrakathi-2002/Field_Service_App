@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/auth/application/auth_notifier.dart';
 import '../../features/auth/data/auth_models.dart';
+import '../../features/notifications/presentation/notification_bell.dart';
 import '../config/app_config.dart';
 import '../layout/breakpoints.dart';
 import '../navigation/nav_items.dart';
@@ -222,6 +223,7 @@ class _CompactAppBar extends StatelessWidget implements PreferredSizeWidget {
       ),
       actions: [
         ...?actions,
+        if (user != null) const NotificationBell(),
         if (user != null) _UserMenuButton(user: user!),
         const SizedBox(width: AppSpacing.sm),
       ],
@@ -595,6 +597,7 @@ class _WideTopBar extends StatelessWidget {
             ),
             ...?actions,
             if (user != null) ...[
+              const NotificationBell(),
               const SizedBox(width: AppSpacing.sm),
               _UserMenuButton(user: user!),
             ],

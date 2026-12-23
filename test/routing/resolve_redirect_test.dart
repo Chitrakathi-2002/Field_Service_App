@@ -82,5 +82,24 @@ void main() {
       expect(_go(admin, '/users'), isNull);
       expect(_go(admin, '/teams'), isNull);
     });
+    test('premium admin tools are administrators only', () {
+      final supervisor = AsyncData<UserProfile?>(_user(UserRole.salesSupervisor));
+      for (final p in ['/admin/audit', '/admin/settings', '/admin/duplicates']) {
+        expect(_go(exec, p), '/dashboard', reason: p);
+        expect(_go(supervisor, p), '/dashboard', reason: p);
+        expect(_go(admin, p), isNull, reason: p);
+      }
+    });
+    test('the live map is for supervisors and administrators', () {
+      expect(_go(exec, '/live-map'), '/dashboard');
+      expect(_go(AsyncData(_user(UserRole.salesSupervisor)), '/live-map'), isNull);
+      expect(_go(admin, '/live-map'), isNull);
+    });
+    test('everyone can open their own insights', () {
+      for (final p in ['/analytics', '/targets', '/alerts', '/notifications']) {
+        expect(_go(exec, p), isNull, reason: p);
+      }
+      expect(_go(exec, '/location-history?date=2026-12-22'), isNull);
+    });
   });
 }

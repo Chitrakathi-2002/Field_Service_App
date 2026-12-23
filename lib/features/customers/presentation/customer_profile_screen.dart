@@ -12,6 +12,7 @@ import '../../../core/widgets/fs_card.dart';
 import '../../../core/widgets/fs_feedback.dart';
 import '../../../core/widgets/fs_form_layout.dart';
 import '../../../routing/app_router.dart';
+import '../../admin/presentation/audit_screen.dart';
 import '../../visits/presentation/log_visit_screen.dart';
 import '../application/customers_provider.dart';
 import '../data/customer_models.dart';
@@ -56,6 +57,22 @@ class CustomerProfileScreen extends ConsumerWidget {
     }
   }
 
+  void _showHistory(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('History: ${customer.companyName}'),
+        content: SizedBox(
+          width: 520,
+          child: SingleChildScrollView(
+            child: EntityHistoryList(entityType: 'customer', entityId: customer.id),
+          ),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close'))],
+      ),
+    );
+  }
+
   static FsTone _riskTone(String risk) => switch (risk.toLowerCase()) {
     'high' => FsTone.danger,
     'medium' => FsTone.warning,
@@ -92,6 +109,14 @@ class CustomerProfileScreen extends ConsumerWidget {
           icon: Icons.place_outlined,
           label: 'Location',
           value: [customer.location, customer.city].where((s) => s.isNotEmpty).join(', '),
+        ),
+        _DetailRow(
+          icon: customer.hasLocation ? Icons.my_location : Icons.location_off_outlined,
+          label: 'Premises',
+          value: customer.hasLocation
+              ? 'Pinned (visit radius ${customer.geofenceRadiusM ?? 'default'}'
+                    '${customer.geofenceRadiusM != null ? ' m' : ''})'
+              : 'Not pinned: visits here cannot be verified',
         ),
       ],
     );
@@ -132,6 +157,11 @@ class CustomerProfileScreen extends ConsumerWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
+                    ),
+                    IconButton(
+                      tooltip: 'History',
+                      icon: const Icon(Icons.history, color: AppColors.textSecondary),
+                      onPressed: () => _showHistory(context),
                     ),
                     IconButton(
                       tooltip: 'Edit',
@@ -175,6 +205,11 @@ class CustomerProfileScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(customer.companyName),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.history),
+            tooltip: 'History',
+            onPressed: () => _showHistory(context),
+          ),
           IconButton(
             icon: const Icon(Icons.edit_outlined),
             tooltip: 'Edit',

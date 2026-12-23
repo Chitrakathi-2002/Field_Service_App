@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
@@ -17,11 +18,15 @@ class FsTextField extends StatefulWidget {
   final Iterable<String>? autofillHints;
   final TextInputAction? textInputAction;
   final ValueChanged<String>? onSubmitted;
+  final ValueChanged<String>? onChanged;
+  final List<TextInputFormatter>? inputFormatters;
+  final bool enabled;
+  final String? helperText;
 
   const FsTextField({
     super.key,
     required this.label,
-    required this.hint,
+    this.hint = '',
     required this.controller,
     this.prefixIcon,
     this.isPassword = false,
@@ -31,6 +36,10 @@ class FsTextField extends StatefulWidget {
     this.autofillHints,
     this.textInputAction,
     this.onSubmitted,
+    this.onChanged,
+    this.inputFormatters,
+    this.enabled = true,
+    this.helperText,
   });
 
   @override
@@ -56,9 +65,13 @@ class _FsTextFieldState extends State<FsTextField> {
           autofillHints: widget.autofillHints,
           textInputAction: widget.textInputAction,
           onFieldSubmitted: widget.onSubmitted,
+          onChanged: widget.onChanged,
+          inputFormatters: widget.inputFormatters,
+          enabled: widget.enabled,
           style: AppTextStyles.inputText,
           decoration: InputDecoration(
-            hintText: widget.hint,
+            hintText: widget.hint.isEmpty ? null : widget.hint,
+            helperText: widget.helperText,
             prefixIcon: widget.prefixIcon != null ? Icon(widget.prefixIcon, size: 20) : null,
             suffixIcon: widget.isPassword
                 ? IconButton(

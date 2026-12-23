@@ -19,6 +19,7 @@ import '../../../core/widgets/fs_state_views.dart';
 import '../../../core/widgets/main_shell_layout.dart';
 import '../../auth/application/auth_notifier.dart';
 import '../../auth/data/auth_models.dart';
+import '../../tracking/presentation/attendance_card.dart';
 import '../application/dashboard_provider.dart';
 import '../data/dashboard_repository.dart';
 
@@ -45,6 +46,10 @@ class DashboardScreen extends ConsumerWidget {
           children: [
             _WelcomeBanner(user: user, scopeLabel: dashAsync.value?.scopeLabel),
             const SizedBox(height: AppSpacing.xl),
+            if (user.role != UserRole.salesAdministrator) ...[
+              const AttendanceCard(),
+              const SizedBox(height: AppSpacing.xl),
+            ],
             const FsSectionHeader('Overview'),
             dashAsync.when(
               skipLoadingOnRefresh: true,
@@ -249,6 +254,48 @@ class _QuickActionsSection extends StatelessWidget {
               icon: Icons.filter_alt,
               route: '/leads',
             ),
+            (
+              title: 'Company Analytics',
+              subtitle: 'Revenue, forecast, leaderboards and funnel',
+              icon: Icons.insights,
+              route: '/analytics',
+            ),
+            (
+              title: 'Sales Targets',
+              subtitle: 'Set, split and track targets',
+              icon: Icons.flag,
+              route: '/targets',
+            ),
+            (
+              title: 'Live Map',
+              subtitle: 'Where on-duty staff are now',
+              icon: Icons.map,
+              route: '/live-map',
+            ),
+            (
+              title: 'Performance Alerts',
+              subtitle: 'Escalated and open alerts',
+              icon: Icons.notification_important,
+              route: '/alerts',
+            ),
+            (
+              title: 'Duplicate Customers',
+              subtitle: 'Review and merge likely duplicates',
+              icon: Icons.merge_type,
+              route: '/admin/duplicates',
+            ),
+            (
+              title: 'Audit Trail',
+              subtitle: 'Who changed what, and when',
+              icon: Icons.history,
+              route: '/admin/audit',
+            ),
+            (
+              title: 'System Settings',
+              subtitle: 'Rules, holidays and automation',
+              icon: Icons.tune,
+              route: '/admin/settings',
+            ),
           ],
           UserRole.salesSupervisor => const [
             (
@@ -275,6 +322,36 @@ class _QuickActionsSection extends StatelessWidget {
               icon: Icons.request_quote,
               route: '/expenses',
             ),
+            (
+              title: 'Team Analytics',
+              subtitle: 'Leaderboard, forecast and activity',
+              icon: Icons.insights,
+              route: '/analytics',
+            ),
+            (
+              title: 'Team Targets',
+              subtitle: 'Set and track your team\'s targets',
+              icon: Icons.flag,
+              route: '/targets',
+            ),
+            (
+              title: 'Live Map',
+              subtitle: 'Where your team is now',
+              icon: Icons.map,
+              route: '/live-map',
+            ),
+            (
+              title: 'Performance Alerts',
+              subtitle: 'Alerts that need your note',
+              icon: Icons.notification_important,
+              route: '/alerts',
+            ),
+            (
+              title: 'Location History',
+              subtitle: 'Any team member\'s route by day',
+              icon: Icons.timeline,
+              route: '/location-history',
+            ),
           ],
           UserRole.fieldSalesExecutive => const [
             (
@@ -300,6 +377,18 @@ class _QuickActionsSection extends StatelessWidget {
               subtitle: 'Your supervisor and teammates',
               icon: Icons.groups,
               route: '/my-team',
+            ),
+            (
+              title: 'My Performance',
+              subtitle: 'Your numbers, rank and forecast',
+              icon: Icons.insights,
+              route: '/analytics',
+            ),
+            (
+              title: 'My Targets',
+              subtitle: 'Progress against this month\'s targets',
+              icon: Icons.flag,
+              route: '/targets',
             ),
           ],
         };

@@ -15,4 +15,14 @@ class AppConfig {
   static const String appEnv = String.fromEnvironment('APP_ENV', defaultValue: 'development');
 
   static const String appName = 'FIELD SERVICE';
+
+  /// Map tiles. Production uses the self-hosted OSM tile server (MAP_TILE_URL); the public
+  /// openstreetmap.org server is acceptable only for light development use.
+  static const String _envMapTileUrl = String.fromEnvironment('MAP_TILE_URL');
+  static String get mapTileUrl => _envMapTileUrl.isNotEmpty
+      ? _envMapTileUrl
+      : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+
+  /// Identifies the app to the tile server, as the OSM tile usage policy requires.
+  static const String mapUserAgentPackage = 'com.fieldservice.field_service_app';
 }
