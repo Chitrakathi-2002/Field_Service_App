@@ -1,15 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/errors/api_exception.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
-import '../../../core/widgets/fs_card.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/fs_badges.dart';
+import '../../../core/widgets/fs_list_card.dart';
+import '../../../core/widgets/fs_page_parts.dart';
+import '../../../core/widgets/fs_state_views.dart';
 import '../../../core/widgets/main_shell_layout.dart';
 import '../data/complaint_repository.dart';
 
 class ComplaintsScreen extends ConsumerWidget {
   const ComplaintsScreen({super.key});
+
+  static FsTone _tone(String status) => switch (status) {
+    'resolved' || 'closed' => FsTone.success,
+    'in_progress' => FsTone.info,
+    _ => FsTone.warning,
+  };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -17,51 +24,37 @@ class ComplaintsScreen extends ConsumerWidget {
 
     return MainShellLayout(
       title: 'Complaints',
-      currentNavIndex: 0,
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(complaintsListProvider.future),
-        child: complaintsAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (err, _) => Center(
-            child: Text(
-              err is ApiException ? err.message : 'Failed to load complaints',
-              style: AppTextStyles.body.copyWith(color: AppColors.error),
-            ),
+        child: FsAsyncView<List<ComplaintModel>>(
+          value: complaintsAsync,
+          what: 'complaints',
+          onRetry: () => ref.invalidate(complaintsListProvider),
+          isEmpty: (v) => v.isEmpty,
+          empty: const FsEmptyState(
+            icon: Icons.support_agent_outlined,
+            title: 'No complaints logged',
+            message: 'Customer complaints and their resolution status appear here.',
           ),
-          data: (complaints) {
-            if (complaints.isEmpty) {
-              return const Center(child: Text('No complaints logged.'));
-            }
-            return ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: complaints.length,
-              itemBuilder: (context, index) {
-                final c = complaints[index];
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: FsCard(
-                    child: ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(
-                        '${c.complaintNumber} • ${c.productSku}',
-                        style: AppTextStyles.titleSmall,
-                      ),
-                      subtitle: Text(
-                        '${c.complaintType.replaceAll('_', ' ')}\n${c.description}',
-                        style: AppTextStyles.bodySecondary,
-                      ),
-                      trailing: Chip(
-                        label: Text(c.status.toUpperCase()),
-                        backgroundColor: c.status == 'resolved' || c.status == 'closed'
-                            ? AppColors.successLight
-                            : AppColors.warningLight,
-                      ),
-                    ),
-                  ),
-                );
-              },
-            );
-          },
+          data: (complaints) => ListView.separated(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: fsListPadding(context),
+            itemCount: complaints.length,
+            separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
+            itemBuilder: (context, index) {
+              final c = complaints[index];
+              return FsListCard(
+                leading: FsIconBadge(icon: Icons.support_agent, tone: _tone(c.status)),
+                title: '${c.complaintNumber} • ${c.productSku}',
+                subtitle: FsStatusBadge.humanize(c.complaintType),
+                detail: c.description,
+                trailing: FsStatusBadge(
+                  label: FsStatusBadge.humanize(c.status),
+                  tone: _tone(c.status),
+                ),
+              );
+            },
+          ),
         ),
       ),
     );

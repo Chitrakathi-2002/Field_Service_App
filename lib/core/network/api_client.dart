@@ -15,8 +15,8 @@ class ApiClient {
   }) : _dio = Dio(
          BaseOptions(
            baseUrl: baseUrl ?? AppConfig.apiBaseUrl,
-           connectTimeout: const Duration(seconds: 10),
-           receiveTimeout: const Duration(seconds: 20),
+           connectTimeout: const Duration(seconds: 20),
+           receiveTimeout: const Duration(seconds: 30),
            headers: const {'Content-Type': 'application/json'},
          ),
        ) {
@@ -61,8 +61,17 @@ class ApiClient {
           statusCode: e.response?.statusCode,
         );
       }
+      final friendly = switch (e.type) {
+        DioExceptionType.connectionTimeout ||
+        DioExceptionType.sendTimeout ||
+        DioExceptionType.receiveTimeout =>
+          'Server took too long to respond. Please check your connection and try again.',
+        DioExceptionType.connectionError =>
+          'Unable to reach server. Please check your internet/Wi-Fi connection.',
+        _ => e.message ?? 'Network error. Please check your connection.',
+      };
       throw ApiException(
-        message: e.message ?? 'Network error. Please check your connection.',
+        message: friendly,
         code: 'NETWORK_ERROR',
         statusCode: e.response?.statusCode,
       );

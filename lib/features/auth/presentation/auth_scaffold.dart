@@ -2,8 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_elevation.dart';
+import '../../../core/theme/app_radius.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/fs_card.dart';
+import '../../../core/widgets/fs_feedback.dart';
 
 /// Shared brand frame for sign-in, registration and password screens.
 class AuthScaffold extends StatelessWidget {
@@ -30,21 +34,24 @@ class AuthScaffold extends StatelessWidget {
             children: [
               Center(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(24),
+                  padding: const EdgeInsets.all(AppSpacing.xxl),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 440),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Container(
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
+                          padding: const EdgeInsets.all(AppSpacing.md + 2),
+                          decoration: const BoxDecoration(
                             color: AppColors.surface,
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius: AppRadius.xlAll,
+                            boxShadow: AppShadows.high,
                           ),
                           child: Image.asset(
                             'assets/images/logo.png',
+                            // Fixed box (logo is 604x727) so layout does not jump on decode.
                             height: 60,
+                            width: 50,
                             semanticLabel: '${AppConfig.appName} logo',
                             errorBuilder: (_, _, _) => const Icon(
                               Icons.location_on_rounded,
@@ -53,7 +60,7 @@ class AuthScaffold extends StatelessWidget {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: AppSpacing.md + 2),
                         const Text(AppConfig.appName, style: AppTextStyles.brandTitle),
                         const SizedBox(height: 6),
                         Text(
@@ -63,9 +70,17 @@ class AuthScaffold extends StatelessWidget {
                           ),
                           textAlign: TextAlign.center,
                         ),
-                        const SizedBox(height: 24),
-                        FsCard(padding: const EdgeInsets.all(24), child: child),
-                        if (footer.isNotEmpty) ...[const SizedBox(height: 12), ...footer],
+                        const SizedBox(height: AppSpacing.xxl),
+                        FsCard(
+                          padding: const EdgeInsets.all(AppSpacing.xxl),
+                          shadow: AppShadows.high,
+                          border: null,
+                          child: child,
+                        ),
+                        if (footer.isNotEmpty) ...[
+                          const SizedBox(height: AppSpacing.md),
+                          ...footer,
+                        ],
                       ],
                     ),
                   ),
@@ -73,8 +88,8 @@ class AuthScaffold extends StatelessWidget {
               ),
               if (showBack)
                 Positioned(
-                  left: 4,
-                  top: 4,
+                  left: AppSpacing.xs,
+                  top: AppSpacing.xs,
                   child: IconButton(
                     icon: const Icon(Icons.arrow_back, color: AppColors.textLight),
                     tooltip: 'Back',
@@ -105,8 +120,5 @@ class AuthLink extends StatelessWidget {
   }
 }
 
-void showAuthError(BuildContext context, String message) {
-  ScaffoldMessenger.of(
-    context,
-  ).showSnackBar(SnackBar(content: Text(message), backgroundColor: AppColors.error));
-}
+void showAuthError(BuildContext context, String message) =>
+    showFsSnackBar(context, message, kind: FsSnackKind.error);

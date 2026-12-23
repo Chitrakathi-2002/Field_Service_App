@@ -1,13 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/errors/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/validation/validators.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/validation/validators.dart';
 import '../../../core/widgets/fs_avatar.dart';
 import '../../../core/widgets/fs_button.dart';
 import '../../../core/widgets/fs_card.dart';
+import '../../../core/widgets/fs_badges.dart';
+import '../../../core/widgets/fs_dropdown_field.dart';
+import '../../../core/widgets/fs_feedback.dart';
+import '../../../core/widgets/fs_form_layout.dart';
+import '../../../core/widgets/fs_page_parts.dart';
+import '../../../core/widgets/fs_state_views.dart';
 import '../../../core/widgets/fs_text_field.dart';
 import '../../../core/widgets/main_shell_layout.dart';
 import '../../auth/data/auth_models.dart';
@@ -24,7 +30,6 @@ class UsersManagementScreen extends ConsumerWidget {
 
     return MainShellLayout(
       title: 'User Management',
-      currentNavIndex: 0,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showCreateUserDialog(context, ref),
         icon: const Icon(Icons.person_add_alt_1),
@@ -37,8 +42,6 @@ class UsersManagementScreen extends ConsumerWidget {
             Material(
               color: AppColors.surface,
               child: TabBar(
-                labelColor: AppColors.primary,
-                indicatorColor: AppColors.accent,
                 tabs: [
                   const Tab(text: 'Users'),
                   Tab(
@@ -54,76 +57,22 @@ class UsersManagementScreen extends ConsumerWidget {
                 children: [
                   RefreshIndicator(
                     onRefresh: () => ref.refresh(adminUsersProvider.future),
-                    child: usersAsync.when(
-                      loading: () => const Center(child: CircularProgressIndicator()),
-                      error: (err, _) => Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              err is ApiException ? err.message : 'Failed to load users',
-                              style: AppTextStyles.body.copyWith(color: AppColors.error),
-                            ),
-                            TextButton(
-                              onPressed: () => ref.invalidate(adminUsersProvider),
-                              child: const Text('Retry'),
-                            ),
-                          ],
-                        ),
+                    child: FsAsyncView<List<UserProfile>>(
+                      value: usersAsync,
+                      what: 'users',
+                      onRetry: () => ref.invalidate(adminUsersProvider),
+                      isEmpty: (u) => u.isEmpty,
+                      empty: const FsEmptyState(
+                        icon: Icons.people_outline,
+                        title: 'No users yet',
+                        message: 'Approve access requests or add users directly.',
                       ),
-                      data: (users) => ListView.builder(
-                        padding: const EdgeInsets.all(16),
+                      data: (users) => ListView.separated(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: fsListPadding(context, hasFab: true),
                         itemCount: users.length,
-                        itemBuilder: (context, index) {
-                          final u = users[index];
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: FsCard(
-                              child: Row(
-                                children: [
-                                  FsAvatar(name: u.name, radius: 22),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(u.name, style: AppTextStyles.titleSmall),
-                                        Text(u.email, style: AppTextStyles.bodySecondary),
-                                        const SizedBox(height: 4),
-                                        Wrap(
-                                          spacing: 6,
-                                          children: [
-                                            Chip(
-                                              label: Text(u.role.displayName),
-                                              visualDensity: VisualDensity.compact,
-                                            ),
-                                            Chip(
-                                              label: Text(u.isActive ? 'Active' : 'Inactive'),
-                                              backgroundColor: u.isActive
-                                                  ? AppColors.successLight
-                                                  : AppColors.errorLight,
-                                              visualDensity: VisualDensity.compact,
-                                            ),
-                                          ],
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  Switch(
-                                    value: u.isActive,
-                                    activeTrackColor: AppColors.accent,
-                                    onChanged: (val) async {
-                                      await ref
-                                          .read(adminRepositoryProvider)
-                                          .toggleUserActive(u.id, val);
-                                      ref.invalidate(adminUsersProvider);
-                                    },
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
+                        separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
+                        itemBuilder: (context, index) => _UserTile(user: users[index]),
                       ),
                     ),
                   ),
@@ -151,58 +100,53 @@ class UsersManagementScreen extends ConsumerWidget {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
           title: const Text('Create User Account'),
-          content: SingleChildScrollView(
-            child: Form(
-              key: formKey,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  FsTextField(
-                    label: 'Full Name',
-                    hint: 'Jane Doe',
-                    controller: nameCtrl,
-                    validator: Validators.name,
-                  ),
-                  const SizedBox(height: 10),
-                  FsTextField(
-                    label: 'Email',
-                    hint: 'jane@company.com',
-                    controller: emailCtrl,
-                    keyboardType: TextInputType.emailAddress,
-                    validator: Validators.email,
-                  ),
-                  const SizedBox(height: 10),
-                  FsTextField(
-                    label: 'Mobile',
-                    hint: '9876543210',
-                    controller: mobileCtrl,
-                    keyboardType: TextInputType.phone,
-                    validator: Validators.mobile,
-                  ),
-                  const SizedBox(height: 10),
-                  FsTextField(
-                    label: 'Temporary Password',
-                    hint: '8+ characters, a letter and a number',
-                    controller: passwordCtrl,
-                    isPassword: true,
-                    validator: Validators.newPassword,
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<UserRole>(
-                    initialValue: selectedRole,
-                    decoration: const InputDecoration(
-                      labelText: 'Role',
-                      border: OutlineInputBorder(),
-                    ),
-                    items: UserRole.values
-                        .map((r) => DropdownMenuItem(value: r, child: Text(r.displayName)))
-                        .toList(),
-                    onChanged: (val) {
-                      if (val != null) setState(() => selectedRole = val);
-                    },
-                  ),
-                ],
-              ),
+          content: FsDialogForm(
+            formKey: formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                FsTextField(
+                  label: 'Full Name',
+                  hint: 'Jane Doe',
+                  controller: nameCtrl,
+                  validator: Validators.name,
+                ),
+                const SizedBox(height: AppSpacing.sm + 2),
+                FsTextField(
+                  label: 'Email',
+                  hint: 'jane@company.com',
+                  controller: emailCtrl,
+                  keyboardType: TextInputType.emailAddress,
+                  validator: Validators.email,
+                ),
+                const SizedBox(height: AppSpacing.sm + 2),
+                FsTextField(
+                  label: 'Mobile',
+                  hint: '9876543210',
+                  controller: mobileCtrl,
+                  keyboardType: TextInputType.phone,
+                  validator: Validators.mobile,
+                ),
+                const SizedBox(height: AppSpacing.sm + 2),
+                FsTextField(
+                  label: 'Temporary Password',
+                  hint: '8+ characters, a letter and a number',
+                  controller: passwordCtrl,
+                  isPassword: true,
+                  validator: Validators.newPassword,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                FsDropdownField<UserRole>(
+                  label: 'Role',
+                  value: selectedRole,
+                  items: UserRole.values
+                      .map((r) => DropdownMenuItem(value: r, child: Text(r.displayName)))
+                      .toList(),
+                  onChanged: (val) {
+                    if (val != null) setState(() => selectedRole = val);
+                  },
+                ),
+              ],
             ),
           ),
           actions: [
@@ -229,17 +173,84 @@ class UsersManagementScreen extends ConsumerWidget {
                     if (ctx.mounted) Navigator.pop(ctx);
                   } catch (e) {
                     setState(() => saving = false);
-                    if (ctx.mounted) {
-                      ScaffoldMessenger.of(ctx).showSnackBar(
-                        SnackBar(content: Text(e.toString()), backgroundColor: AppColors.error),
-                      );
-                    }
+                    if (ctx.mounted) showFsError(ctx, e);
                   }
                 },
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _UserTile extends ConsumerStatefulWidget {
+  final UserProfile user;
+
+  const _UserTile({required this.user});
+
+  @override
+  ConsumerState<_UserTile> createState() => _UserTileState();
+}
+
+class _UserTileState extends ConsumerState<_UserTile> {
+  bool _saving = false;
+
+  Future<void> _toggle(bool active) async {
+    setState(() => _saving = true);
+    try {
+      await ref.read(adminRepositoryProvider).toggleUserActive(widget.user.id, active);
+      ref.invalidate(adminUsersProvider);
+    } catch (e) {
+      if (mounted) showFsError(context, e);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final u = widget.user;
+    return FsCard(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
+      child: Row(
+        children: [
+          FsAvatar(name: u.name, radius: 22),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  u.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.titleSmall,
+                ),
+                Text(
+                  u.email,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.bodySecondary,
+                ),
+                const SizedBox(height: AppSpacing.sm - 2),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: AppSpacing.xs,
+                  children: [
+                    FsStatusBadge(label: u.role.displayName, tone: FsTone.info),
+                    FsStatusBadge(
+                      label: u.isActive ? 'Active' : 'Inactive',
+                      tone: u.isActive ? FsTone.success : FsTone.danger,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          Switch(value: u.isActive, onChanged: _saving ? null : _toggle),
+        ],
       ),
     );
   }

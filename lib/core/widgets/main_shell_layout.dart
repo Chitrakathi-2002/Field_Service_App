@@ -8,6 +8,8 @@ import '../config/app_config.dart';
 import '../layout/breakpoints.dart';
 import '../navigation/nav_items.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_radius.dart';
+import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
 import 'fs_avatar.dart';
 
@@ -69,9 +71,9 @@ class MainShellLayout extends ConsumerWidget {
         floatingActionButton: floatingActionButton,
         bottomNavigationBar: NavigationBar(
           height: 64,
-          // No item highlighted when the page is not one of the four primary destinations.
+          // No item highlighted when the page is not one of the primary destinations.
           selectedIndex: selected < 0 ? 0 : selected,
-          indicatorColor: selected < 0 ? Colors.transparent : null,
+          indicatorColor: selected < 0 ? AppColors.transparent : null,
           labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
           onDestinationSelected: (i) => context.go(primary[i].route),
           destinations: [
@@ -79,7 +81,7 @@ class MainShellLayout extends ConsumerWidget {
               NavigationDestination(
                 icon: Icon(item.icon),
                 selectedIcon: Icon(selected < 0 ? item.icon : item.selectedIcon),
-                label: item.label == 'Dashboard' ? 'Home' : item.label,
+                label: item.shortLabel,
               ),
           ],
         ),
@@ -120,8 +122,8 @@ class _LogoMark extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(size * 0.14),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(size * 0.3),
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(size * 0.3), // scales with the mark
       ),
       child: Image.asset(
         'assets/images/logo.png',
@@ -148,7 +150,6 @@ class _UserMenuButton extends ConsumerWidget {
       tooltip: 'Account',
       position: PopupMenuPosition.under,
       offset: const Offset(0, 8),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       onSelected: (value) {
         if (value == 'profile') context.go('/profile');
         if (value == 'logout') _signOut(ref);
@@ -180,12 +181,13 @@ class _UserMenuButton extends ConsumerWidget {
             dense: true,
             contentPadding: EdgeInsets.zero,
             leading: Icon(Icons.logout, color: AppColors.error),
-            title: Text('Sign out', style: TextStyle(color: AppColors.error)),
+            title: Text('Sign out'),
+            textColor: AppColors.error,
           ),
         ),
       ],
       child: Padding(
-        padding: const EdgeInsets.all(4),
+        padding: const EdgeInsets.all(AppSpacing.xs),
         child: FsAvatar(name: user.name, radius: 17),
       ),
     );
@@ -212,25 +214,16 @@ class _CompactAppBar extends StatelessWidget implements PreferredSizeWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           const _LogoMark(size: 22),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpacing.sm + 2),
           Flexible(
-            child: Text(
-              title,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppColors.textLight,
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.3,
-              ),
-            ),
+            child: Text(title, overflow: TextOverflow.ellipsis, style: AppTextStyles.appBarTitle),
           ),
         ],
       ),
       actions: [
         ...?actions,
         if (user != null) _UserMenuButton(user: user!),
-        const SizedBox(width: 8),
+        const SizedBox(width: AppSpacing.sm),
       ],
     );
   }
@@ -323,27 +316,34 @@ class _SidebarContents extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.xl,
+            AppSpacing.xl,
+            AppSpacing.xl,
+            AppSpacing.md,
+          ),
           child: Row(
             children: [
               const _LogoMark(size: 28),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       AppConfig.appName,
-                      style: TextStyle(
+                      style: AppTextStyles.titleMedium.copyWith(
                         color: AppColors.textLight,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         letterSpacing: 0.8,
                       ),
                     ),
                     Text(
                       user?.role.displayName ?? '',
-                      style: const TextStyle(color: AppColors.accentBright, fontSize: 11.5),
+                      style: AppTextStyles.badge.copyWith(
+                        color: AppColors.accentBright,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ],
                 ),
@@ -353,19 +353,24 @@ class _SidebarContents extends StatelessWidget {
         ),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.xs,
+              AppSpacing.md,
+              AppSpacing.md,
+            ),
             children: [
               for (final entry in sections.entries) ...[
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 14, 12, 6),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.md,
+                    AppSpacing.md + 2,
+                    AppSpacing.md,
+                    6,
+                  ),
                   child: Text(
                     entry.key.toUpperCase(),
-                    style: const TextStyle(
-                      color: AppColors.textOnDarkMuted,
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.1,
-                    ),
+                    style: AppTextStyles.overline.copyWith(color: AppColors.textOnDarkMuted),
                   ),
                 ),
                 for (final item in entry.value)
@@ -380,44 +385,43 @@ class _SidebarContents extends StatelessWidget {
         ),
         if (user != null)
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, AppSpacing.md),
             child: Material(
               color: AppColors.surfaceOnDark,
               clipBehavior: Clip.antiAlias,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-                side: const BorderSide(color: AppColors.borderOnDark),
+              shape: const RoundedRectangleBorder(
+                borderRadius: AppRadius.mdAll,
+                side: BorderSide(color: AppColors.borderOnDark),
               ),
               child: Column(
                 children: [
                   ListTile(
                     onTap: () => onNavigate('/profile'),
                     dense: true,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     leading: FsAvatar(name: user!.name, radius: 17),
                     title: Text(
                       user!.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.textLight,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: AppTextStyles.titleSmall.copyWith(color: AppColors.textLight),
                     ),
                     subtitle: Text(
                       user!.email,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: AppColors.textOnDarkMuted, fontSize: 11.5),
+                      style: AppTextStyles.badge.copyWith(
+                        color: AppColors.textOnDarkMuted,
+                        fontWeight: FontWeight.w400,
+                      ),
                     ),
                   ),
                   const Divider(height: 1, color: AppColors.borderOnDark),
                   ListTile(
                     onTap: onSignOut,
                     dense: true,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    leading: const Icon(Icons.logout, size: 20, color: Color(0xFFFCA5A5)),
-                    title: const Text('Sign out', style: TextStyle(color: Color(0xFFFCA5A5))),
+                    leading: const Icon(Icons.logout, size: 20, color: AppColors.errorOnDark),
+                    title: const Text('Sign out'),
+                    textColor: AppColors.errorOnDark,
                   ),
                 ],
               ),
@@ -438,17 +442,17 @@ class _SidebarTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxs),
       child: Material(
-        color: selected ? AppColors.accent.withValues(alpha: 0.16) : Colors.transparent,
-        borderRadius: BorderRadius.circular(10),
+        color: selected ? AppColors.accent.withValues(alpha: 0.16) : AppColors.transparent,
+        borderRadius: AppRadius.smAll,
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
-          borderRadius: BorderRadius.circular(10),
           onTap: onTap,
-          hoverColor: Colors.white.withValues(alpha: 0.06),
+          hoverColor: AppColors.hoverOnDark,
           child: Container(
             height: 42,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
             decoration: selected
                 ? const BoxDecoration(
                     border: Border(left: BorderSide(color: AppColors.accentBright, width: 3)),
@@ -461,13 +465,12 @@ class _SidebarTile extends StatelessWidget {
                   size: 20,
                   color: selected ? AppColors.accentBright : AppColors.textOnDarkMuted,
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: Text(
                     item.label,
-                    style: TextStyle(
+                    style: AppTextStyles.navLabel.copyWith(
                       color: selected ? AppColors.textLight : AppColors.textOnDarkMuted,
-                      fontSize: 13.5,
                       fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                     ),
                   ),
@@ -500,12 +503,12 @@ class _Rail extends StatelessWidget {
         right: false,
         child: Column(
           children: [
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.lg),
             const _LogoMark(size: 26),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.md),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.symmetric(vertical: 8),
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
                 children: [
                   for (final item in listed) _RailButton(item: item, selected: item.matches(path)),
                 ],
@@ -515,7 +518,7 @@ class _Rail extends StatelessWidget {
               item: items.firstWhere((i) => i.route == '/profile'),
               selected: path.startsWith('/profile'),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.md),
           ],
         ),
       ),
@@ -536,12 +539,13 @@ class _RailButton extends StatelessWidget {
       preferBelow: false,
       waitDuration: const Duration(milliseconds: 300),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 3),
         child: Material(
-          color: selected ? AppColors.accent.withValues(alpha: 0.18) : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
+          color: selected ? AppColors.accent.withValues(alpha: 0.18) : AppColors.transparent,
+          borderRadius: AppRadius.mdAll,
+          clipBehavior: Clip.antiAlias,
           child: InkWell(
-            borderRadius: BorderRadius.circular(12),
+            hoverColor: AppColors.hoverOnDark,
             onTap: () => context.go(item.route),
             child: SizedBox(
               height: 46,
@@ -586,11 +590,14 @@ class _WideTopBar extends StatelessWidget {
               child: Text(
                 title == AppConfig.appName ? 'Dashboard' : title,
                 overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.titleLarge.copyWith(fontSize: 19),
+                style: AppTextStyles.pageTitle,
               ),
             ),
             ...?actions,
-            if (user != null) ...[const SizedBox(width: 8), _UserMenuButton(user: user!)],
+            if (user != null) ...[
+              const SizedBox(width: AppSpacing.sm),
+              _UserMenuButton(user: user!),
+            ],
           ],
         ),
       ),

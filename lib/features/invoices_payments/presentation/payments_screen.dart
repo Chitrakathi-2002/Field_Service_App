@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/errors/api_exception.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
-import '../../../core/widgets/fs_card.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/fs_badges.dart';
+import '../../../core/widgets/fs_feedback.dart';
+import '../../../core/widgets/fs_list_card.dart';
+import '../../../core/widgets/fs_page_parts.dart';
+import '../../../core/widgets/fs_state_views.dart';
 import '../../../core/widgets/main_shell_layout.dart';
 import '../data/billing_repository.dart';
+import '../../../core/formatting/money.dart';
 
 class PaymentsScreen extends ConsumerWidget {
   const PaymentsScreen({super.key});
@@ -17,71 +20,95 @@ class PaymentsScreen extends ConsumerWidget {
 
     return MainShellLayout(
       title: 'Payments',
-      currentNavIndex: 0,
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(paymentsListProvider.future),
-        child: paymentsAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (err, _) => Center(
-            child: Text(
-              err is ApiException ? err.message : 'Failed to load payments',
-              style: AppTextStyles.body.copyWith(color: AppColors.error),
-            ),
+        child: FsAsyncView<List<PaymentModel>>(
+          value: paymentsAsync,
+          what: 'payments',
+          onRetry: () => ref.invalidate(paymentsListProvider),
+          isEmpty: (v) => v.isEmpty,
+          empty: const FsEmptyState(
+            icon: Icons.payments_outlined,
+            title: 'No payments due',
+            message: 'Payment schedules created from invoices appear here.',
           ),
-          data: (payments) {
-            if (payments.isEmpty) {
-              return const Center(child: Text('No payments found.'));
-            }
-            return ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: payments.length,
-              itemBuilder: (context, index) {
-                final pay = payments[index];
-                final isCollected = pay.status == 'collected';
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: FsCard(
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                '₹${pay.dueAmount.toStringAsFixed(2)}',
-                                style: AppTextStyles.titleMedium,
-                              ),
-                              Text(
-                                '${pay.paymentTerms} • Due: ${pay.dueDate}',
-                                style: AppTextStyles.bodySecondary,
-                              ),
-                            ],
-                          ),
-                        ),
-                        if (isCollected)
-                          const Chip(
-                            label: Text('COLLECTED'),
-                            backgroundColor: AppColors.successLight,
-                          )
-                        else
-                          ElevatedButton(
-                            onPressed: () async {
-                              await ref
-                                  .read(billingRepositoryProvider)
-                                  .collectPayment(pay.id, pay.dueAmount);
-                              ref.invalidate(paymentsListProvider);
-                            },
-                            child: const Text('Collect'),
-                          ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            );
-          },
+          data: (payments) => ListView.separated(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: fsListPadding(context),
+            itemCount: payments.length,
+            separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
+            itemBuilder: (context, index) => _PaymentTile(payment: payments[index]),
+          ),
         ),
       ),
+    );
+  }
+}
+
+class _PaymentTile extends ConsumerStatefulWidget {
+  final PaymentModel payment;
+
+  const _PaymentTile({required this.payment});
+
+  @override
+  ConsumerState<_PaymentTile> createState() => _PaymentTileState();
+}
+
+class _PaymentTileState extends ConsumerState<_PaymentTile> {
+  bool _collecting = false;
+
+  Future<void> _collect() async {
+    final pay = widget.payment;
+    final outstanding = _outstanding(pay);
+    final confirmed = await confirmFsAction(
+      context,
+      title: 'Record collection',
+      message: 'Record ${formatInr(outstanding)} as collected? This is added to the audit log.',
+      confirmLabel: 'Record',
+    );
+    if (!confirmed || !mounted) return;
+    setState(() => _collecting = true);
+    try {
+      // Collect what is still outstanding; the server rejects more than that.
+      await ref.read(billingRepositoryProvider).collectPayment(pay.id, outstanding);
+      ref.invalidate(paymentsListProvider);
+    } catch (e) {
+      if (mounted) showFsError(context, e);
+    } finally {
+      if (mounted) setState(() => _collecting = false);
+    }
+  }
+
+  static double _outstanding(PaymentModel p) =>
+      (p.dueAmount - p.collectedAmount).clamp(0, double.infinity).toDouble();
+
+  @override
+  Widget build(BuildContext context) {
+    final pay = widget.payment;
+    final isCollected = pay.status == 'collected';
+    final isPartial = pay.status == 'partial';
+    return FsListCard(
+      leading: FsIconBadge(
+        icon: isCollected ? Icons.check_circle_outline : Icons.payments_outlined,
+        tone: isCollected ? FsTone.success : FsTone.warning,
+      ),
+      title: formatInr(pay.dueAmount),
+      subtitle: '${pay.paymentTerms} • Due ${pay.dueDate}',
+      detail: isPartial
+          ? 'Collected ${formatInr(pay.collectedAmount)} • '
+                'Outstanding ${formatInr(_outstanding(pay))}'
+          : null,
+      trailing: isCollected
+          ? const FsStatusBadge(label: 'Collected', tone: FsTone.success)
+          : FilledButton(
+              onPressed: _collecting ? null : _collect,
+              child: _collecting
+                  ? const SizedBox.square(
+                      dimension: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Collect'),
+            ),
     );
   }
 }

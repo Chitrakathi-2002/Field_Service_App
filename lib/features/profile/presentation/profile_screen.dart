@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/errors/api_exception.dart';
 import '../../../core/layout/breakpoints.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_radius.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/fs_avatar.dart';
+import '../../../core/widgets/fs_badges.dart';
 import '../../../core/widgets/fs_button.dart';
+import '../../../core/widgets/fs_feedback.dart';
 import '../../../core/widgets/fs_card.dart';
 import '../../../core/widgets/fs_text_field.dart';
 import '../../../core/widgets/main_shell_layout.dart';
@@ -37,13 +40,13 @@ class ProfileScreen extends ConsumerWidget {
       type: MaterialType.transparency,
       child: ListTile(
         dense: true,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+        contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
         leading: Container(
           width: 36,
           height: 36,
           decoration: BoxDecoration(
             color: color.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: AppRadius.smAll,
           ),
           child: Icon(icon, color: color, size: 20),
         ),
@@ -61,17 +64,16 @@ class ProfileScreen extends ConsumerWidget {
 
     return MainShellLayout(
       title: 'Profile',
-      currentNavIndex: 3,
       maxContentWidth: ContentWidth.form,
       body: ListView(
         padding: EdgeInsets.all(size.pagePadding),
         children: [
           FsCard(
-            padding: const EdgeInsets.all(18),
+            padding: const EdgeInsets.all(AppSpacing.lg + 2),
             child: Row(
               children: [
                 FsAvatar(name: user.name, radius: size.isCompact ? 28 : 32),
-                const SizedBox(width: 16),
+                const SizedBox(width: AppSpacing.lg),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -82,29 +84,15 @@ class ProfileScreen extends ConsumerWidget {
                         overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.titleMedium,
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: AppSpacing.xxs),
                       Text(
                         user.email,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.bodySecondary,
                       ),
-                      const SizedBox(height: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: AppColors.accentLight,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          user.role.displayName,
-                          style: const TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.accentDark,
-                          ),
-                        ),
-                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      FsStatusBadge(label: user.role.displayName, tone: FsTone.brand),
                     ],
                   ),
                 ),
@@ -123,13 +111,13 @@ class ProfileScreen extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.lg),
           Padding(
-            padding: const EdgeInsets.only(left: 4, bottom: 8),
+            padding: const EdgeInsets.only(left: AppSpacing.xs, bottom: AppSpacing.sm),
             child: Text('Contact details', style: AppTextStyles.bodySecondary),
           ),
           FsCard(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs),
             child: Column(
               children: [
                 tile(icon: Icons.phone_outlined, title: 'Mobile', subtitle: user.mobile),
@@ -142,13 +130,13 @@ class ProfileScreen extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.lg),
           Padding(
-            padding: const EdgeInsets.only(left: 4, bottom: 8),
+            padding: const EdgeInsets.only(left: AppSpacing.xs, bottom: AppSpacing.sm),
             child: Text('Security', style: AppTextStyles.bodySecondary),
           ),
           FsCard(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs),
             child: Column(
               children: [
                 tile(
@@ -194,7 +182,7 @@ class ProfileScreen extends ConsumerWidget {
                   controller: nameCtrl,
                   validator: (v) => (v == null || v.trim().length < 2) ? 'Required' : null,
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpacing.sm + 2),
                 FsTextField(
                   label: 'Mobile',
                   hint: '10-digit mobile',
@@ -202,7 +190,7 @@ class ProfileScreen extends ConsumerWidget {
                   keyboardType: TextInputType.phone,
                   validator: (v) => (v == null || v.trim().length < 10) ? 'Min 10 digits' : null,
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpacing.sm + 2),
                 FsTextField(label: 'Region', hint: 'e.g. West (MH)', controller: regionCtrl),
               ],
             ),
@@ -229,14 +217,7 @@ class ProfileScreen extends ConsumerWidget {
                     if (ctx.mounted) Navigator.pop(ctx);
                   } catch (e) {
                     setState(() => saving = false);
-                    if (ctx.mounted) {
-                      ScaffoldMessenger.of(ctx).showSnackBar(
-                        SnackBar(
-                          content: Text(e is ApiException ? e.message : e.toString()),
-                          backgroundColor: AppColors.error,
-                        ),
-                      );
-                    }
+                    if (ctx.mounted) showFsError(ctx, e);
                   }
                 },
               ),
@@ -270,7 +251,7 @@ class ProfileScreen extends ConsumerWidget {
                   isPassword: true,
                   validator: (v) => (v == null || v.length < 6) ? 'Required' : null,
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpacing.sm + 2),
                 FsTextField(
                   label: 'New Password',
                   hint: 'Min 8 characters',
@@ -300,25 +281,17 @@ class ProfileScreen extends ConsumerWidget {
                         );
                     if (ctx.mounted) Navigator.pop(ctx);
                     if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Password updated. Please sign in again.'),
-                          backgroundColor: AppColors.success,
-                        ),
+                      showFsSnackBar(
+                        context,
+                        'Password updated. Please sign in again.',
+                        kind: FsSnackKind.success,
                       );
                     }
                     // The server ends every session after a password change.
                     await ref.read(authProvider.notifier).logout();
                   } catch (e) {
                     setState(() => saving = false);
-                    if (ctx.mounted) {
-                      ScaffoldMessenger.of(ctx).showSnackBar(
-                        SnackBar(
-                          content: Text(e is ApiException ? e.message : e.toString()),
-                          backgroundColor: AppColors.error,
-                        ),
-                      );
-                    }
+                    if (ctx.mounted) showFsError(ctx, e);
                   }
                 },
               ),

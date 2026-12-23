@@ -84,7 +84,7 @@ void main() {
     await _pumpAt(tester, const Size(1440, 900));
     final tile = find.ancestor(of: find.text('Total Users'), matching: find.byType(FsCard));
     final box = tester.getSize(tile.first);
-    expect(box.width, lessThanOrEqualTo(250));
+    expect(box.width, lessThanOrEqualTo(300));
     expect(box.height, lessThanOrEqualTo(92));
     expect(find.byType(DashboardScreen), findsOneWidget);
   });

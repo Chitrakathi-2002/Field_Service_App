@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+
 import '../theme/app_colors.dart';
+import '../theme/app_text_styles.dart';
 
 class FsAvatar extends StatelessWidget {
   final String name;
@@ -28,11 +30,12 @@ class FsAvatar extends StatelessWidget {
       foregroundColor: AppColors.accentBright,
       child: Text(
         initials(name),
-        style: TextStyle(
+        semanticsLabel: name,
+        style: AppTextStyles.titleSmall.copyWith(
           color: AppColors.accentBright,
           fontSize: radius * 0.72,
           letterSpacing: 0.5,
-          fontWeight: FontWeight.bold,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );

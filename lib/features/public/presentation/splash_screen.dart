@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_motion.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../auth/application/auth_notifier.dart';
 import '../application/splash_controller.dart';
@@ -32,7 +34,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-    _reduced = MediaQuery.of(context).disableAnimations;
+    _reduced = AppMotion.reducedMotion(context);
     _controller.duration = _reduced ? _reducedDuration : _duration;
     _controller.addStatusListener((status) {
       if (status == AnimationStatus.completed && mounted) {
@@ -62,7 +64,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
           gradient: RadialGradient(
             center: Alignment(0, -0.25),
             radius: 1.15,
-            colors: [Color(0xFF14456A), AppColors.primary, AppColors.primaryDark],
+            colors: [AppColors.splashGlow, AppColors.primary, AppColors.primaryDark],
             stops: [0, 0.45, 1],
           ),
         ),
@@ -80,14 +82,14 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
                     _Stage(t: t, logoHeight: logoHeight),
                     SizedBox(height: logoHeight * 0.18),
                     _Title(t: t),
-                    const SizedBox(height: 36),
+                    const SizedBox(height: AppSpacing.xxxl + 4),
                     SizedBox(
                       height: 3,
                       width: 120,
                       child: done && restoring
                           ? const LinearProgressIndicator(
                               color: AppColors.accentBright,
-                              backgroundColor: Color(0x22FFFFFF),
+                              backgroundColor: AppColors.trackOnDark,
                             )
                           : null,
                     ),
@@ -141,7 +143,7 @@ class _Stage extends StatelessWidget {
     Widget layer(int i) {
       final front = i == 0;
       final depth = i * _depthStep;
-      final shade = Color.lerp(const Color(0xFF0B5C5A), const Color(0xFF041026), i / _layers)!;
+      final shade = Color.lerp(AppColors.extrusionNear, AppColors.extrusionFar, i / _layers)!;
       Widget image = Image.asset(
         'assets/images/logo_mark.png',
         height: logoHeight,
@@ -217,7 +219,7 @@ class _LightSweep extends StatelessWidget {
       shaderCallback: (rect) => LinearGradient(
         begin: const Alignment(-1, -0.6),
         end: const Alignment(1, 0.6),
-        colors: const [Color(0x00FFFFFF), Color(0x8CFFFFFF), Color(0x00FFFFFF)],
+        colors: const [AppColors.highlightClear, AppColors.highlight, AppColors.highlightClear],
         stops: [s(c - 0.14), s(c), s(c + 0.14)],
       ).createShader(rect),
       child: child,
@@ -239,7 +241,7 @@ class _GroundPainter extends CustomPainter {
     final drop = _iv(t, 0, 0.42, Curves.easeOutCubic);
 
     final shadow = Paint()
-      ..color = Colors.black.withValues(alpha: 0.45 * drop)
+      ..color = AppColors.black.withValues(alpha: 0.45 * drop)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14);
     canvas.drawOval(
       Rect.fromCenter(
@@ -315,7 +317,7 @@ class _OrbitPainter extends CustomPainter {
           Offset(x * math.cos(tilt) - y * math.sin(tilt), x * math.sin(tilt) + y * math.cos(tilt));
       final nearness = (math.sin(a) + 1) / 2; // 0 far .. 1 near
       final r = 1.4 + 2.2 * nearness * (i.isEven ? 1 : 0.6);
-      final color = i % 3 == 0 ? AppColors.accentBright : const Color(0xFF7FD8E6);
+      final color = i % 3 == 0 ? AppColors.accentBright : AppColors.orbit;
       canvas.drawCircle(
         p,
         r,
@@ -346,7 +348,7 @@ class _Title extends StatelessWidget {
             child: ShaderMask(
               blendMode: BlendMode.srcIn,
               shaderCallback: (rect) => const LinearGradient(
-                colors: [Colors.white, Color(0xFFBFF3E0)],
+                colors: [AppColors.white, AppColors.mint],
               ).createShader(rect),
               child: Text(
                 AppConfig.appName,
@@ -361,9 +363,13 @@ class _Title extends StatelessWidget {
         const SizedBox(height: 8),
         Opacity(
           opacity: tagline,
-          child: const Text(
+          child: Text(
             'Field sales & workforce management',
-            style: TextStyle(color: AppColors.textOnDarkMuted, fontSize: 13.5, letterSpacing: 0.4),
+            style: AppTextStyles.body.copyWith(
+              color: AppColors.textOnDarkMuted,
+              fontSize: 13.5,
+              letterSpacing: 0.4,
+            ),
           ),
         ),
       ],

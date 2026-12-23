@@ -4,10 +4,16 @@ import 'package:intl/intl.dart';
 
 import '../../../core/errors/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/fs_avatar.dart';
 import '../../../core/widgets/fs_button.dart';
 import '../../../core/widgets/fs_card.dart';
+import '../../../core/widgets/fs_dropdown_field.dart';
+import '../../../core/widgets/fs_feedback.dart';
+import '../../../core/widgets/fs_form_layout.dart';
+import '../../../core/widgets/fs_page_parts.dart';
+import '../../../core/widgets/fs_state_views.dart';
 import '../../auth/data/auth_models.dart';
 import '../application/admin_providers.dart';
 import '../data/admin_repository.dart';
@@ -21,43 +27,23 @@ class PendingRegistrationsView extends ConsumerWidget {
     final pending = ref.watch(adminPendingUsersProvider);
     return RefreshIndicator(
       onRefresh: () => ref.refresh(adminPendingUsersProvider.future),
-      child: pending.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => ListView(
-          children: [
-            const SizedBox(height: 80),
-            Center(
-              child: Text(
-                err is ApiException ? err.message : 'Failed to load requests',
-                style: AppTextStyles.body.copyWith(color: AppColors.error),
-              ),
-            ),
-            TextButton(
-              onPressed: () => ref.invalidate(adminPendingUsersProvider),
-              child: const Text('Retry'),
-            ),
-          ],
+      child: FsAsyncView<List<UserProfile>>(
+        value: pending,
+        what: 'access requests',
+        onRetry: () => ref.invalidate(adminPendingUsersProvider),
+        isEmpty: (u) => u.isEmpty,
+        empty: const FsEmptyState(
+          icon: Icons.inbox_outlined,
+          title: 'No pending access requests',
+          message: 'People who request access from the sign-in screen appear here.',
         ),
-        data: (users) {
-          if (users.isEmpty) {
-            return ListView(
-              children: [
-                const SizedBox(height: 80),
-                const Icon(Icons.inbox_outlined, size: 48, color: AppColors.textHint),
-                const SizedBox(height: 12),
-                Center(
-                  child: Text('No pending access requests', style: AppTextStyles.bodySecondary),
-                ),
-              ],
-            );
-          }
-          return ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: users.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 12),
-            itemBuilder: (context, i) => _PendingCard(user: users[i]),
-          );
-        },
+        data: (users) => ListView.separated(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: fsListPadding(context),
+          itemCount: users.length,
+          separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
+          itemBuilder: (context, i) => _PendingCard(user: users[i]),
+        ),
       ),
     );
   }
@@ -80,7 +66,7 @@ class _PendingCard extends ConsumerWidget {
           Row(
             children: [
               FsAvatar(name: user.name, radius: 22),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -89,13 +75,13 @@ class _PendingCard extends ConsumerWidget {
                     Text(user.email, style: AppTextStyles.bodySecondary),
                     Text(user.mobile, style: AppTextStyles.bodySecondary),
                     if (requested != null)
-                      Text('Requested $requested', style: AppTextStyles.bodySecondary),
+                      Text('Requested $requested', style: AppTextStyles.caption),
                   ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.md),
           Row(
             children: [
               Expanded(
@@ -106,7 +92,7 @@ class _PendingCard extends ConsumerWidget {
                   onPressed: () => _reject(context, ref),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: FsButton(
                   text: 'Approve',
@@ -138,36 +124,36 @@ class _PendingCard extends ConsumerWidget {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
           title: Text('Approve ${user.name}'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              DropdownButtonFormField<UserRole>(
-                initialValue: role,
-                decoration: const InputDecoration(labelText: 'Role'),
-                items: [
-                  for (final r in UserRole.values)
-                    DropdownMenuItem(value: r, child: Text(r.displayName)),
-                ],
-                onChanged: (v) => setState(() {
-                  role = v ?? role;
-                  if (role == UserRole.salesAdministrator) teamId = null;
-                }),
-              ),
-              const SizedBox(height: 12),
-              if (role != UserRole.salesAdministrator)
-                DropdownButtonFormField<String?>(
-                  initialValue: teamId,
-                  decoration: InputDecoration(
-                    labelText: role == UserRole.salesSupervisor ? 'Supervise team' : 'Team',
-                  ),
+          content: FsDialogForm(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                FsDropdownField<UserRole>(
+                  label: 'Role',
+                  value: role,
                   items: [
-                    const DropdownMenuItem<String?>(value: null, child: Text('Assign later')),
-                    for (final t in teams.where((t) => t.isActive))
-                      DropdownMenuItem<String?>(value: t.id, child: Text(t.name)),
+                    for (final r in UserRole.values)
+                      DropdownMenuItem(value: r, child: Text(r.displayName)),
                   ],
-                  onChanged: (v) => setState(() => teamId = v),
+                  onChanged: (v) => setState(() {
+                    role = v ?? role;
+                    if (role == UserRole.salesAdministrator) teamId = null;
+                  }),
                 ),
-            ],
+                const SizedBox(height: AppSpacing.md),
+                if (role != UserRole.salesAdministrator)
+                  FsDropdownField<String?>(
+                    label: role == UserRole.salesSupervisor ? 'Supervise team' : 'Team',
+                    value: teamId,
+                    items: [
+                      const DropdownMenuItem<String?>(value: null, child: Text('Assign later')),
+                      for (final t in teams.where((t) => t.isActive))
+                        DropdownMenuItem<String?>(value: t.id, child: Text(t.name)),
+                    ],
+                    onChanged: (v) => setState(() => teamId = v),
+                  ),
+              ],
+            ),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
@@ -255,9 +241,6 @@ class _PendingCard extends ConsumerWidget {
     reasonCtrl.dispose();
   }
 
-  void _error(BuildContext context, String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message), backgroundColor: AppColors.error));
-  }
+  void _error(BuildContext context, String message) =>
+      showFsSnackBar(context, message, kind: FsSnackKind.error);
 }

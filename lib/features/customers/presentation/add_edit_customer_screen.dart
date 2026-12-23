@@ -1,18 +1,35 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
-import '../../../core/errors/api_exception.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/layout/breakpoints.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/fs_button.dart';
-import '../../../core/widgets/fs_card.dart';
+import '../../../core/widgets/fs_feedback.dart';
+import '../../../core/widgets/fs_dropdown_field.dart';
+import '../../../core/widgets/fs_form_layout.dart';
 import '../../../core/widgets/fs_text_field.dart';
+import '../../../routing/app_router.dart';
 import '../application/customers_provider.dart';
 import '../data/customer_models.dart';
 
 class AddEditCustomerScreen extends ConsumerStatefulWidget {
   final CustomerModel? existing;
+  final bool asDialog;
 
-  const AddEditCustomerScreen({super.key, this.existing});
+  const AddEditCustomerScreen({super.key, this.existing, this.asDialog = false});
+
+  /// Opens as a modal popup on tablet/desktop and a full page on compact phones.
+  static Future<bool?> open(BuildContext context, {CustomerModel? existing}) {
+    if (ScreenSize.of(context).isCompact) {
+      final path = existing == null ? '/customers/new' : AppRoutes.editCustomer(existing.id);
+      return context.push<bool>(path, extra: existing);
+    }
+    return showDialog<bool>(
+      context: context,
+      builder: (_) => AddEditCustomerScreen(existing: existing, asDialog: true),
+    );
+  }
 
   @override
   ConsumerState<AddEditCustomerScreen> createState() => _AddEditCustomerScreenState();
@@ -81,111 +98,105 @@ class _AddEditCustomerScreenState extends ConsumerState<AddEditCustomerScreen> {
       ref.invalidate(customersListProvider);
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
+      if (!mounted) return;
       setState(() => _saving = false);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(e is ApiException ? e.message : e.toString()),
-            backgroundColor: AppColors.error,
-          ),
-        );
-      }
+      showFsError(context, e);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(_isEdit ? 'Edit Customer' : 'Add Customer')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: FsCard(
-          child: Form(
-            key: _formKey,
-            child: Column(
-              children: [
-                FsTextField(
-                  label: 'Company Name',
-                  hint: 'Apex Garments Pvt Ltd',
-                  controller: _companyCtrl,
-                  validator: (v) => (v == null || v.trim().length < 2) ? 'Required' : null,
-                ),
-                const SizedBox(height: 12),
-                FsTextField(
-                  label: 'Contact Person',
-                  hint: 'Rajesh Kumar',
-                  controller: _contactCtrl,
-                  validator: (v) => (v == null || v.trim().length < 2) ? 'Required' : null,
-                ),
-                const SizedBox(height: 12),
-                FsTextField(
-                  label: 'Mobile Number',
-                  hint: '9822000011',
-                  controller: _mobileCtrl,
-                  keyboardType: TextInputType.phone,
-                  validator: (v) => (v == null || v.trim().length < 10) ? 'Min 10 digits' : null,
-                ),
-                const SizedBox(height: 12),
-                FsTextField(
-                  label: 'Email (Optional)',
-                  hint: 'contact@company.com',
-                  controller: _emailCtrl,
-                  keyboardType: TextInputType.emailAddress,
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: _segment,
-                  decoration: const InputDecoration(
-                    labelText: 'Segment',
-                    border: OutlineInputBorder(),
-                  ),
-                  items: const [
-                    DropdownMenuItem(value: 'garment', child: Text('Garment')),
-                    DropdownMenuItem(value: 'exporter', child: Text('Exporter')),
-                    DropdownMenuItem(value: 'dealer', child: Text('Dealer')),
-                    DropdownMenuItem(value: 'd2c', child: Text('D2C Brand')),
-                  ],
-                  onChanged: (v) => setState(() => _segment = v ?? 'garment'),
-                ),
-                const SizedBox(height: 12),
-                FsTextField(
-                  label: 'Location / Address',
-                  hint: 'MIDC Industrial Area',
-                  controller: _locationCtrl,
-                  validator: (v) => (v == null || v.trim().length < 2) ? 'Required' : null,
-                ),
-                const SizedBox(height: 12),
-                FsTextField(
-                  label: 'City',
-                  hint: 'Pune',
-                  controller: _cityCtrl,
-                  validator: (v) => (v == null || v.trim().length < 2) ? 'Required' : null,
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: _risk,
-                  decoration: const InputDecoration(
-                    labelText: 'Risk Category',
-                    border: OutlineInputBorder(),
-                  ),
-                  items: const [
-                    DropdownMenuItem(value: 'low', child: Text('Low')),
-                    DropdownMenuItem(value: 'medium', child: Text('Medium')),
-                    DropdownMenuItem(value: 'high', child: Text('High')),
-                  ],
-                  onChanged: (v) => setState(() => _risk = v ?? 'low'),
-                ),
-                const SizedBox(height: 20),
-                FsButton(
-                  text: _isEdit ? 'Save Changes' : 'Create Customer',
-                  isLoading: _saving,
-                  onPressed: _submit,
-                ),
-              ],
-            ),
+    final title = _isEdit ? 'Edit Customer' : 'Add Customer';
+    final fields = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FsFormRow(
+          left: FsTextField(
+            label: 'Company Name',
+            hint: 'Apex Garments Pvt Ltd',
+            controller: _companyCtrl,
+            validator: (v) => (v == null || v.trim().length < 2) ? 'Required' : null,
+          ),
+          right: FsTextField(
+            label: 'Contact Person',
+            hint: 'Rajesh Kumar',
+            controller: _contactCtrl,
+            validator: (v) => (v == null || v.trim().length < 2) ? 'Required' : null,
           ),
         ),
-      ),
+        const SizedBox(height: AppSpacing.md + 2),
+        FsFormRow(
+          left: FsTextField(
+            label: 'Mobile Number',
+            hint: '9822000011',
+            controller: _mobileCtrl,
+            keyboardType: TextInputType.phone,
+            validator: (v) => (v == null || v.trim().length < 10) ? 'Min 10 digits' : null,
+          ),
+          right: FsTextField(
+            label: 'Email (Optional)',
+            hint: 'contact@company.com',
+            controller: _emailCtrl,
+            keyboardType: TextInputType.emailAddress,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md + 2),
+        FsFormRow(
+          left: FsDropdownField<String>(
+            label: 'Segment',
+            value: _segment,
+            items: const [
+              DropdownMenuItem(value: 'garment', child: Text('Garment')),
+              DropdownMenuItem(value: 'exporter', child: Text('Exporter')),
+              DropdownMenuItem(value: 'dealer', child: Text('Dealer')),
+              DropdownMenuItem(value: 'd2c', child: Text('D2C Brand')),
+            ],
+            onChanged: (v) => setState(() => _segment = v ?? 'garment'),
+          ),
+          right: FsDropdownField<String>(
+            label: 'Risk Category',
+            value: _risk,
+            items: const [
+              DropdownMenuItem(value: 'low', child: Text('Low')),
+              DropdownMenuItem(value: 'medium', child: Text('Medium')),
+              DropdownMenuItem(value: 'high', child: Text('High')),
+            ],
+            onChanged: (v) => setState(() => _risk = v ?? 'low'),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md + 2),
+        FsFormRow(
+          left: FsTextField(
+            label: 'Location / Address',
+            hint: 'MIDC Industrial Area',
+            controller: _locationCtrl,
+            validator: (v) => (v == null || v.trim().length < 2) ? 'Required' : null,
+          ),
+          right: FsTextField(
+            label: 'City',
+            hint: 'Pune',
+            controller: _cityCtrl,
+            validator: (v) => (v == null || v.trim().length < 2) ? 'Required' : null,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xxl),
+        FsFormActions(
+          primary: FsButton(
+            text: _isEdit ? 'Save Changes' : 'Create Customer',
+            isLoading: _saving,
+            onPressed: _submit,
+          ),
+        ),
+      ],
+    );
+
+    if (widget.asDialog) {
+      return FsFormDialog(title: title, formKey: _formKey, child: fields);
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: Text(title)),
+      body: FsFormShell(formKey: _formKey, child: fields),
     );
   }
 }

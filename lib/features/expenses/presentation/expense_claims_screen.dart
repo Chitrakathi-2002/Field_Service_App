@@ -1,15 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/errors/api_exception.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/fs_badges.dart';
 import '../../../core/widgets/fs_button.dart';
-import '../../../core/widgets/fs_card.dart';
+import '../../../core/widgets/fs_feedback.dart';
+import '../../../core/widgets/fs_list_card.dart';
+import '../../../core/widgets/fs_page_parts.dart';
+import '../../../core/widgets/fs_state_views.dart';
+import '../../../core/widgets/fs_dropdown_field.dart';
+import '../../../core/widgets/fs_form_layout.dart';
 import '../../../core/widgets/fs_text_field.dart';
 import '../../../core/widgets/main_shell_layout.dart';
 import '../../auth/application/auth_notifier.dart';
 import '../../auth/data/auth_models.dart';
+import '../../../core/formatting/money.dart';
 import '../data/expense_repository.dart';
 
 class ExpenseClaimsScreen extends ConsumerWidget {
@@ -25,7 +30,6 @@ class ExpenseClaimsScreen extends ConsumerWidget {
 
     return MainShellLayout(
       title: 'Expense Claims',
-      currentNavIndex: 0,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showSubmitExpenseDialog(context, ref),
         icon: const Icon(Icons.add),
@@ -33,85 +37,32 @@ class ExpenseClaimsScreen extends ConsumerWidget {
       ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(expensesListProvider.future),
-        child: expensesAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (err, _) => Center(
-            child: Text(
-              err is ApiException ? err.message : 'Failed to load expense claims',
-              style: AppTextStyles.body.copyWith(color: AppColors.error),
-            ),
+        child: FsAsyncView<List<ExpenseClaimModel>>(
+          value: expensesAsync,
+          what: 'expense claims',
+          onRetry: () => ref.invalidate(expensesListProvider),
+          isEmpty: (v) => v.isEmpty,
+          empty: FsEmptyState(
+            icon: Icons.request_quote_outlined,
+            title: canApprove ? 'No claims to review' : 'No expense claims yet',
+            message: canApprove
+                ? 'Claims your team submits appear here for approval.'
+                : 'Submit fuel, meals or travel costs for reimbursement.',
           ),
-          data: (claims) {
-            if (claims.isEmpty) {
-              return const Center(child: Text('No expense claims submitted yet.'));
-            }
-            return ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: claims.length,
-              itemBuilder: (context, index) {
-                final c = claims[index];
-                final isPending = c.status == 'pending';
-                final isOwn = user != null && c.userId == user.id;
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: FsCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(c.category.toUpperCase(), style: AppTextStyles.titleSmall),
-                            Chip(
-                              label: Text(c.status.toUpperCase()),
-                              backgroundColor: c.status == 'approved'
-                                  ? AppColors.successLight
-                                  : (c.status == 'rejected'
-                                        ? AppColors.errorLight
-                                        : AppColors.warningLight),
-                            ),
-                          ],
-                        ),
-                        Text('₹${c.amount.toStringAsFixed(2)}', style: AppTextStyles.titleMedium),
-                        const SizedBox(height: 4),
-                        Text(c.description, style: AppTextStyles.bodySecondary),
-                        if (canApprove && isPending && !isOwn) ...[
-                          const SizedBox(height: 12),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: OutlinedButton(
-                                  onPressed: () async {
-                                    await ref
-                                        .read(expenseRepositoryProvider)
-                                        .decideExpense(c.id, false);
-                                    ref.invalidate(expensesListProvider);
-                                  },
-                                  child: const Text('Reject'),
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: ElevatedButton(
-                                  onPressed: () async {
-                                    await ref
-                                        .read(expenseRepositoryProvider)
-                                        .decideExpense(c.id, true);
-                                    ref.invalidate(expensesListProvider);
-                                  },
-                                  child: const Text('Approve'),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                );
-              },
-            );
-          },
+          data: (claims) => ListView.separated(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: fsListPadding(context, hasFab: true),
+            itemCount: claims.length,
+            separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
+            itemBuilder: (context, index) {
+              final c = claims[index];
+              final isOwn = user != null && c.userId == user.id;
+              return _ExpenseTile(
+                claim: c,
+                canDecide: canApprove && c.status == 'pending' && !isOwn,
+              );
+            },
+          ),
         ),
       ),
     );
@@ -129,17 +80,14 @@ class ExpenseClaimsScreen extends ConsumerWidget {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
           title: const Text('Submit Expense Claim'),
-          content: Form(
-            key: formKey,
+          content: FsDialogForm(
+            formKey: formKey,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                DropdownButtonFormField<String>(
-                  initialValue: category,
-                  decoration: const InputDecoration(
-                    labelText: 'Category',
-                    border: OutlineInputBorder(),
-                  ),
+                FsDropdownField<String>(
+                  label: 'Category',
+                  value: category,
                   items: const [
                     DropdownMenuItem(value: 'fuel', child: Text('Fuel')),
                     DropdownMenuItem(value: 'meals', child: Text('Meals')),
@@ -152,7 +100,7 @@ class ExpenseClaimsScreen extends ConsumerWidget {
                   ],
                   onChanged: (v) => setState(() => category = v ?? 'fuel'),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpacing.sm + 2),
                 FsTextField(
                   label: 'Amount (₹)',
                   hint: '500',
@@ -161,7 +109,7 @@ class ExpenseClaimsScreen extends ConsumerWidget {
                   validator: (v) =>
                       (double.tryParse(v ?? '') ?? 0) <= 0 ? 'Enter valid amount' : null,
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: AppSpacing.sm + 2),
                 FsTextField(
                   label: 'Description',
                   hint: 'Travel to client site',
@@ -193,11 +141,7 @@ class ExpenseClaimsScreen extends ConsumerWidget {
                     if (ctx.mounted) Navigator.pop(ctx);
                   } catch (e) {
                     setState(() => saving = false);
-                    if (ctx.mounted) {
-                      ScaffoldMessenger.of(ctx).showSnackBar(
-                        SnackBar(content: Text(e.toString()), backgroundColor: AppColors.error),
-                      );
-                    }
+                    if (ctx.mounted) showFsError(ctx, e);
                   }
                 },
               ),
@@ -205,6 +149,69 @@ class ExpenseClaimsScreen extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _ExpenseTile extends ConsumerStatefulWidget {
+  final ExpenseClaimModel claim;
+  final bool canDecide;
+
+  const _ExpenseTile({required this.claim, required this.canDecide});
+
+  @override
+  ConsumerState<_ExpenseTile> createState() => _ExpenseTileState();
+}
+
+class _ExpenseTileState extends ConsumerState<_ExpenseTile> {
+  bool _busy = false;
+
+  static FsTone _tone(String status) => switch (status) {
+    'approved' => FsTone.success,
+    'rejected' => FsTone.danger,
+    _ => FsTone.warning,
+  };
+
+  Future<void> _decide(bool approve) async {
+    setState(() => _busy = true);
+    try {
+      await ref.read(expenseRepositoryProvider).decideExpense(widget.claim.id, approve);
+      ref.invalidate(expensesListProvider);
+    } catch (e) {
+      if (mounted) showFsError(context, e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.claim;
+    return FsListCard(
+      leading: FsIconBadge(icon: Icons.request_quote_outlined, tone: _tone(c.status)),
+      title: formatInr(c.amount),
+      subtitle: FsStatusBadge.humanize(c.category),
+      detail: c.description,
+      trailing: FsStatusBadge(label: FsStatusBadge.humanize(c.status), tone: _tone(c.status)),
+      footer: widget.canDecide
+          ? Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: _busy ? null : () => _decide(false),
+                    child: const Text('Reject'),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm + 2),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: _busy ? null : () => _decide(true),
+                    child: const Text('Approve'),
+                  ),
+                ),
+              ],
+            )
+          : null,
     );
   }
 }

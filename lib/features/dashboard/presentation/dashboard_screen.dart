@@ -4,11 +4,18 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/layout/breakpoints.dart';
-
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_elevation.dart';
+import '../../../core/theme/app_radius.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/time/clock.dart';
 import '../../../core/widgets/fs_avatar.dart';
+import '../../../core/widgets/fs_badges.dart';
 import '../../../core/widgets/fs_card.dart';
+import '../../../core/widgets/fs_page_parts.dart';
+import '../../../core/widgets/fs_stat_tile.dart';
+import '../../../core/widgets/fs_state_views.dart';
 import '../../../core/widgets/main_shell_layout.dart';
 import '../../auth/application/auth_notifier.dart';
 import '../../auth/data/auth_models.dart';
@@ -26,47 +33,41 @@ class DashboardScreen extends ConsumerWidget {
     }
 
     final dashAsync = ref.watch(dashboardDataProvider);
-
     final size = ScreenSize.of(context);
 
     return MainShellLayout(
-      currentNavIndex: 0,
       maxContentWidth: ContentWidth.dashboard,
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(dashboardDataProvider.future),
         child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.all(size.pagePadding),
           children: [
             _WelcomeBanner(user: user, scopeLabel: dashAsync.value?.scopeLabel),
-            const SizedBox(height: 20),
-            const _SectionTitle('Overview'),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.xl),
+            const FsSectionHeader('Overview'),
             dashAsync.when(
+              skipLoadingOnRefresh: true,
               loading: () => const _MetricsGrid.loading(),
               error: (err, _) => FsCard(
-                border: Border.all(color: AppColors.errorLight),
-                child: Row(
-                  children: [
-                    const Icon(Icons.error_outline, color: AppColors.error),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        'Unable to load live metrics.',
-                        style: AppTextStyles.body.copyWith(color: AppColors.error),
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: () => ref.invalidate(dashboardDataProvider),
-                      child: const Text('Retry'),
-                    ),
-                  ],
+                child: FsErrorState(
+                  title: "Couldn't load live metrics",
+                  message: describeError(err),
+                  onRetry: () => ref.invalidate(dashboardDataProvider),
                 ),
               ),
-              data: (data) => _MetricsGrid(metrics: data.metrics),
+              data: (data) => data.metrics.isEmpty
+                  ? const FsCard(
+                      child: FsEmptyState(
+                        icon: Icons.insights_outlined,
+                        title: 'No metrics yet',
+                        message: 'Figures appear here once your team starts recording activity.',
+                      ),
+                    )
+                  : _MetricsGrid(metrics: data.metrics),
             ),
-            const SizedBox(height: 24),
-            const _SectionTitle('Quick actions'),
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.xxl),
+            const FsSectionHeader('Quick actions'),
             _QuickActionsSection(role: user.role),
           ],
         ),
@@ -75,16 +76,7 @@ class DashboardScreen extends ConsumerWidget {
   }
 }
 
-class _SectionTitle extends StatelessWidget {
-  final String text;
-
-  const _SectionTitle(this.text);
-
-  @override
-  Widget build(BuildContext context) => Text(text, style: AppTextStyles.titleMedium);
-}
-
-class _WelcomeBanner extends StatelessWidget {
+class _WelcomeBanner extends ConsumerWidget {
   final UserProfile user;
   final String? scopeLabel;
 
@@ -97,38 +89,29 @@ class _WelcomeBanner extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final now = DateTime.now();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final now = ref.watch(clockProvider)();
     final firstName = user.name.trim().split(RegExp(r'\s+')).first;
     final wide = !ScreenSize.of(context).isCompact;
 
-    Widget chip(String text, {bool solid = false}) => Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-      decoration: BoxDecoration(
-        color: solid ? Colors.white.withValues(alpha: 0.18) : Colors.black.withValues(alpha: 0.18),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        text,
-        style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600),
-      ),
-    );
-
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: wide ? 22 : 16, vertical: wide ? 18 : 14),
-      decoration: BoxDecoration(
+      padding: EdgeInsets.symmetric(
+        horizontal: wide ? AppSpacing.xxl - 2 : AppSpacing.lg,
+        vertical: wide ? AppSpacing.lg + 2 : AppSpacing.md + 2,
+      ),
+      decoration: const BoxDecoration(
         gradient: AppColors.growthGradient,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: const [BoxShadow(color: AppColors.shadow, blurRadius: 12, offset: Offset(0, 4))],
+        borderRadius: AppRadius.lgAll,
+        boxShadow: AppShadows.medium,
       ),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(2),
-            decoration: const BoxDecoration(color: Colors.white24, shape: BoxShape.circle),
+            padding: const EdgeInsets.all(AppSpacing.xxs),
+            decoration: const BoxDecoration(color: AppColors.ringOnDark, shape: BoxShape.circle),
             child: FsAvatar(name: user.name, radius: wide ? 24 : 21),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: AppSpacing.md + 2),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -146,10 +129,10 @@ class _WelcomeBanner extends StatelessWidget {
                 const SizedBox(height: 6),
                 Wrap(
                   spacing: 6,
-                  runSpacing: 4,
+                  runSpacing: AppSpacing.xs,
                   children: [
-                    chip(user.role.displayName, solid: true),
-                    if (scopeLabel != null && scopeLabel!.isNotEmpty) chip(scopeLabel!),
+                    FsOnDarkChip(user.role.displayName, solid: true),
+                    if (scopeLabel != null && scopeLabel!.isNotEmpty) FsOnDarkChip(scopeLabel!),
                   ],
                 ),
               ],
@@ -161,12 +144,12 @@ class _WelcomeBanner extends StatelessWidget {
               children: [
                 Text(
                   DateFormat('EEEE').format(now),
-                  style: const TextStyle(color: AppColors.textOnDarkMuted, fontSize: 12),
+                  style: AppTextStyles.caption.copyWith(color: AppColors.textOnDarkMuted),
                 ),
                 Text(
                   DateFormat('d MMM yyyy').format(now),
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: AppTextStyles.titleMedium.copyWith(
+                    color: AppColors.textLight,
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                   ),
@@ -179,21 +162,13 @@ class _WelcomeBanner extends StatelessWidget {
   }
 }
 
-/// Compact metric tiles. Tiles have a fixed height and a capped width, so a desktop shows
-/// more tiles per row rather than bigger tiles.
+/// Metric tiles in an even grid (2 columns on phones, up to 4 on tablets and desktop).
 class _MetricsGrid extends StatelessWidget {
   final List<DashboardMetric> metrics;
   final bool loading;
 
   const _MetricsGrid({required this.metrics}) : loading = false;
   const _MetricsGrid.loading() : metrics = const [], loading = true;
-
-  static const _delegate = SliverGridDelegateWithMaxCrossAxisExtent(
-    maxCrossAxisExtent: 200,
-    mainAxisExtent: 92,
-    mainAxisSpacing: 12,
-    crossAxisSpacing: 12,
-  );
 
   static const _icons = <String, IconData>{
     'total_users': Icons.people_alt_outlined,
@@ -208,67 +183,32 @@ class _MetricsGrid extends StatelessWidget {
     'region': Icons.map_outlined,
   };
 
-  static const _tints = [
-    (AppColors.accentDark, AppColors.accentLight),
-    (AppColors.info, AppColors.infoLight),
-    (AppColors.teal, Color(0xFFE0F2F4)),
-    (Color(0xFFB45309), AppColors.warningLight),
-  ];
+  /// Tones rotate so neighbouring tiles are distinguishable; they carry no meaning.
+  static const _tones = [FsTone.brand, FsTone.info, FsTone.teal, FsTone.warning];
 
   @override
   Widget build(BuildContext context) {
     final count = loading ? 4 : metrics.length;
+    final screen = ScreenSize.of(context);
+    final columns = screen.isCompact ? 2 : (count >= 4 ? 4 : count.clamp(1, 4));
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: count,
-      gridDelegate: _delegate,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: columns,
+        mainAxisExtent: 92,
+        mainAxisSpacing: AppSpacing.md,
+        crossAxisSpacing: AppSpacing.md,
+      ),
       itemBuilder: (context, index) {
-        if (loading) {
-          return const FsCard(
-            padding: EdgeInsets.all(14),
-            elevation: 1,
-            child: Center(child: LinearProgressIndicator(minHeight: 2)),
-          );
-        }
+        if (loading) return const FsStatTileSkeleton();
         final metric = metrics[index];
-        final (fg, bg) = _tints[index % _tints.length];
-        return FsCard(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          elevation: 1,
-          border: Border.all(color: AppColors.borderLight),
-          child: Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
-                child: Icon(_icons[metric.key] ?? Icons.insights_outlined, color: fg, size: 22),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      metric.value,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.titleLarge.copyWith(fontSize: 22, height: 1.1),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      metric.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.bodySecondary.copyWith(fontSize: 12.5),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+        return FsStatTile(
+          icon: _icons[metric.key] ?? Icons.insights_outlined,
+          value: metric.value,
+          label: metric.label,
+          tone: _tones[index % _tones.length],
         );
       },
     );
@@ -282,30 +222,30 @@ class _QuickActionsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final List<({String title, String subtitle, IconData icon, String? route})> actions =
+    final List<({String title, String subtitle, IconData icon, String route})> actions =
         switch (role) {
           UserRole.salesAdministrator => const [
             (
               title: 'User & Role Management',
-              subtitle: 'Provision supervisors & field executives',
+              subtitle: 'Approve access requests and manage roles',
               icon: Icons.manage_accounts,
               route: '/users',
             ),
             (
               title: 'Team Management',
-              subtitle: 'Create teams & assign members',
+              subtitle: 'Create teams and assign members',
               icon: Icons.groups,
               route: '/teams',
             ),
             (
               title: 'Customers',
-              subtitle: 'View & manage organization customers',
-              icon: Icons.people,
+              subtitle: 'Every customer across the organization',
+              icon: Icons.storefront,
               route: '/customers',
             ),
             (
               title: 'Lead Pipeline',
-              subtitle: 'Monitor sales pipeline across teams',
+              subtitle: 'Monitor the pipeline across teams',
               icon: Icons.filter_alt,
               route: '/leads',
             ),
@@ -313,117 +253,100 @@ class _QuickActionsSection extends StatelessWidget {
           UserRole.salesSupervisor => const [
             (
               title: 'My Sales Team',
-              subtitle: 'View assigned executives & status',
+              subtitle: 'Your executives and their status',
               icon: Icons.groups,
               route: '/my-team',
             ),
             (
               title: 'Team Customers',
-              subtitle: 'View customers assigned to your team',
-              icon: Icons.people,
+              subtitle: 'Customers owned by your team',
+              icon: Icons.storefront,
               route: '/customers',
             ),
             (
               title: 'Team Visits',
-              subtitle: 'Monitor daily field visits',
-              icon: Icons.explore,
+              subtitle: 'Field visits logged by your team',
+              icon: Icons.route,
               route: '/visits',
             ),
             (
-              title: 'Team Leads',
-              subtitle: 'Track team lead pipeline',
-              icon: Icons.filter_alt,
-              route: '/leads',
+              title: 'Expense Approvals',
+              subtitle: 'Review claims from your team',
+              icon: Icons.request_quote,
+              route: '/expenses',
             ),
           ],
           UserRole.fieldSalesExecutive => const [
             (
               title: 'Assigned Customers',
-              subtitle: 'View & manage your customers',
-              icon: Icons.people,
+              subtitle: 'View and manage your customers',
+              icon: Icons.storefront,
               route: '/customers',
             ),
             (
               title: 'Visit Plan',
-              subtitle: 'View & complete customer visits',
-              icon: Icons.explore,
+              subtitle: 'Your logged and pending visits',
+              icon: Icons.route,
               route: '/visits',
             ),
             (
               title: 'Lead Pipeline',
-              subtitle: 'Create & update lead stages',
+              subtitle: 'Create leads and move them forward',
               icon: Icons.filter_alt,
               route: '/leads',
             ),
             (
               title: 'My Team',
-              subtitle: 'View supervisor & team details',
+              subtitle: 'Your supervisor and teammates',
               icon: Icons.groups,
               route: '/my-team',
             ),
           ],
         };
 
+    final columns = ScreenSize.of(context).isCompact ? 1 : 2;
     return GridView(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 420,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: columns,
         mainAxisExtent: 76,
-        mainAxisSpacing: 12,
-        crossAxisSpacing: 12,
+        mainAxisSpacing: AppSpacing.md,
+        crossAxisSpacing: AppSpacing.md,
       ),
       children: [
         for (final item in actions)
-          Material(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(14),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(14),
-              onTap: item.route != null ? () => context.go(item.route!) : null,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.borderLight),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: AppColors.accentLight,
-                        borderRadius: BorderRadius.circular(11),
+          FsCard(
+            shadow: AppShadows.none,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md + 2),
+            onTap: () => context.go(item.route),
+            child: Row(
+              children: [
+                FsIconBadge(icon: item.icon),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        item.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.titleSmall,
                       ),
-                      child: Icon(item.icon, color: AppColors.accentDark, size: 21),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            item.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.titleSmall,
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            item.subtitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.bodySecondary.copyWith(fontSize: 12),
-                          ),
-                        ],
+                      const SizedBox(height: AppSpacing.xxs),
+                      Text(
+                        item.subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.caption,
                       ),
-                    ),
-                    const Icon(Icons.chevron_right, color: AppColors.textHint, size: 20),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
+                const Icon(Icons.chevron_right, color: AppColors.textHint, size: 20),
+              ],
             ),
           ),
       ],

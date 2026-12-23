@@ -1,5 +1,5 @@
 name: field_service_app
-description: "A new Flutter project."
+description: "FIELD SERVICE: field sales and workforce management."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -40,6 +40,7 @@ dependencies:
   flutter_secure_storage: ^11.2.0
   shared_preferences: ^2.5.6
   intl: ^0.20.2
+  supabase_flutter: ^2.18.5
 
 dev_dependencies:
   flutter_test:
@@ -64,6 +65,20 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/
+
+  # Inter (SIL Open Font License 1.1, see assets/fonts/Inter-OFL.txt). Bundled, so text never
+  # depends on a runtime font download.
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
 
   # To add assets to your application, add an assets section, like this:
   # assets:

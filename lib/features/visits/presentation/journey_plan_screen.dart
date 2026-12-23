@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
-import '../../../core/errors/api_exception.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
-import '../../../core/widgets/fs_card.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/fs_badges.dart';
+import '../../../core/widgets/fs_feedback.dart';
+import '../../../core/widgets/fs_list_card.dart';
+import '../../../core/widgets/fs_page_parts.dart';
+import '../../../core/widgets/fs_state_views.dart';
 import '../../../core/widgets/main_shell_layout.dart';
+import '../data/visit_models.dart';
 import '../data/visit_repository.dart';
 
 class JourneyPlanScreen extends ConsumerWidget {
@@ -17,75 +21,66 @@ class JourneyPlanScreen extends ConsumerWidget {
 
     return MainShellLayout(
       title: 'Visit Plan',
-      currentNavIndex: 2,
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(visitsListProvider.future),
-        child: visitsAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (err, _) => Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  err is ApiException ? err.message : 'Failed to load visits',
-                  style: AppTextStyles.body.copyWith(color: AppColors.error),
-                ),
-                TextButton(
-                  onPressed: () => ref.invalidate(visitsListProvider),
-                  child: const Text('Retry'),
-                ),
-              ],
-            ),
+        child: FsAsyncView<List<VisitModel>>(
+          value: visitsAsync,
+          what: 'visits',
+          onRetry: () => ref.invalidate(visitsListProvider),
+          isEmpty: (v) => v.isEmpty,
+          empty: FsEmptyState(
+            icon: Icons.route_outlined,
+            title: 'No visits logged yet',
+            message: 'Open a customer and choose "Log Customer Visit" to record one.',
+            actionLabel: 'Go to customers',
+            actionIcon: Icons.storefront_outlined,
+            onAction: () => context.go('/customers'),
           ),
-          data: (visits) {
-            if (visits.isEmpty) {
-              return const Center(
-                child: Text('No visits logged yet. Open a customer to log a visit.'),
-              );
-            }
-            return ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: visits.length,
-              itemBuilder: (context, index) {
-                final v = visits[index];
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: FsCard(
-                    child: ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: CircleAvatar(
-                        backgroundColor: v.status == 'completed'
-                            ? AppColors.successLight
-                            : AppColors.warningLight,
-                        child: Icon(
-                          v.status == 'completed' ? Icons.check_circle : Icons.schedule,
-                          color: v.status == 'completed' ? AppColors.success : AppColors.warning,
-                        ),
-                      ),
-                      title: Text(v.visitPurpose, style: AppTextStyles.titleSmall),
-                      subtitle: Text(
-                        '${v.visitDate} at ${v.visitTime}\n${v.discussionSummary ?? 'No notes'}',
-                        style: AppTextStyles.bodySecondary,
-                      ),
-                      trailing: v.status == 'pending'
-                          ? TextButton(
-                              onPressed: () async {
-                                await ref
-                                    .read(visitRepositoryProvider)
-                                    .updateStatus(v.id, 'completed');
-                                ref.invalidate(visitsListProvider);
-                              },
-                              child: const Text('Complete'),
-                            )
-                          : Chip(label: Text(v.status.toUpperCase())),
-                    ),
-                  ),
-                );
-              },
-            );
-          },
+          data: (visits) => ListView.separated(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: fsListPadding(context),
+            itemCount: visits.length,
+            separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
+            itemBuilder: (context, index) => _VisitTile(visit: visits[index]),
+          ),
         ),
       ),
+    );
+  }
+}
+
+class _VisitTile extends ConsumerWidget {
+  final VisitModel visit;
+
+  const _VisitTile({required this.visit});
+
+  Future<void> _complete(BuildContext context, WidgetRef ref) async {
+    try {
+      await ref.read(visitRepositoryProvider).updateStatus(visit.id, 'completed');
+      ref.invalidate(visitsListProvider);
+    } catch (e) {
+      if (context.mounted) showFsError(context, e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final completed = visit.status == 'completed';
+    final pending = visit.status == 'pending';
+    return FsListCard(
+      leading: FsIconBadge(
+        icon: completed ? Icons.check_circle_outline : Icons.schedule,
+        tone: completed ? FsTone.success : FsTone.warning,
+      ),
+      title: visit.visitPurpose,
+      subtitle: '${visit.visitDate} at ${visit.visitTime}',
+      detail: visit.discussionSummary?.isNotEmpty == true ? visit.discussionSummary : 'No notes',
+      trailing: pending
+          ? TextButton(onPressed: () => _complete(context, ref), child: const Text('Complete'))
+          : FsStatusBadge(
+              label: FsStatusBadge.humanize(visit.status),
+              tone: completed ? FsTone.success : FsTone.neutral,
+            ),
     );
   }
 }

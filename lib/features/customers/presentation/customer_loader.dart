@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/errors/api_exception.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/fs_state_views.dart';
 import '../application/customers_provider.dart';
 import '../data/customer_models.dart';
 
@@ -26,29 +24,17 @@ class CustomerLoader extends ConsumerWidget {
     final async = ref.watch(customerByIdProvider(id));
     return async.when(
       data: builder,
-      loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
+      loading: () => Scaffold(
+        appBar: AppBar(title: const Text('Customer')),
+        body: const FsSkeletonList(count: 3),
+      ),
       error: (err, _) => Scaffold(
         appBar: AppBar(title: const Text('Customer')),
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.error_outline, color: AppColors.error, size: 40),
-                const SizedBox(height: 12),
-                Text(
-                  err is ApiException ? err.message : 'Unable to load this customer.',
-                  style: AppTextStyles.body,
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 12),
-                TextButton(
-                  onPressed: () => ref.invalidate(customerByIdProvider(id)),
-                  child: const Text('Retry'),
-                ),
-              ],
-            ),
+        body: FsScrollableFill(
+          child: FsErrorState(
+            title: "Couldn't load this customer",
+            message: describeError(err),
+            onRetry: () => ref.invalidate(customerByIdProvider(id)),
           ),
         ),
       ),

@@ -1,15 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/errors/api_exception.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/fs_badges.dart';
 import '../../../core/widgets/fs_button.dart';
-import '../../../core/widgets/fs_card.dart';
+import '../../../core/widgets/fs_feedback.dart';
+import '../../../core/widgets/fs_list_card.dart';
+import '../../../core/widgets/fs_page_parts.dart';
+import '../../../core/widgets/fs_state_views.dart';
+import '../../../core/widgets/fs_dropdown_field.dart';
+import '../../../core/widgets/fs_form_layout.dart';
 import '../../../core/widgets/fs_text_field.dart';
 import '../../../core/widgets/main_shell_layout.dart';
 import '../../auth/data/auth_models.dart';
 import '../application/admin_providers.dart';
+import '../data/admin_repository.dart';
 
 class TeamsManagementScreen extends ConsumerWidget {
   const TeamsManagementScreen({super.key});
@@ -20,7 +25,6 @@ class TeamsManagementScreen extends ConsumerWidget {
 
     return MainShellLayout(
       title: 'Team Management',
-      currentNavIndex: 0,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showCreateTeamDialog(context, ref),
         icon: const Icon(Icons.group_add),
@@ -28,52 +32,34 @@ class TeamsManagementScreen extends ConsumerWidget {
       ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(adminTeamsProvider.future),
-        child: teamsAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (err, _) => Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  err is ApiException ? err.message : 'Failed to load teams',
-                  style: AppTextStyles.body.copyWith(color: AppColors.error),
-                ),
-                TextButton(
-                  onPressed: () => ref.invalidate(adminTeamsProvider),
-                  child: const Text('Retry'),
-                ),
-              ],
-            ),
+        child: FsAsyncView<List<TeamSummary>>(
+          value: teamsAsync,
+          what: 'teams',
+          onRetry: () => ref.invalidate(adminTeamsProvider),
+          isEmpty: (t) => t.isEmpty,
+          empty: const FsEmptyState(
+            icon: Icons.groups_outlined,
+            title: 'No teams yet',
+            message: 'Use "New Team" to create one, give it a supervisor, then add executives.',
           ),
-          data: (teams) {
-            if (teams.isEmpty) {
-              return const Center(child: Text('No teams created yet.'));
-            }
-            return ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: teams.length,
-              itemBuilder: (context, index) {
-                final team = teams[index];
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: FsCard(
-                    child: ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const CircleAvatar(
-                        backgroundColor: AppColors.accentLight,
-                        child: Icon(Icons.groups, color: AppColors.accentDark),
-                      ),
-                      title: Text(team.name, style: AppTextStyles.titleSmall),
-                      subtitle: Text(
-                        'Members: ${team.memberCount} • ${team.isActive ? 'Active' : 'Inactive'}',
-                        style: AppTextStyles.bodySecondary,
-                      ),
-                    ),
-                  ),
-                );
-              },
-            );
-          },
+          data: (teams) => ListView.separated(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: fsListPadding(context, hasFab: true),
+            itemCount: teams.length,
+            separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
+            itemBuilder: (context, index) {
+              final team = teams[index];
+              return FsListCard(
+                leading: const FsIconBadge(icon: Icons.groups),
+                title: team.name,
+                subtitle: '${team.memberCount} members',
+                trailing: FsStatusBadge(
+                  label: team.isActive ? 'Active' : 'Inactive',
+                  tone: team.isActive ? FsTone.success : FsTone.neutral,
+                ),
+              );
+            },
+          ),
         ),
       ),
     );
@@ -93,8 +79,8 @@ class TeamsManagementScreen extends ConsumerWidget {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
           title: const Text('Create Sales Team'),
-          content: Form(
-            key: formKey,
+          content: FsDialogForm(
+            formKey: formKey,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -104,14 +90,11 @@ class TeamsManagementScreen extends ConsumerWidget {
                   controller: nameCtrl,
                   validator: (v) => (v == null || v.trim().length < 2) ? 'Required' : null,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.md),
                 if (supervisors.isNotEmpty)
-                  DropdownButtonFormField<String>(
-                    initialValue: selectedSupervisorId,
-                    decoration: const InputDecoration(
-                      labelText: 'Assign Supervisor',
-                      border: OutlineInputBorder(),
-                    ),
+                  FsDropdownField<String>(
+                    label: 'Assign Supervisor',
+                    value: selectedSupervisorId,
                     items: supervisors
                         .map((s) => DropdownMenuItem(value: s.id, child: Text(s.name)))
                         .toList(),
@@ -138,11 +121,7 @@ class TeamsManagementScreen extends ConsumerWidget {
                     if (ctx.mounted) Navigator.pop(ctx);
                   } catch (e) {
                     setState(() => saving = false);
-                    if (ctx.mounted) {
-                      ScaffoldMessenger.of(ctx).showSnackBar(
-                        SnackBar(content: Text(e.toString()), backgroundColor: AppColors.error),
-                      );
-                    }
+                    if (ctx.mounted) showFsError(ctx, e);
                   }
                 },
               ),

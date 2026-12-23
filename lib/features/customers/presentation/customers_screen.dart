@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
-import '../../../routing/app_router.dart';
-
-import '../../../core/errors/api_exception.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
-import '../../../core/widgets/fs_card.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/widgets/fs_badges.dart';
+import '../../../core/widgets/fs_list_card.dart';
+import '../../../core/widgets/fs_page_parts.dart';
+import '../../../core/widgets/fs_state_views.dart';
 import '../../../core/widgets/main_shell_layout.dart';
 import '../application/customers_provider.dart';
 import '../data/customer_models.dart';
+import 'add_edit_customer_screen.dart';
+import 'customer_profile_screen.dart';
 
 class CustomersScreen extends ConsumerStatefulWidget {
   const CustomersScreen({super.key});
@@ -23,74 +23,49 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
   String _search = '';
   String _selectedSegment = 'all';
 
+  // Segment values come from the API's current enum. They become configurable categories
+  // in M3 (industry-neutral decision); only the labels live here.
+  static const _segments = [
+    ('all', 'All'),
+    ('garment', 'Garment'),
+    ('exporter', 'Exporter'),
+    ('dealer', 'Dealer'),
+    ('d2c', 'D2C'),
+  ];
+
+  bool get _filtering => _search.isNotEmpty || _selectedSegment != 'all';
+
   @override
   Widget build(BuildContext context) {
     final customersAsync = ref.watch(customersListProvider);
 
     return MainShellLayout(
       title: 'Customers',
-      currentNavIndex: 1,
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/customers/new'),
+        onPressed: () => AddEditCustomerScreen.open(context),
         icon: const Icon(Icons.add_business),
         label: const Text('Add Customer'),
       ),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            child: TextField(
-              decoration: InputDecoration(
-                hintText: 'Search company, contact, city...',
-                prefixIcon: const Icon(Icons.search),
-                filled: true,
-                fillColor: AppColors.surface,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: AppColors.borderLight),
-                ),
-              ),
+          FsListToolbar(
+            search: FsSearchField(
+              hint: 'Search company, contact, city...',
               onChanged: (val) => setState(() => _search = val.toLowerCase().trim()),
             ),
-          ),
-          SizedBox(
-            height: 42,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              children: ['all', 'garment', 'exporter', 'dealer', 'd2c'].map((seg) {
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    label: Text(seg.toUpperCase()),
-                    selected: _selectedSegment == seg,
-                    onSelected: (_) => setState(() => _selectedSegment = seg),
-                  ),
-                );
-              }).toList(),
+            filters: FsFilterChips<String>(
+              options: _segments,
+              selected: _selectedSegment,
+              onSelected: (seg) => setState(() => _selectedSegment = seg),
             ),
           ),
-          const SizedBox(height: 8),
           Expanded(
             child: RefreshIndicator(
               onRefresh: () => ref.refresh(customersListProvider.future),
-              child: customersAsync.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (err, _) => Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        err is ApiException ? err.message : 'Failed to load customers',
-                        style: AppTextStyles.body.copyWith(color: AppColors.error),
-                      ),
-                      TextButton(
-                        onPressed: () => ref.invalidate(customersListProvider),
-                        child: const Text('Retry'),
-                      ),
-                    ],
-                  ),
-                ),
+              child: FsAsyncView<List<CustomerModel>>(
+                value: customersAsync,
+                what: 'customers',
+                onRetry: () => ref.invalidate(customersListProvider),
                 data: (items) {
                   final filtered = items.where((c) {
                     final matchesSeg = _selectedSegment == 'all' || c.segment == _selectedSegment;
@@ -103,12 +78,26 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
                   }).toList();
 
                   if (filtered.isEmpty) {
-                    return const Center(child: Text('No customers found.'));
+                    return FsScrollableFill(
+                      child: _filtering
+                          ? const FsEmptyState(
+                              icon: Icons.search_off,
+                              title: 'No matching customers',
+                              message: 'Try a different search or segment.',
+                            )
+                          : const FsEmptyState(
+                              icon: Icons.storefront_outlined,
+                              title: 'No customers yet',
+                              message: 'Use "Add Customer" to create your first customer.',
+                            ),
+                    );
                   }
 
-                  return ListView.builder(
-                    padding: const EdgeInsets.all(16),
+                  return ListView.separated(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: fsListPadding(context, hasFab: true),
                     itemCount: filtered.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
                     itemBuilder: (context, index) => _CustomerTile(customer: filtered[index]),
                   );
                 },
@@ -129,42 +118,14 @@ class _CustomerTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isOverdue = customer.status.toLowerCase() == 'overdue';
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: () => context.push(AppRoutes.customer(customer.id), extra: customer),
-        child: FsCard(
-          child: Row(
-            children: [
-              CircleAvatar(
-                backgroundColor: isOverdue ? AppColors.errorLight : AppColors.accentLight,
-                child: Icon(
-                  Icons.storefront,
-                  color: isOverdue ? AppColors.error : AppColors.accentDark,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(customer.companyName, style: AppTextStyles.titleSmall),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${customer.contactPerson} • ${customer.city}',
-                      style: AppTextStyles.bodySecondary,
-                    ),
-                  ],
-                ),
-              ),
-              Chip(
-                label: Text(customer.segment.toUpperCase()),
-                visualDensity: VisualDensity.compact,
-              ),
-            ],
-          ),
-        ),
+    return FsListCard(
+      onTap: () => CustomerProfileScreen.open(context, customer),
+      leading: FsIconBadge(icon: Icons.storefront, tone: isOverdue ? FsTone.danger : FsTone.brand),
+      title: customer.companyName,
+      subtitle: [customer.contactPerson, customer.city].where((s) => s.isNotEmpty).join(' • '),
+      trailing: FsStatusBadge(
+        label: FsStatusBadge.humanize(customer.segment),
+        tone: FsTone.neutral,
       ),
     );
   }

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/errors/api_exception.dart';
 import '../../../core/validation/validators.dart';
 import '../../../core/widgets/fs_button.dart';
+import '../../../core/widgets/fs_feedback.dart';
 import '../../../core/widgets/fs_text_field.dart';
 import '../../../routing/app_router.dart';
 import '../application/auth_notifier.dart';
@@ -45,9 +46,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
       // Every session on every device was ended by the server; make sure this one is too.
       await ref.read(authProvider.notifier).logout();
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Password updated. Please sign in.')));
+      showFsSnackBar(context, 'Password updated. Please sign in.', kind: FsSnackKind.success);
       context.go(AppRoutes.login);
     } on ApiException catch (e) {
       if (mounted) showAuthError(context, e.message);

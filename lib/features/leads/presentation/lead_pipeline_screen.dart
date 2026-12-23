@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/errors/api_exception.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/fs_badges.dart';
 import '../../../core/widgets/fs_button.dart';
-import '../../../core/widgets/fs_card.dart';
+import '../../../core/widgets/fs_feedback.dart';
+import '../../../core/widgets/fs_list_card.dart';
+import '../../../core/widgets/fs_page_parts.dart';
+import '../../../core/widgets/fs_state_views.dart';
+import '../../../core/widgets/fs_dropdown_field.dart';
+import '../../../core/widgets/fs_form_layout.dart';
 import '../../../core/widgets/fs_text_field.dart';
 import '../../../core/widgets/main_shell_layout.dart';
 import '../data/lead_repository.dart';
@@ -20,7 +25,15 @@ class LeadPipelineScreen extends ConsumerStatefulWidget {
 class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
   String _stageFilter = 'all';
 
-  static const _stages = ['all', 'new', 'sample_given', 'trial_running', 'converted', 'lost'];
+  // Current API stages. M3 replaces them with the approved 7-stage pipeline.
+  static const _stages = ['new', 'sample_given', 'trial_running', 'converted', 'lost'];
+
+  static FsTone _tone(String stage) => switch (stage) {
+    'converted' => FsTone.success,
+    'lost' => FsTone.danger,
+    'new' => FsTone.info,
+    _ => FsTone.warning,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +41,6 @@ class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
 
     return MainShellLayout(
       title: 'Lead Pipeline',
-      currentNavIndex: 0,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showAddLeadDialog(context),
         icon: const Icon(Icons.add),
@@ -36,73 +48,55 @@ class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
       ),
       body: Column(
         children: [
-          SizedBox(
-            height: 48,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              children: _stages.map((st) {
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    label: Text(st.replaceAll('_', ' ').toUpperCase()),
-                    selected: _stageFilter == st,
-                    onSelected: (_) => setState(() => _stageFilter = st),
-                  ),
-                );
-              }).toList(),
+          FsListToolbar(
+            filters: FsFilterChips<String>(
+              options: [('all', 'All'), for (final st in _stages) (st, FsStatusBadge.humanize(st))],
+              selected: _stageFilter,
+              onSelected: (st) => setState(() => _stageFilter = st),
             ),
           ),
           Expanded(
             child: RefreshIndicator(
               onRefresh: () => ref.refresh(leadsListProvider.future),
-              child: leadsAsync.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (err, _) => Center(
-                  child: Text(
-                    err is ApiException ? err.message : 'Failed to load leads',
-                    style: AppTextStyles.body.copyWith(color: AppColors.error),
-                  ),
-                ),
+              child: FsAsyncView<List<LeadModel>>(
+                value: leadsAsync,
+                what: 'leads',
+                onRetry: () => ref.invalidate(leadsListProvider),
                 data: (leads) {
                   final filtered = _stageFilter == 'all'
                       ? leads
                       : leads.where((l) => l.status == _stageFilter).toList();
                   if (filtered.isEmpty) {
-                    return const Center(child: Text('No leads in this stage.'));
+                    return FsScrollableFill(
+                      child: _stageFilter == 'all'
+                          ? const FsEmptyState(
+                              icon: Icons.filter_alt_outlined,
+                              title: 'No leads yet',
+                              message: 'Use "Add Lead" to start tracking a prospect.',
+                            )
+                          : FsEmptyState(
+                              icon: Icons.filter_alt_off_outlined,
+                              title: 'No leads in this stage',
+                              message:
+                                  'Nothing is at "${FsStatusBadge.humanize(_stageFilter)}" right now.',
+                            ),
+                    );
                   }
-                  return ListView.builder(
-                    padding: const EdgeInsets.all(16),
+                  return ListView.separated(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: fsListPadding(context, hasFab: true),
                     itemCount: filtered.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
                     itemBuilder: (context, index) {
                       final lead = filtered[index];
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(16),
-                          onTap: () => _showStageSheet(context, lead),
-                          child: FsCard(
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(lead.companyName, style: AppTextStyles.titleSmall),
-                                      Text(
-                                        '${lead.contactPerson} • ${lead.phone}',
-                                        style: AppTextStyles.bodySecondary,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                Chip(
-                                  label: Text(lead.status.replaceAll('_', ' ').toUpperCase()),
-                                  backgroundColor: AppColors.accentLight,
-                                ),
-                              ],
-                            ),
-                          ),
+                      return FsListCard(
+                        onTap: () => _showStageSheet(context, lead),
+                        leading: FsIconBadge(icon: Icons.trending_up, tone: _tone(lead.status)),
+                        title: lead.companyName,
+                        subtitle: '${lead.contactPerson} • ${lead.phone}',
+                        trailing: FsStatusBadge(
+                          label: FsStatusBadge.humanize(lead.status),
+                          tone: _tone(lead.status),
                         ),
                       );
                     },
@@ -121,29 +115,32 @@ class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
       context: context,
       builder: (ctx) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.xl, 0, AppSpacing.xl, AppSpacing.xl),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Update Stage • ${lead.companyName}', style: AppTextStyles.titleMedium),
-              const SizedBox(height: 12),
+              Text('Move ${lead.companyName} to', style: AppTextStyles.titleMedium),
+              const SizedBox(height: AppSpacing.md),
               Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: ['new', 'sample_given', 'trial_running', 'converted', 'lost']
-                    .map(
-                      (stage) => ChoiceChip(
-                        label: Text(stage.replaceAll('_', ' ').toUpperCase()),
-                        selected: lead.status == stage,
-                        onSelected: (_) async {
-                          Navigator.pop(ctx);
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                children: [
+                  for (final stage in _stages)
+                    ChoiceChip(
+                      label: Text(FsStatusBadge.humanize(stage)),
+                      selected: lead.status == stage,
+                      onSelected: (_) async {
+                        Navigator.pop(ctx);
+                        try {
                           await ref.read(leadRepositoryProvider).updateStage(lead.id, stage);
                           ref.invalidate(leadsListProvider);
-                        },
-                      ),
-                    )
-                    .toList(),
+                        } catch (e) {
+                          if (context.mounted) showFsError(context, e);
+                        }
+                      },
+                    ),
+                ],
               ),
             ],
           ),
@@ -166,56 +163,51 @@ class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
           title: const Text('Add Sales Lead'),
-          content: SingleChildScrollView(
-            child: Form(
-              key: formKey,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  FsTextField(
-                    label: 'Company Name',
-                    hint: 'Metro Apparels',
-                    controller: companyCtrl,
-                    validator: (v) => (v == null || v.trim().length < 2) ? 'Required' : null,
-                  ),
-                  const SizedBox(height: 10),
-                  FsTextField(
-                    label: 'Contact Person',
-                    hint: 'Suresh',
-                    controller: contactCtrl,
-                    validator: (v) => (v == null || v.trim().length < 2) ? 'Required' : null,
-                  ),
-                  const SizedBox(height: 10),
-                  FsTextField(
-                    label: 'Phone',
-                    hint: '9822223333',
-                    controller: phoneCtrl,
-                    keyboardType: TextInputType.phone,
-                    validator: (v) => (v == null || v.trim().length < 10) ? 'Min 10 digits' : null,
-                  ),
-                  const SizedBox(height: 10),
-                  DropdownButtonFormField<String>(
-                    initialValue: segment,
-                    decoration: const InputDecoration(
-                      labelText: 'Segment',
-                      border: OutlineInputBorder(),
-                    ),
-                    items: const [
-                      DropdownMenuItem(value: 'garment', child: Text('Garment')),
-                      DropdownMenuItem(value: 'exporter', child: Text('Exporter')),
-                      DropdownMenuItem(value: 'dealer', child: Text('Dealer')),
-                      DropdownMenuItem(value: 'd2c', child: Text('D2C')),
-                    ],
-                    onChanged: (v) => setState(() => segment = v ?? 'garment'),
-                  ),
-                  const SizedBox(height: 10),
-                  FsTextField(
-                    label: 'Notes',
-                    hint: 'Estimated monthly demand...',
-                    controller: notesCtrl,
-                  ),
-                ],
-              ),
+          content: FsDialogForm(
+            formKey: formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                FsTextField(
+                  label: 'Company Name',
+                  hint: 'Metro Apparels',
+                  controller: companyCtrl,
+                  validator: (v) => (v == null || v.trim().length < 2) ? 'Required' : null,
+                ),
+                const SizedBox(height: AppSpacing.sm + 2),
+                FsTextField(
+                  label: 'Contact Person',
+                  hint: 'Suresh',
+                  controller: contactCtrl,
+                  validator: (v) => (v == null || v.trim().length < 2) ? 'Required' : null,
+                ),
+                const SizedBox(height: AppSpacing.sm + 2),
+                FsTextField(
+                  label: 'Phone',
+                  hint: '9822223333',
+                  controller: phoneCtrl,
+                  keyboardType: TextInputType.phone,
+                  validator: (v) => (v == null || v.trim().length < 10) ? 'Min 10 digits' : null,
+                ),
+                const SizedBox(height: AppSpacing.sm + 2),
+                FsDropdownField<String>(
+                  label: 'Segment',
+                  value: segment,
+                  items: const [
+                    DropdownMenuItem(value: 'garment', child: Text('Garment')),
+                    DropdownMenuItem(value: 'exporter', child: Text('Exporter')),
+                    DropdownMenuItem(value: 'dealer', child: Text('Dealer')),
+                    DropdownMenuItem(value: 'd2c', child: Text('D2C')),
+                  ],
+                  onChanged: (v) => setState(() => segment = v ?? 'garment'),
+                ),
+                const SizedBox(height: AppSpacing.sm + 2),
+                FsTextField(
+                  label: 'Notes',
+                  hint: 'Estimated monthly demand...',
+                  controller: notesCtrl,
+                ),
+              ],
             ),
           ),
           actions: [
@@ -240,11 +232,7 @@ class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
                     if (ctx.mounted) Navigator.pop(ctx);
                   } catch (e) {
                     setState(() => saving = false);
-                    if (ctx.mounted) {
-                      ScaffoldMessenger.of(ctx).showSnackBar(
-                        SnackBar(content: Text(e.toString()), backgroundColor: AppColors.error),
-                      );
-                    }
+                    if (ctx.mounted) showFsError(ctx, e);
                   }
                 },
               ),
