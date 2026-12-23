@@ -95,6 +95,7 @@ class ApiEndpoints {
   static const String readAllNotifications = '/notifications/read-all';
   static const String notificationPreferences = '/notifications/preferences';
   static const String devices = '/devices';
+  static String deviceByToken(String token) => '/devices/${Uri.encodeComponent(token)}';
 
   static const String audit = '/audit';
   static const String auditActions = '/audit/actions';

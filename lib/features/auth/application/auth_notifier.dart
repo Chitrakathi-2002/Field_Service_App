@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/core_providers.dart';
+import '../../notifications/application/push_service.dart';
 import '../data/auth_models.dart';
 import '../data/auth_repository.dart';
 
@@ -31,6 +32,7 @@ class AuthNotifier extends AsyncNotifier<UserProfile?> {
   }
 
   Future<void> logout() async {
+    await ref.read(pushServiceProvider).unregisterDeviceToken();
     await ref.read(authRepositoryProvider).logout();
     state = const AsyncData(null);
   }
