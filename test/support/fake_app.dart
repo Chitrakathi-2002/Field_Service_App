@@ -10,6 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:field_service_app/app.dart';
 import 'package:field_service_app/core/errors/api_exception.dart';
+import 'package:field_service_app/core/files/api_file.dart';
+import 'package:field_service_app/core/files/file_delivery.dart';
 import 'package:field_service_app/core/network/api_client.dart';
 import 'package:field_service_app/core/providers/core_providers.dart';
 import 'package:field_service_app/core/time/clock.dart';
@@ -531,6 +533,29 @@ final Map<String, Object?> _answers = {
       'value': '09:30',
     },
   ],
+  '/reports': [
+    {
+      'key': 'invoices',
+      'title': 'Invoice Register',
+      'description': 'Every invoice of the period: billed, received and balance.',
+      'period': true,
+      'people': true,
+      'teams': true,
+      'statuses': <Object>[],
+    },
+    {
+      'key': 'outstanding',
+      'title': 'Outstanding Payments',
+      'description': 'Money still to collect as of today, by customer and days late.',
+      'period': false,
+      'people': false,
+      'teams': false,
+      'statuses': [
+        {'value': 'overdue', 'label': 'Overdue'},
+        {'value': 'partial', 'label': 'Part paid'},
+      ],
+    },
+  ],
   '/holidays': [
     {'id': 'h1', 'name': 'Republic Day', 'holiday_date': '2027-01-26'},
   ],
@@ -592,6 +617,21 @@ class FakeApi implements ApiClient {
   Future<String> getText(String path, {Map<String, dynamic>? queryParameters}) async =>
       'id,action\n1,CUSTOMER_UPDATED\n2,USER_REJECTED\n';
 
+  /// Every file asked for, e.g. `/reports/invoices {"format":"pdf"}`.
+  final downloads = <String>[];
+
+  @override
+  Future<ApiFile> getFile(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+    required String fallbackName,
+  }) async {
+    downloads.add('$path ${jsonEncode(queryParameters ?? const {})}');
+    await hold?.future;
+    if (failWith != null) throw ApiException(message: failWith!);
+    return ApiFile(name: fallbackName, mimeType: 'application/pdf', bytes: Uint8List(3));
+  }
+
   @override
   Future<Map<String, dynamic>> post(String path, {Object? data}) => _change('POST', path, data);
 
@@ -603,6 +643,25 @@ class FakeApi implements ApiClient {
 
   @override
   Future<Map<String, dynamic>> delete(String path) => _change('DELETE', path, null);
+}
+
+/// Records what was saved and shared instead of opening system windows.
+class FakeDelivery extends FileDelivery {
+  final done = <String>[];
+
+  @override
+  final bool canShare;
+
+  FakeDelivery({this.canShare = true});
+
+  @override
+  Future<bool> save(ApiFile file) async {
+    done.add('save ${file.name}');
+    return true;
+  }
+
+  @override
+  Future<void> share(ApiFile file, {Rect? origin}) async => done.add('share ${file.name}');
 }
 
 class _Auth extends AuthNotifier {
@@ -651,6 +710,7 @@ Future<FakeApi> openApp(
   UserProfile? user,
   String? route,
   Map<String, Object?> answers = const {},
+  FileDelivery? delivery,
 }) async {
   final loaded = _tolerateKnownIssues();
   tester.view.physicalSize = size;
@@ -662,6 +722,7 @@ Future<FakeApi> openApp(
       retry: (_, _) => null,
       overrides: [
         apiClientProvider.overrideWithValue(api),
+        fileDeliveryProvider.overrideWithValue(delivery ?? FakeDelivery()),
         authProvider.overrideWith(() => _Auth(user)),
         splashDoneProvider.overrideWith(_SplashDone.new),
         clockProvider.overrideWithValue(() => DateTime(2026, 12, 22, 9, 30)),

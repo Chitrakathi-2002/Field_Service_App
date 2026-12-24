@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/files/file_action_buttons.dart';
 import '../../../core/formatting/dates.dart';
 import '../../../core/formatting/money.dart';
 import '../../../core/network/json.dart';
@@ -19,13 +20,14 @@ import '../../../core/widgets/fs_text_field.dart';
 import '../../customers/data/customer_models.dart';
 import '../../customers/presentation/customer_picker_field.dart';
 import '../../products/data/product_repository.dart';
+import '../../reports/data/report_repository.dart';
 import '../data/billing_repository.dart';
 
 /// Shows what was billed on an invoice.
 Future<void> showInvoiceDetails(BuildContext context, InvoiceModel invoice) {
   return showDialog<void>(
     context: context,
-    builder: (ctx) => AlertDialog(
+    builder: (_) => AlertDialog(
       title: Text(invoice.invoiceNumber),
       content: FsDialogForm(
         child: Column(
@@ -71,7 +73,15 @@ Future<void> showInvoiceDetails(BuildContext context, InvoiceModel invoice) {
           ],
         ),
       ),
-      actions: const [FsDialogDismiss.close()],
+      actions: [
+        const FsDialogDismiss.close(),
+        Consumer(
+          builder: (_, ref, _) => FileActionButtons(
+            fetch: () =>
+                ref.read(reportRepositoryProvider).invoicePdf(invoice.id, invoice.invoiceNumber),
+          ),
+        ),
+      ],
     ),
   );
 }

@@ -21,6 +21,7 @@ import '../../../core/widgets/main_shell_layout.dart';
 import '../../auth/application/auth_notifier.dart';
 import '../../auth/data/auth_models.dart';
 import '../../../core/formatting/money.dart';
+import '../../reports/presentation/report_download_dialog.dart';
 import '../data/expense_repository.dart';
 
 class ExpenseClaimsScreen extends ConsumerStatefulWidget {
@@ -40,6 +41,7 @@ class _ExpenseClaimsScreenState extends ConsumerState<ExpenseClaimsScreen> with 
 
     return MainShellLayout(
       title: 'Expense Claims',
+      actions: [ReportDownloadAction(reportKey: 'expenses', query: query)],
       fabLift: FsPager.height,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _submitExpense,

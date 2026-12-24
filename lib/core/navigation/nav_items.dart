@@ -166,6 +166,21 @@ const _myPerformance = NavItem(
   route: AppRoutes.analytics,
   section: _insights,
 );
+const _reports = NavItem(
+  label: 'Reports',
+  icon: Icons.summarize_outlined,
+  selectedIcon: Icons.summarize,
+  route: AppRoutes.reports,
+  section: _insights,
+);
+const _myReports = NavItem(
+  label: 'My Reports',
+  shortLabel: 'Reports',
+  icon: Icons.summarize_outlined,
+  selectedIcon: Icons.summarize,
+  route: AppRoutes.reports,
+  section: _insights,
+);
 const _targets = NavItem(
   label: 'Targets',
   icon: Icons.flag_outlined,
@@ -247,6 +262,7 @@ List<NavItem> navItemsFor(UserRole role) => switch (role) {
     _expenses,
     _complaints,
     _myPerformance,
+    _myReports,
     _targets,
     _alerts,
     _myRoute,
@@ -263,6 +279,7 @@ List<NavItem> navItemsFor(UserRole role) => switch (role) {
     _payments,
     _complaints,
     _analytics,
+    _reports,
     _targets,
     _alerts,
     _liveMap,
@@ -284,6 +301,7 @@ List<NavItem> navItemsFor(UserRole role) => switch (role) {
     _expenses,
     _complaints,
     _analytics,
+    _reports,
     _targets,
     _alerts,
     _liveMap,

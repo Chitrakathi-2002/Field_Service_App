@@ -97,6 +97,10 @@ class ApiEndpoints {
   static const String devices = '/devices';
   static String deviceByToken(String token) => '/devices/${Uri.encodeComponent(token)}';
 
+  static const String reports = '/reports';
+  static String reportFile(String key) => '/reports/$key';
+  static String invoicePdf(String id) => '/invoices/$id/pdf';
+
   static const String audit = '/audit';
   static const String auditActions = '/audit/actions';
   static const String auditExport = '/audit/export';

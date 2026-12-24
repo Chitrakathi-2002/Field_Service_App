@@ -12,6 +12,7 @@ import '../../../core/widgets/fs_paged_list.dart';
 import '../../../core/widgets/fs_pager.dart';
 import '../../../core/widgets/fs_state_views.dart';
 import '../../../core/widgets/main_shell_layout.dart';
+import '../../reports/presentation/report_download_dialog.dart';
 import '../data/billing_repository.dart';
 import 'invoice_dialogs.dart';
 
@@ -55,6 +56,7 @@ class _InvoicesListScreenState extends ConsumerState<InvoicesListScreen> with Pa
   Widget build(BuildContext context) {
     return MainShellLayout(
       title: 'Invoices',
+      actions: [ReportDownloadAction(reportKey: 'invoices', query: query)],
       fabLift: FsPager.height,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _create,
