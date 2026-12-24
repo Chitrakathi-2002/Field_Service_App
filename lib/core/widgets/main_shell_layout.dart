@@ -6,10 +6,13 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/application/auth_notifier.dart';
 import '../../features/auth/data/auth_models.dart';
 import '../../features/notifications/presentation/notification_bell.dart';
+import '../../routing/app_routes.dart';
 import '../config/app_config.dart';
+import '../constants/app_assets.dart';
 import '../layout/breakpoints.dart';
 import '../navigation/nav_items.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_icon_size.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
@@ -47,7 +50,12 @@ class MainShellLayout extends ConsumerWidget {
     this.actions,
   });
 
-  static const _fallbackRoutes = ['/dashboard', '/customers', '/visits', '/profile'];
+  static const _fallbackRoutes = [
+    AppRoutes.dashboard,
+    AppRoutes.customers,
+    AppRoutes.visits,
+    AppRoutes.profile,
+  ];
 
   String _currentPath(BuildContext context) {
     try {
@@ -77,7 +85,7 @@ class MainShellLayout extends ConsumerWidget {
       final primary = items.where((i) => i.primary).toList();
       final selected = primary.indexWhere((i) => i.matches(path));
       return _BackToHome(
-        isHome: path == '/dashboard',
+        isHome: path == AppRoutes.dashboard,
         builder: (scaffoldKey, onDrawerChanged) => Scaffold(
           key: scaffoldKey,
           onDrawerChanged: onDrawerChanged,
@@ -124,7 +132,7 @@ class MainShellLayout extends ConsumerWidget {
     }
 
     return _BackToHome(
-      isHome: path == '/dashboard',
+      isHome: path == AppRoutes.dashboard,
       builder: (_, _) => Scaffold(
         floatingActionButton: fab,
         body: Row(
@@ -174,7 +182,7 @@ class _BackToHomeState extends State<_BackToHome> {
         if (_menuOpen) {
           _scaffold.currentState?.closeDrawer();
         } else {
-          context.go('/dashboard');
+          context.go(AppRoutes.dashboard);
         }
       },
       child: widget.builder(_scaffold, (open) => setState(() => _menuOpen = open)),
@@ -198,7 +206,7 @@ class _LogoMark extends StatelessWidget {
         borderRadius: BorderRadius.circular(size * 0.3), // scales with the mark
       ),
       child: Image.asset(
-        'assets/images/logo.png',
+        AppAssets.logo,
         height: size,
         width: size,
         fit: BoxFit.contain,
@@ -223,7 +231,7 @@ class _UserMenuButton extends ConsumerWidget {
       position: PopupMenuPosition.under,
       offset: const Offset(0, 8),
       onSelected: (value) {
-        if (value == 'profile') context.go('/profile');
+        if (value == 'profile') context.go(AppRoutes.profile);
         if (value == 'logout') _signOut(ref);
       },
       itemBuilder: (_) => [
@@ -286,7 +294,7 @@ class _CompactAppBar extends StatelessWidget implements PreferredSizeWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           const _LogoMark(size: 22),
-          const SizedBox(width: AppSpacing.sm + 2),
+          const SizedBox(width: AppSpacing.smPlus),
           Flexible(
             child: Text(title, overflow: TextOverflow.ellipsis, style: AppTextStyles.appBarTitle),
           ),
@@ -380,7 +388,7 @@ class _SidebarContents extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Profile lives in the user card at the bottom, not in the list.
-    final listed = items.where((i) => i.route != '/profile').toList();
+    final listed = items.where((i) => i.route != AppRoutes.profile).toList();
     final sections = <String, List<NavItem>>{};
     for (final item in listed) {
       sections.putIfAbsent(item.section, () => []).add(item);
@@ -438,7 +446,7 @@ class _SidebarContents extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
                     AppSpacing.md,
-                    AppSpacing.md + 2,
+                    AppSpacing.mdPlus,
                     AppSpacing.md,
                     6,
                   ),
@@ -470,7 +478,7 @@ class _SidebarContents extends StatelessWidget {
               child: Column(
                 children: [
                   ListTile(
-                    onTap: () => onNavigate('/profile'),
+                    onTap: () => onNavigate(AppRoutes.profile),
                     dense: true,
                     leading: FsAvatar(name: user!.name, radius: 17),
                     title: Text(
@@ -493,7 +501,11 @@ class _SidebarContents extends StatelessWidget {
                   ListTile(
                     onTap: onSignOut,
                     dense: true,
-                    leading: const Icon(Icons.logout, size: 20, color: AppColors.errorOnDark),
+                    leading: const Icon(
+                      Icons.logout,
+                      size: AppIconSize.md,
+                      color: AppColors.errorOnDark,
+                    ),
                     title: const Text('Sign out'),
                     textColor: AppColors.errorOnDark,
                   ),
@@ -518,7 +530,7 @@ class _SidebarTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxs),
       child: Material(
-        color: selected ? AppColors.accent.withValues(alpha: 0.16) : AppColors.transparent,
+        color: selected ? AppColors.accentTint16 : AppColors.transparent,
         borderRadius: AppRadius.smAll,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -536,7 +548,7 @@ class _SidebarTile extends StatelessWidget {
               children: [
                 Icon(
                   selected ? item.selectedIcon : item.icon,
-                  size: 20,
+                  size: AppIconSize.md,
                   color: selected ? AppColors.accentBright : AppColors.textOnDarkMuted,
                 ),
                 const SizedBox(width: AppSpacing.md),
@@ -569,7 +581,7 @@ class _Rail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final listed = items.where((i) => i.route != '/profile').toList();
+    final listed = items.where((i) => i.route != AppRoutes.profile).toList();
     return Container(
       // The camera cut-out of a sideways phone is added to the width, not taken from it.
       width: 76 + MediaQuery.paddingOf(context).left,
@@ -590,8 +602,8 @@ class _Rail extends StatelessWidget {
               ),
             ),
             _RailButton(
-              item: items.firstWhere((i) => i.route == '/profile'),
-              selected: path.startsWith('/profile'),
+              item: items.firstWhere((i) => i.route == AppRoutes.profile),
+              selected: path.startsWith(AppRoutes.profile),
             ),
             const SizedBox(height: AppSpacing.md),
           ],
@@ -616,7 +628,7 @@ class _RailButton extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 3),
         child: Material(
-          color: selected ? AppColors.accent.withValues(alpha: 0.18) : AppColors.transparent,
+          color: selected ? AppColors.accentTint18 : AppColors.transparent,
           borderRadius: AppRadius.mdAll,
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -626,7 +638,7 @@ class _RailButton extends StatelessWidget {
               height: 46,
               child: Icon(
                 selected ? item.selectedIcon : item.icon,
-                size: 22,
+                size: AppIconSize.lg,
                 color: selected ? AppColors.accentBright : AppColors.textOnDarkMuted,
                 semanticLabel: item.label,
               ),

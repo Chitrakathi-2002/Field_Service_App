@@ -68,7 +68,7 @@ class _Team extends StatelessWidget {
           child: Row(
             children: [
               const FsIconBadge(icon: Icons.groups, size: 48),
-              const SizedBox(width: AppSpacing.md + 2),
+              const SizedBox(width: AppSpacing.mdPlus),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -112,7 +112,7 @@ class _Team extends StatelessWidget {
                       ? null
                       : const FsStatusBadge(label: 'Inactive', tone: FsTone.danger),
                 ),
-                const SizedBox(height: AppSpacing.sm + 2),
+                const SizedBox(height: AppSpacing.smPlus),
               ],
             ],
           ),

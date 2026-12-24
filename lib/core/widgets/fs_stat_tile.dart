@@ -31,7 +31,7 @@ class FsStatTile extends StatelessWidget {
       label: '$label: $value',
       excludeSemantics: true,
       child: FsCard(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md + 2, vertical: AppSpacing.md),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.mdPlus, vertical: AppSpacing.md),
         child: Row(
           children: [
             FsIconBadge(icon: icon, tone: tone, size: 42),
@@ -74,7 +74,7 @@ class FsStatTileSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const FsCard.flat(
-      padding: EdgeInsets.symmetric(horizontal: AppSpacing.md + 2, vertical: AppSpacing.md),
+      padding: EdgeInsets.symmetric(horizontal: AppSpacing.mdPlus, vertical: AppSpacing.md),
       child: Row(
         children: [
           FsSkeletonBox(width: 42, height: 42),
@@ -106,7 +106,7 @@ class FsOnDarkChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm + 2, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.smPlus, vertical: 3),
       decoration: BoxDecoration(
         color: solid ? AppColors.chipOnDark : AppColors.chipOnDarkShade,
         borderRadius: AppRadius.pillAll,

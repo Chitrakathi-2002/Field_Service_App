@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/formatting/dates.dart';
 import '../../../core/network/json.dart';
-import '../../../core/network/paging.dart';
 import '../../../core/widgets/fs_badges.dart';
 import '../../../core/widgets/fs_feedback.dart';
 import '../../../core/widgets/fs_list_card.dart';
@@ -12,6 +11,7 @@ import '../../../core/widgets/fs_page_parts.dart';
 import '../../../core/widgets/fs_paged_list.dart';
 import '../../../core/widgets/fs_state_views.dart';
 import '../../../core/widgets/main_shell_layout.dart';
+import '../../../routing/app_routes.dart';
 import '../../auth/application/auth_notifier.dart';
 import '../data/visit_models.dart';
 import '../data/visit_repository.dart';
@@ -23,16 +23,12 @@ class JourneyPlanScreen extends ConsumerStatefulWidget {
   ConsumerState<JourneyPlanScreen> createState() => _JourneyPlanScreenState();
 }
 
-class _JourneyPlanScreenState extends ConsumerState<JourneyPlanScreen> {
-  PageQuery _query = const PageQuery();
-
-  void _show(PageQuery query) => setState(() => _query = query);
-
+class _JourneyPlanScreenState extends ConsumerState<JourneyPlanScreen> with PagedListState {
   String get _selected =>
-      _query.filters.containsKey('visit_date') ? 'today' : _query.filters['status'] ?? 'all';
+      query.filters.containsKey('visit_date') ? 'today' : query.filters['status'] ?? 'all';
 
-  void _select(String option) => _show(
-    _query.withFilters({
+  void _select(String option) => showQuery(
+    query.withFilters({
       'visit_date': option == 'today' ? isoDate(DateTime.now()) : null,
       'status': option == 'all' || option == 'today' ? null : option,
     }),
@@ -47,8 +43,8 @@ class _JourneyPlanScreenState extends ConsumerState<JourneyPlanScreen> {
           FsListToolbar(
             search: FsSearchField(
               hint: 'Search customer, purpose, person...',
-              value: _query.search,
-              onChanged: (text) => _show(_query.withSearch(text)),
+              value: query.search,
+              onChanged: (text) => showQuery(query.withSearch(text)),
             ),
             filters: FsFilterChips<String>(
               options: const [
@@ -65,8 +61,8 @@ class _JourneyPlanScreenState extends ConsumerState<JourneyPlanScreen> {
           Expanded(
             child: FsPagedList<VisitModel>(
               provider: visitsListProvider,
-              query: _query,
-              onQuery: _show,
+              query: query,
+              onQuery: showQuery,
               what: 'visits',
               empty: FsEmptyState(
                 icon: Icons.route_outlined,
@@ -74,7 +70,7 @@ class _JourneyPlanScreenState extends ConsumerState<JourneyPlanScreen> {
                 message: 'Open a customer and choose "Log Customer Visit" to record one.',
                 actionLabel: 'Go to customers',
                 actionIcon: Icons.storefront_outlined,
-                onAction: () => context.go('/customers'),
+                onAction: () => context.go(AppRoutes.customers),
               ),
               itemBuilder: (visit) => _VisitTile(visit: visit),
             ),

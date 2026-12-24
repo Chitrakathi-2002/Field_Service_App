@@ -3,12 +3,13 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/config/app_config.dart';
+import '../../../core/constants/app_assets.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/fs_button.dart';
-import '../../../routing/app_router.dart';
+import '../../../routing/app_routes.dart';
 
 /// Public home for signed-out visitors: what the product does, and the way in.
 class WelcomeScreen extends StatelessWidget {
@@ -60,14 +61,14 @@ class WelcomeScreen extends StatelessWidget {
                             border: Border.all(color: AppColors.borderOnDark),
                             boxShadow: [
                               BoxShadow(
-                                color: AppColors.accent.withValues(alpha: 0.18),
+                                color: AppColors.accentTint18,
                                 blurRadius: 24,
                                 offset: const Offset(0, 8),
                               ),
                             ],
                           ),
                           child: Image.asset(
-                            'assets/images/logo_mark.png',
+                            AppAssets.logoMark,
                             fit: BoxFit.contain,
                             semanticLabel: '${AppConfig.appName} logo',
                             errorBuilder: (_, _, _) => const Icon(
@@ -135,7 +136,7 @@ class _BenefitTile extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(icon, color: AppColors.accentBright, size: 26),
-          const SizedBox(width: AppSpacing.md + 2),
+          const SizedBox(width: AppSpacing.mdPlus),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

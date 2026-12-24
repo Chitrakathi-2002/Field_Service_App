@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
-import '../../../core/network/paging.dart';
+import '../../../core/formatting/dates.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/fs_badges.dart';
@@ -34,11 +33,7 @@ class NotificationsScreen extends ConsumerStatefulWidget {
   ConsumerState<NotificationsScreen> createState() => _NotificationsScreenState();
 }
 
-class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
-  PageQuery _query = const PageQuery();
-
-  void _show(PageQuery query) => setState(() => _query = query);
-
+class _NotificationsScreenState extends ConsumerState<NotificationsScreen> with PagedListState {
   void _refreshInbox() {
     ref.invalidate(notificationInboxProvider);
     ref.invalidate(unreadNotificationCountProvider);
@@ -46,7 +41,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final fmt = DateFormat('d MMM, h:mm a');
+    final fmt = DateFormats.dayMonthTime;
 
     return MainShellLayout(
       title: 'Notifications',
@@ -75,15 +70,15 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           FsListToolbar(
             filters: FsFilterChips<String?>(
               options: const [(null, 'All'), ('true', 'Unread')],
-              selected: _query.filters['unread_only'],
-              onSelected: (unread) => _show(_query.withFilters({'unread_only': unread})),
+              selected: query.filters['unread_only'],
+              onSelected: (unread) => showQuery(query.withFilters({'unread_only': unread})),
             ),
           ),
           Expanded(
             child: FsPagedList<NotificationItem>(
               provider: notificationInboxProvider,
-              query: _query,
-              onQuery: _show,
+              query: query,
+              onQuery: showQuery,
               onRefresh: () => ref.invalidate(unreadNotificationCountProvider),
               what: 'notifications',
               gap: AppSpacing.sm,

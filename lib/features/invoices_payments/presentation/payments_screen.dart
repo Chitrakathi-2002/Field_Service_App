@@ -3,11 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/formatting/dates.dart';
 import '../../../core/formatting/money.dart';
-import '../../../core/network/paging.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/fs_badges.dart';
 import '../../../core/widgets/fs_button.dart';
+import '../../../core/widgets/fs_dialog.dart';
 import '../../../core/widgets/fs_feedback.dart';
 import '../../../core/widgets/fs_form_layout.dart';
 import '../../../core/widgets/fs_list_card.dart';
@@ -25,11 +25,7 @@ class PaymentsScreen extends ConsumerStatefulWidget {
   ConsumerState<PaymentsScreen> createState() => _PaymentsScreenState();
 }
 
-class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
-  PageQuery _query = const PageQuery();
-
-  void _show(PageQuery query) => setState(() => _query = query);
-
+class _PaymentsScreenState extends ConsumerState<PaymentsScreen> with PagedListState {
   @override
   Widget build(BuildContext context) {
     return MainShellLayout(
@@ -39,8 +35,8 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
           FsListToolbar(
             search: FsSearchField(
               hint: 'Search customer, invoice number...',
-              value: _query.search,
-              onChanged: (text) => _show(_query.withSearch(text)),
+              value: query.search,
+              onChanged: (text) => showQuery(query.withSearch(text)),
             ),
             filters: FsFilterChips<String?>(
               options: const [
@@ -50,15 +46,15 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                 ('partial', 'Part paid'),
                 ('collected', 'Collected'),
               ],
-              selected: _query.filters['status'],
-              onSelected: (status) => _show(_query.withFilters({'status': status})),
+              selected: query.filters['status'],
+              onSelected: (status) => showQuery(query.withFilters({'status': status})),
             ),
           ),
           Expanded(
             child: FsPagedList<PaymentModel>(
               provider: paymentsListProvider,
-              query: _query,
-              onQuery: _show,
+              query: query,
+              onQuery: showQuery,
               what: 'payments',
               empty: const FsEmptyState(
                 icon: Icons.payments_outlined,
@@ -189,11 +185,8 @@ class _CollectDialogState extends ConsumerState<_CollectDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-        SizedBox(
-          width: 110,
-          child: FsButton(text: 'Record', isLoading: _saving, onPressed: _record),
-        ),
+        const FsDialogDismiss.cancel(result: false),
+        FsButton(width: 110, text: 'Record', isLoading: _saving, onPressed: _record),
       ],
     );
   }

@@ -2,10 +2,11 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
+import '../../../core/formatting/dates.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/fs_dialog.dart';
 import '../../../core/widgets/fs_text_field.dart';
 import '../../../core/widgets/fs_form_layout.dart';
 import '../../../core/widgets/fs_badges.dart';
@@ -295,7 +296,7 @@ class _HolidaysTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(holidaysProvider);
-    final fmt = DateFormat('EEE, d MMM yyyy');
+    final fmt = DateFormats.weekdayDay;
 
     Future<void> add() async {
       final now = DateTime.now();
@@ -315,7 +316,7 @@ class _HolidaysTab extends ConsumerWidget {
             child: FsTextField(label: 'Name', hint: 'Diwali', controller: name),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            const FsDialogDismiss.cancel(result: false),
             FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Add')),
           ],
         ),

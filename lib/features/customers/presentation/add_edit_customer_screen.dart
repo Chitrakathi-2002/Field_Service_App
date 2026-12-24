@@ -9,15 +9,17 @@ import 'package:go_router/go_router.dart';
 import '../../../core/errors/api_exception.dart';
 import '../../../core/layout/breakpoints.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_icon_size.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/validation/validators.dart';
 import '../../../core/widgets/fs_button.dart';
 import '../../../core/widgets/fs_dropdown_field.dart';
 import '../../../core/widgets/fs_feedback.dart';
 import '../../../core/widgets/fs_form_layout.dart';
 import '../../../core/widgets/fs_text_field.dart';
-import '../../../routing/app_router.dart';
+import '../../../routing/app_routes.dart';
 import '../../admin/data/admin_tools_repository.dart';
 import '../../auth/application/auth_notifier.dart';
 import '../../auth/data/auth_models.dart';
@@ -41,7 +43,7 @@ class AddEditCustomerScreen extends ConsumerStatefulWidget {
   /// Opens as a modal popup on tablet/desktop and a full page on compact phones.
   static Future<bool?> open(BuildContext context, {CustomerModel? existing}) {
     if (ScreenSize.of(context).isCompact) {
-      final path = existing == null ? '/customers/new' : AppRoutes.editCustomer(existing.id);
+      final path = existing == null ? AppRoutes.newCustomer : AppRoutes.editCustomer(existing.id);
       return context.push<bool>(path, extra: existing);
     }
     return showDialog<bool>(
@@ -256,16 +258,16 @@ class _AddEditCustomerScreenState extends ConsumerState<AddEditCustomerScreen> {
             hint: 'Apex Garments Pvt Ltd',
             controller: _companyCtrl,
             onChanged: (_) => _scheduleCheck(),
-            validator: (v) => (v == null || v.trim().length < 2) ? 'Required' : null,
+            validator: Validators.minLength(2, 'Required'),
           ),
           right: FsTextField(
             label: 'Contact Person',
             hint: 'Rajesh Kumar',
             controller: _contactCtrl,
-            validator: (v) => (v == null || v.trim().length < 2) ? 'Required' : null,
+            validator: Validators.minLength(2, 'Required'),
           ),
         ),
-        const SizedBox(height: AppSpacing.md + 2),
+        const SizedBox(height: AppSpacing.mdPlus),
         FsFormRow(
           left: FsTextField(
             label: 'Mobile Number',
@@ -273,7 +275,7 @@ class _AddEditCustomerScreenState extends ConsumerState<AddEditCustomerScreen> {
             controller: _mobileCtrl,
             keyboardType: TextInputType.phone,
             onChanged: (_) => _scheduleCheck(),
-            validator: (v) => (v == null || v.trim().length < 10) ? 'Min 10 digits' : null,
+            validator: Validators.minLength(10, 'Min 10 digits'),
           ),
           right: FsTextField(
             label: 'Email (Optional)',
@@ -282,7 +284,7 @@ class _AddEditCustomerScreenState extends ConsumerState<AddEditCustomerScreen> {
             keyboardType: TextInputType.emailAddress,
           ),
         ),
-        const SizedBox(height: AppSpacing.md + 2),
+        const SizedBox(height: AppSpacing.mdPlus),
         FsFormRow(
           left: FsDropdownField<String>(
             label: 'Segment',
@@ -306,23 +308,23 @@ class _AddEditCustomerScreenState extends ConsumerState<AddEditCustomerScreen> {
             onChanged: (v) => setState(() => _risk = v ?? 'low'),
           ),
         ),
-        const SizedBox(height: AppSpacing.md + 2),
+        const SizedBox(height: AppSpacing.mdPlus),
         FsFormRow(
           left: FsTextField(
             label: 'Location / Address',
             hint: 'MIDC Industrial Area',
             controller: _locationCtrl,
-            validator: (v) => (v == null || v.trim().length < 2) ? 'Required' : null,
+            validator: Validators.minLength(2, 'Required'),
           ),
           right: FsTextField(
             label: 'City',
             hint: 'Pune',
             controller: _cityCtrl,
             onChanged: (_) => _scheduleCheck(),
-            validator: (v) => (v == null || v.trim().length < 2) ? 'Required' : null,
+            validator: Validators.minLength(2, 'Required'),
           ),
         ),
-        const SizedBox(height: AppSpacing.md + 2),
+        const SizedBox(height: AppSpacing.mdPlus),
         _PremisesLocation(
           lat: _lat,
           lng: _lng,
@@ -406,7 +408,7 @@ class _PremisesLocation extends StatelessWidget {
     final has = lat != null && lng != null;
     final capture = TextButton.icon(
       onPressed: locating ? null : onCapture,
-      icon: const Icon(Icons.my_location, size: 18),
+      icon: const Icon(Icons.my_location, size: AppIconSize.sm),
       label: Text(locating ? 'Locating…' : 'Use current location'),
     );
     final compact = ScreenSize.of(context).isCompact;

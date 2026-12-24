@@ -49,7 +49,7 @@ class FsFormRow extends StatelessWidget {
     super.key,
     required this.left,
     required this.right,
-    this.gap = AppSpacing.md + 2,
+    this.gap = AppSpacing.mdPlus,
   });
 
   @override
@@ -146,7 +146,7 @@ class FsFormDialog extends StatelessWidget {
                 AppSpacing.xxl,
                 AppSpacing.lg,
                 AppSpacing.md,
-                AppSpacing.md + 2,
+                AppSpacing.mdPlus,
               ),
               child: Row(
                 children: [

@@ -3,12 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/errors/api_exception.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/validation/validators.dart';
 import '../../../core/widgets/fs_form_layout.dart';
 import '../../../core/widgets/fs_button.dart';
 import '../../../core/widgets/fs_feedback.dart';
 import '../../../core/widgets/fs_text_field.dart';
-import '../../../routing/app_router.dart';
+import '../../../routing/app_routes.dart';
 import '../application/auth_notifier.dart';
 import 'auth_scaffold.dart';
 
@@ -74,11 +75,9 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
                 hint: 'Paste the code from the email',
                 controller: _token,
                 prefixIcon: Icons.key_outlined,
-                validator: (v) => (v == null || v.trim().length < 20)
-                    ? 'Paste the full code from the email'
-                    : null,
+                validator: Validators.minLength(20, 'Paste the full code from the email'),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: AppSpacing.mdPlus),
             ],
             FsTextField(
               label: 'New Password',
@@ -88,7 +87,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
               isPassword: true,
               validator: Validators.newPassword,
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpacing.mdPlus),
             FsTextField(
               label: 'Confirm Password',
               hint: 'Re-enter your new password',
@@ -97,7 +96,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
               isPassword: true,
               validator: Validators.matches(() => _password.text),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: AppSpacing.xl),
             FsButton(text: 'UPDATE PASSWORD', isLoading: _submitting, onPressed: _submit),
           ],
         ),

@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
+import '../../../core/formatting/dates.dart';
 import '../../../core/network/paging.dart';
+import '../../../core/theme/app_icon_size.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/fs_dialog.dart';
 import '../../../core/widgets/fs_text_field.dart';
 import '../../../core/widgets/fs_form_layout.dart';
 import '../../../core/widgets/fs_badges.dart';
@@ -16,7 +18,7 @@ import '../../../core/widgets/fs_paged_list.dart';
 import '../../../core/widgets/fs_state_views.dart';
 import '../../../core/widgets/main_shell_layout.dart';
 import '../../auth/application/auth_notifier.dart';
-import '../../../routing/app_router.dart';
+import '../../../routing/app_routes.dart';
 import '../../auth/data/auth_models.dart';
 import '../data/alert_repository.dart';
 
@@ -29,18 +31,17 @@ class AlertsScreen extends ConsumerStatefulWidget {
   ConsumerState<AlertsScreen> createState() => _AlertsScreenState();
 }
 
-class _AlertsScreenState extends ConsumerState<AlertsScreen> {
+class _AlertsScreenState extends ConsumerState<AlertsScreen> with PagedListState {
   static const _active = PageQuery(filters: {'status': 'active'});
 
-  PageQuery _query = _active;
-
-  void _show(PageQuery query) => setState(() => _query = query);
+  @override
+  PageQuery get initialQuery => _active;
 
   @override
   Widget build(BuildContext context) {
     final role = ref.watch(authProvider).value?.role ?? UserRole.fieldSalesExecutive;
     final canAcknowledge = role != UserRole.fieldSalesExecutive;
-    final day = DateFormat('d MMM');
+    final day = DateFormats.dayMonth;
 
     return MainShellLayout(
       title: 'Performance Alerts',
@@ -55,15 +56,15 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
                 ('resolved', 'Resolved'),
                 ('all', 'All'),
               ],
-              selected: _query.filters['status']!,
-              onSelected: (status) => _show(_query.withFilters({'status': status})),
+              selected: query.filters['status']!,
+              onSelected: (status) => showQuery(query.withFilters({'status': status})),
             ),
           ),
           Expanded(
             child: FsPagedList<PerformanceAlert>(
               provider: alertsProvider,
-              query: _query,
-              onQuery: _show,
+              query: query,
+              onQuery: showQuery,
               unfiltered: _active,
               what: 'alerts',
               empty: const FsEmptyState(
@@ -123,7 +124,7 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
                             onPressed: () => context.push(
                               AppRoutes.locationHistoryFor(userId: a.userId, day: a.periodEnd),
                             ),
-                            icon: const Icon(Icons.timeline, size: 18),
+                            icon: const Icon(Icons.timeline, size: AppIconSize.sm),
                             label: const Text('View day'),
                           ),
                           if (canAcknowledge && a.isOpen)
@@ -159,7 +160,7 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          const FsDialogDismiss.cancel(result: false),
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Acknowledge')),
         ],
       ),

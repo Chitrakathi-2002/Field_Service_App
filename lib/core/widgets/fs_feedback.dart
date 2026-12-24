@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../layout/breakpoints.dart';
 import '../theme/app_colors.dart';
+import 'fs_dialog.dart';
 import 'fs_state_views.dart';
 
 enum FsSnackKind { info, success, error }
@@ -65,7 +66,7 @@ Future<bool> confirmFsAction(
         child: Text(message),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+        const FsDialogDismiss.cancel(result: false),
         FilledButton(
           style: destructive ? FilledButton.styleFrom(backgroundColor: AppColors.error) : null,
           onPressed: () => Navigator.pop(ctx, true),

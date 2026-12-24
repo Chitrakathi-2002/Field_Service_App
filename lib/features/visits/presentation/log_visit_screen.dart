@@ -4,14 +4,16 @@ import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/layout/breakpoints.dart';
+import '../../../core/network/json.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/validation/validators.dart';
 import '../../../core/widgets/fs_button.dart';
 import '../../../core/widgets/fs_dropdown_field.dart';
 import '../../../core/widgets/fs_feedback.dart';
 import '../../../core/widgets/fs_form_layout.dart';
 import '../../../core/widgets/fs_text_field.dart';
-import '../../../routing/app_router.dart';
+import '../../../routing/app_routes.dart';
 import '../../customers/data/customer_models.dart';
 import '../../tracking/application/location_tracker.dart';
 import '../../tracking/data/tracking_repository.dart';
@@ -59,10 +61,6 @@ class _LogVisitScreenState extends ConsumerState<LogVisitScreen> {
     setState(() => _saving = true);
 
     final now = DateTime.now();
-    final dateStr =
-        '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
-    final timeStr =
-        '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}:00';
 
     try {
       final position = await _dutyPosition();
@@ -74,8 +72,8 @@ class _LogVisitScreenState extends ConsumerState<LogVisitScreen> {
           'is_mocked': position.isMocked,
         },
         'customer_id': widget.customer.id,
-        'visit_date': dateStr,
-        'visit_time': timeStr,
+        'visit_date': isoDate(now),
+        'visit_time': isoMinute(now),
         'visit_purpose': _purpose,
         'meeting_person': _meetingPersonCtrl.text.trim(),
         'discussion_summary': _summaryCtrl.text.trim(),
@@ -130,15 +128,15 @@ class _LogVisitScreenState extends ConsumerState<LogVisitScreen> {
             controller: _meetingPersonCtrl,
           ),
         ),
-        const SizedBox(height: AppSpacing.md + 2),
+        const SizedBox(height: AppSpacing.mdPlus),
         FsTextField(
           label: 'Discussion Summary',
           hint: 'Key takeaways from the visit...',
           controller: _summaryCtrl,
           maxLines: 3,
-          validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter summary' : null,
+          validator: Validators.minLength(1, 'Enter summary'),
         ),
-        const SizedBox(height: AppSpacing.sm + 2),
+        const SizedBox(height: AppSpacing.smPlus),
         FsFormRow(
           left: SwitchListTile(
             contentPadding: EdgeInsets.zero,

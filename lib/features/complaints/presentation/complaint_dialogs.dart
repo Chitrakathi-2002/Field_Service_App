@@ -1,22 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
+import '../../../core/formatting/dates.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/validation/validators.dart';
 import '../../../core/widgets/fs_badges.dart';
 import '../../../core/widgets/fs_button.dart';
+import '../../../core/widgets/fs_dialog.dart';
 import '../../../core/widgets/fs_dropdown_field.dart';
 import '../../../core/widgets/fs_feedback.dart';
 import '../../../core/widgets/fs_form_layout.dart';
+import '../../../core/widgets/fs_loader.dart';
 import '../../../core/widgets/fs_text_field.dart';
 import '../../auth/application/auth_notifier.dart';
 import '../../customers/data/customer_models.dart';
 import '../../customers/presentation/customer_picker_field.dart';
 import '../../products/data/product_repository.dart';
 import '../data/complaint_repository.dart';
-
-final _stamp = DateFormat('d MMM yyyy, h:mm a');
 
 const _types = ['thread_breakage', 'colour_variation', 'oil_leakage', 'label_mismatch'];
 const _statuses = ['logged', 'investigating', 'resolved', 'closed'];
@@ -94,7 +95,7 @@ class _NewComplaintDialogState extends ConsumerState<NewComplaintDialog> {
             const SizedBox(height: AppSpacing.md),
             products.when(
               skipLoadingOnRefresh: true,
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const FsLoader(),
               error: (_, _) => TextButton(
                 onPressed: () => ref.invalidate(productsProvider),
                 child: const Text("Couldn't load products. Try again"),
@@ -110,7 +111,7 @@ class _NewComplaintDialogState extends ConsumerState<NewComplaintDialog> {
                     ),
                 ],
                 onChanged: (v) => _sku = v,
-                validator: (v) => v == null ? 'Choose a product' : null,
+                validator: Validators.chosen('Choose a product'),
               ),
             ),
             const SizedBox(height: AppSpacing.md),
@@ -118,7 +119,7 @@ class _NewComplaintDialogState extends ConsumerState<NewComplaintDialog> {
               label: 'Batch number',
               hint: 'B-2026-041',
               controller: _batchCtrl,
-              validator: (v) => (v?.trim().length ?? 0) < 2 ? 'Enter the batch number' : null,
+              validator: Validators.minLength(2, 'Enter the batch number'),
             ),
             const SizedBox(height: AppSpacing.md),
             FsDropdownField<String>(
@@ -136,21 +137,18 @@ class _NewComplaintDialogState extends ConsumerState<NewComplaintDialog> {
               hint: 'What went wrong, and how much stock is affected',
               controller: _descriptionCtrl,
               maxLines: 3,
-              validator: (v) =>
-                  (v?.trim().length ?? 0) < 5 ? 'Describe the problem in a few words' : null,
+              validator: Validators.minLength(5, 'Describe the problem in a few words'),
             ),
           ],
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-        SizedBox(
+        const FsDialogDismiss.cancel(),
+        FsButton(
           width: 110,
-          child: FsButton(
-            text: 'Submit',
-            isLoading: _saving,
-            onPressed: products.hasValue ? _submit : null,
-          ),
+          text: 'Submit',
+          isLoading: _saving,
+          onPressed: products.hasValue ? _submit : null,
         ),
       ],
     );
@@ -262,7 +260,7 @@ class _ComplaintDialogState extends ConsumerState<ComplaintDialog> {
             Text(
               [
                 if (c.userName != null) 'Logged by ${c.userName}',
-                if (c.createdAt != null) _stamp.format(c.createdAt!),
+                if (c.createdAt != null) DateFormats.dayTime.format(c.createdAt!),
               ].join(' • '),
               style: AppTextStyles.caption,
             ),
@@ -285,7 +283,7 @@ class _ComplaintDialogState extends ConsumerState<ComplaintDialog> {
                 hint: 'What was done for the customer',
                 controller: _notesCtrl,
                 maxLines: 2,
-                validator: (v) => (v?.trim().length ?? 0) < 3 ? 'Say how it was resolved' : null,
+                validator: Validators.minLength(3, 'Say how it was resolved'),
               ),
             ],
             SwitchListTile(
@@ -310,7 +308,8 @@ class _ComplaintDialogState extends ConsumerState<ComplaintDialog> {
                     Text(
                       [
                         ?comment.userName,
-                        if (comment.createdAt != null) _stamp.format(comment.createdAt!),
+                        if (comment.createdAt != null)
+                          DateFormats.dayTime.format(comment.createdAt!),
                       ].join(' • '),
                       style: AppTextStyles.caption,
                     ),
@@ -330,11 +329,8 @@ class _ComplaintDialogState extends ConsumerState<ComplaintDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
-        SizedBox(
-          width: 130,
-          child: FsButton(text: 'Save status', isLoading: _saving, onPressed: _save),
-        ),
+        const FsDialogDismiss.close(),
+        FsButton(width: 130, text: 'Save status', isLoading: _saving, onPressed: _save),
       ],
     );
   }

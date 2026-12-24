@@ -4,12 +4,14 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/errors/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_icon_size.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/validation/validators.dart';
 import '../../../core/widgets/fs_form_layout.dart';
 import '../../../core/widgets/fs_button.dart';
 import '../../../core/widgets/fs_text_field.dart';
-import '../../../routing/app_router.dart';
+import '../../../routing/app_routes.dart';
 import '../application/auth_notifier.dart';
 import 'auth_scaffold.dart';
 
@@ -54,10 +56,14 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           ? Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.mark_email_read_outlined, size: 48, color: AppColors.accent),
-                const SizedBox(height: 12),
+                const Icon(
+                  Icons.mark_email_read_outlined,
+                  size: AppIconSize.hero,
+                  color: AppColors.accent,
+                ),
+                const SizedBox(height: AppSpacing.md),
                 Text(_sentMessage!, style: AppTextStyles.body, textAlign: TextAlign.center),
-                const SizedBox(height: 20),
+                const SizedBox(height: AppSpacing.xl),
                 FsButton(
                   text: 'I HAVE A RESET CODE',
                   onPressed: () => context.push(AppRoutes.resetPassword),
@@ -75,7 +81,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                     '15 minutes.',
                     style: AppTextStyles.bodySecondary,
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.lg),
                   FsTextField(
                     label: 'Email Address',
                     hint: 'name@company.com',
@@ -84,7 +90,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                     keyboardType: TextInputType.emailAddress,
                     validator: Validators.email,
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: AppSpacing.xl),
                   FsButton(text: 'SEND RESET LINK', isLoading: _submitting, onPressed: _submit),
                 ],
               ),

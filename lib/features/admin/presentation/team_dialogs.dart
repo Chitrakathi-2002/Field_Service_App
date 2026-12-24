@@ -3,10 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/validation/validators.dart';
 import '../../../core/widgets/fs_button.dart';
+import '../../../core/widgets/fs_dialog.dart';
 import '../../../core/widgets/fs_dropdown_field.dart';
 import '../../../core/widgets/fs_feedback.dart';
 import '../../../core/widgets/fs_form_layout.dart';
+import '../../../core/widgets/fs_loader.dart';
 import '../../../core/widgets/fs_pager.dart';
 import '../../../core/widgets/fs_state_views.dart';
 import '../../../core/widgets/fs_text_field.dart';
@@ -91,7 +94,7 @@ class _TeamFormDialogState extends ConsumerState<TeamFormDialog> {
               label: 'Team Name',
               hint: 'West Region Alpha',
               controller: _nameCtrl,
-              validator: (v) => (v == null || v.trim().length < 2) ? 'Required' : null,
+              validator: Validators.minLength(2, 'Required'),
             ),
             const SizedBox(height: AppSpacing.md),
             if (users.hasValue)
@@ -105,7 +108,7 @@ class _TeamFormDialogState extends ConsumerState<TeamFormDialog> {
                 onChanged: (v) => _supervisorId = v,
               )
             else
-              const Center(child: CircularProgressIndicator()),
+              const FsLoader(),
             if (isEdit)
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
@@ -118,14 +121,12 @@ class _TeamFormDialogState extends ConsumerState<TeamFormDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-        SizedBox(
+        const FsDialogDismiss.cancel(),
+        FsButton(
           width: 120,
-          child: FsButton(
-            text: isEdit ? 'Save' : 'Create',
-            isLoading: _saving,
-            onPressed: users.hasValue ? _save : null,
-          ),
+          text: isEdit ? 'Save' : 'Create',
+          isLoading: _saving,
+          onPressed: users.hasValue ? _save : null,
         ),
       ],
     );
@@ -273,7 +274,7 @@ class _TeamMembersDialogState extends ConsumerState<TeamMembersDialog> {
           },
         ),
       ),
-      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
+      actions: const [FsDialogDismiss.close()],
     );
   }
 }

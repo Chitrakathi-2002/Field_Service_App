@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/config/app_config.dart';
+import '../../../core/constants/app_assets.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_elevation.dart';
 import '../../../core/theme/app_radius.dart';
@@ -45,14 +46,14 @@ class AuthScaffold extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Container(
-                            padding: const EdgeInsets.all(AppSpacing.md + 2),
+                            padding: const EdgeInsets.all(AppSpacing.mdPlus),
                             decoration: const BoxDecoration(
                               color: AppColors.surface,
                               borderRadius: AppRadius.xlAll,
                               boxShadow: AppShadows.high,
                             ),
                             child: Image.asset(
-                              'assets/images/logo.png',
+                              AppAssets.logo,
                               // Fixed box (logo is 604x727) so layout does not jump on decode.
                               height: 60,
                               width: 50,
@@ -64,9 +65,9 @@ class AuthScaffold extends StatelessWidget {
                               ),
                             ),
                           ),
-                          const SizedBox(height: AppSpacing.md + 2),
+                          const SizedBox(height: AppSpacing.mdPlus),
                           const Text(AppConfig.appName, style: AppTextStyles.brandTitle),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: AppSpacing.xsPlus),
                           Text(
                             subtitle,
                             style: AppTextStyles.bodySecondary.copyWith(

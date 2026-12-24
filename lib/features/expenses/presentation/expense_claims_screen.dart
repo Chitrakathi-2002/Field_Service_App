@@ -3,10 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/formatting/dates.dart';
 import '../../../core/network/json.dart';
-import '../../../core/network/paging.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/validation/validators.dart';
 import '../../../core/widgets/fs_badges.dart';
 import '../../../core/widgets/fs_button.dart';
+import '../../../core/widgets/fs_dialog.dart';
 import '../../../core/widgets/fs_feedback.dart';
 import '../../../core/widgets/fs_list_card.dart';
 import '../../../core/widgets/fs_page_parts.dart';
@@ -29,11 +30,7 @@ class ExpenseClaimsScreen extends ConsumerStatefulWidget {
   ConsumerState<ExpenseClaimsScreen> createState() => _ExpenseClaimsScreenState();
 }
 
-class _ExpenseClaimsScreenState extends ConsumerState<ExpenseClaimsScreen> {
-  PageQuery _query = const PageQuery();
-
-  void _show(PageQuery query) => setState(() => _query = query);
-
+class _ExpenseClaimsScreenState extends ConsumerState<ExpenseClaimsScreen> with PagedListState {
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(authProvider).value;
@@ -54,8 +51,8 @@ class _ExpenseClaimsScreenState extends ConsumerState<ExpenseClaimsScreen> {
           FsListToolbar(
             search: FsSearchField(
               hint: canApprove ? 'Search description, person...' : 'Search description...',
-              value: _query.search,
-              onChanged: (text) => _show(_query.withSearch(text)),
+              value: query.search,
+              onChanged: (text) => showQuery(query.withSearch(text)),
             ),
             filters: FsFilterChips<String?>(
               options: const [
@@ -64,15 +61,15 @@ class _ExpenseClaimsScreenState extends ConsumerState<ExpenseClaimsScreen> {
                 ('approved', 'Approved'),
                 ('rejected', 'Rejected'),
               ],
-              selected: _query.filters['status'],
-              onSelected: (status) => _show(_query.withFilters({'status': status})),
+              selected: query.filters['status'],
+              onSelected: (status) => showQuery(query.withFilters({'status': status})),
             ),
           ),
           Expanded(
             child: FsPagedList<ExpenseClaimModel>(
               provider: expensesListProvider,
-              query: _query,
-              onQuery: _show,
+              query: query,
+              onQuery: showQuery,
               what: 'expense claims',
               hasFab: true,
               empty: FsEmptyState(
@@ -130,55 +127,52 @@ class _ExpenseClaimsScreenState extends ConsumerState<ExpenseClaimsScreen> {
                   ],
                   onChanged: (v) => setState(() => category = v ?? 'fuel'),
                 ),
-                const SizedBox(height: AppSpacing.sm + 2),
+                const SizedBox(height: AppSpacing.smPlus),
                 FsTextField(
                   label: 'Amount (₹)',
                   hint: '500',
                   controller: amountCtrl,
                   keyboardType: TextInputType.number,
-                  validator: (v) =>
-                      (double.tryParse(v ?? '') ?? 0) <= 0 ? 'Enter valid amount' : null,
+                  validator: Validators.positiveNumber('Enter valid amount'),
                 ),
-                const SizedBox(height: AppSpacing.sm + 2),
+                const SizedBox(height: AppSpacing.smPlus),
                 FsTextField(
                   label: 'Description',
                   hint: 'Travel to client site',
                   controller: descCtrl,
-                  validator: (v) => (v == null || v.trim().length < 3) ? 'Required' : null,
+                  validator: Validators.minLength(3, 'Required'),
                 ),
               ],
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-            SizedBox(
+            const FsDialogDismiss.cancel(),
+            FsButton(
               width: 110,
-              child: FsButton(
-                text: 'Submit',
-                isLoading: saving,
-                onPressed: () async {
-                  if (!formKey.currentState!.validate()) return;
-                  setState(() => saving = true);
-                  try {
-                    await ref
-                        .read(expenseRepositoryProvider)
-                        .createExpense(
-                          category: category,
-                          amount: double.parse(amountCtrl.text.trim()),
-                          description: descCtrl.text.trim(),
-                        );
-                    ref.invalidate(expensesListProvider);
-                    // Newest first: the new claim is on the first page.
-                    if (mounted) _show(_query.toPage(1));
-                    if (!ctx.mounted) return;
-                    showFsSnackBar(ctx, 'Claim submitted', kind: FsSnackKind.success);
-                    Navigator.pop(ctx);
-                  } catch (e) {
-                    setState(() => saving = false);
-                    if (ctx.mounted) showFsError(ctx, e);
-                  }
-                },
-              ),
+              text: 'Submit',
+              isLoading: saving,
+              onPressed: () async {
+                if (!formKey.currentState!.validate()) return;
+                setState(() => saving = true);
+                try {
+                  await ref
+                      .read(expenseRepositoryProvider)
+                      .createExpense(
+                        category: category,
+                        amount: double.parse(amountCtrl.text.trim()),
+                        description: descCtrl.text.trim(),
+                      );
+                  ref.invalidate(expensesListProvider);
+                  // Newest first: the new claim is on the first page.
+                  if (mounted) showQuery(query.toPage(1));
+                  if (!ctx.mounted) return;
+                  showFsSnackBar(ctx, 'Claim submitted', kind: FsSnackKind.success);
+                  Navigator.pop(ctx);
+                } catch (e) {
+                  setState(() => saving = false);
+                  if (ctx.mounted) showFsError(ctx, e);
+                }
+              },
             ),
           ],
         ),
@@ -265,7 +259,7 @@ class _ExpenseTileState extends ConsumerState<_ExpenseTile> {
                     child: const Text('Reject'),
                   ),
                 ),
-                const SizedBox(width: AppSpacing.sm + 2),
+                const SizedBox(width: AppSpacing.smPlus),
                 Expanded(
                   child: FilledButton(
                     onPressed: _busy ? null : () => _decide(true),
@@ -309,11 +303,11 @@ class _RejectDialogState extends State<_RejectDialog> {
           controller: _reasonCtrl,
           maxLines: 2,
           helperText: 'The person who submitted the claim sees this.',
-          validator: (v) => (v?.trim().length ?? 0) < 3 ? 'Enter a short reason' : null,
+          validator: Validators.minLength(3, 'Enter a short reason'),
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        const FsDialogDismiss.cancel(),
         FilledButton(
           onPressed: () {
             if (_formKey.currentState!.validate()) {

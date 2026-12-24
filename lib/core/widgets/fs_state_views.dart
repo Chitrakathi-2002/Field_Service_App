@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../errors/api_exception.dart';
 import '../layout/breakpoints.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_icon_size.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
@@ -118,7 +119,7 @@ class FsEmptyState extends StatelessWidget {
       action: actionLabel != null && onAction != null
           ? OutlinedButton.icon(
               onPressed: onAction,
-              icon: Icon(actionIcon ?? Icons.add, size: 18),
+              icon: Icon(actionIcon ?? Icons.add, size: AppIconSize.sm),
               label: Text(actionLabel!),
             )
           : null,
@@ -145,7 +146,7 @@ class FsErrorState extends StatelessWidget {
           ? null
           : OutlinedButton.icon(
               onPressed: onRetry,
-              icon: const Icon(Icons.refresh, size: 18),
+              icon: const Icon(Icons.refresh, size: AppIconSize.sm),
               label: const Text('Try again'),
             ),
     );

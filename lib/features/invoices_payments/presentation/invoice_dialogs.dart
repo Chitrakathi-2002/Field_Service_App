@@ -5,12 +5,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/formatting/dates.dart';
 import '../../../core/formatting/money.dart';
 import '../../../core/network/json.dart';
+import '../../../core/theme/app_icon_size.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/validation/validators.dart';
 import '../../../core/widgets/fs_button.dart';
+import '../../../core/widgets/fs_dialog.dart';
 import '../../../core/widgets/fs_dropdown_field.dart';
 import '../../../core/widgets/fs_feedback.dart';
 import '../../../core/widgets/fs_form_layout.dart';
+import '../../../core/widgets/fs_loader.dart';
 import '../../../core/widgets/fs_text_field.dart';
 import '../../customers/data/customer_models.dart';
 import '../../customers/presentation/customer_picker_field.dart';
@@ -67,7 +71,7 @@ Future<void> showInvoiceDetails(BuildContext context, InvoiceModel invoice) {
           ],
         ),
       ),
-      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close'))],
+      actions: const [FsDialogDismiss.close()],
     ),
   );
 }
@@ -163,7 +167,7 @@ class _NewInvoiceDialogState extends ConsumerState<NewInvoiceDialog> {
                   ),
               ],
               onChanged: (p) => setState(() => line.product = p),
-              validator: (p) => p == null ? 'Choose a product' : null,
+              validator: Validators.chosen('Choose a product'),
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
@@ -216,14 +220,14 @@ class _NewInvoiceDialogState extends ConsumerState<NewInvoiceDialog> {
               alignment: Alignment.centerLeft,
               child: OutlinedButton.icon(
                 onPressed: _pickDate,
-                icon: const Icon(Icons.event_outlined, size: 18),
+                icon: const Icon(Icons.event_outlined, size: AppIconSize.sm),
                 label: Text(formatApiDay(isoDate(_date))),
               ),
             ),
             const SizedBox(height: AppSpacing.md),
             ...products.when(
               skipLoadingOnRefresh: true,
-              loading: () => const [Center(child: CircularProgressIndicator())],
+              loading: () => const [FsLoader()],
               error: (_, _) => [
                 const Text("Couldn't load products.", style: AppTextStyles.bodySecondary),
                 TextButton(
@@ -237,7 +241,7 @@ class _NewInvoiceDialogState extends ConsumerState<NewInvoiceDialog> {
                   alignment: Alignment.centerLeft,
                   child: TextButton.icon(
                     onPressed: () => setState(() => _lines.add(_InvoiceLine())),
-                    icon: const Icon(Icons.add, size: 18),
+                    icon: const Icon(Icons.add, size: AppIconSize.sm),
                     label: const Text('Add another product'),
                   ),
                 ),
@@ -259,14 +263,12 @@ class _NewInvoiceDialogState extends ConsumerState<NewInvoiceDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-        SizedBox(
+        const FsDialogDismiss.cancel(),
+        FsButton(
           width: 150,
-          child: FsButton(
-            text: 'Create invoice',
-            isLoading: _saving,
-            onPressed: products.hasValue ? _create : null,
-          ),
+          text: 'Create invoice',
+          isLoading: _saving,
+          onPressed: products.hasValue ? _create : null,
         ),
       ],
     );

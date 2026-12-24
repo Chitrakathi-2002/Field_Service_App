@@ -37,51 +37,9 @@ import '../features/tracking/presentation/live_map_screen.dart';
 import '../features/tracking/presentation/location_history_screen.dart';
 import '../features/visits/presentation/journey_plan_screen.dart';
 import '../features/visits/presentation/log_visit_screen.dart';
+import 'app_routes.dart';
 
-abstract final class AppRoutes {
-  static const splash = '/splash';
-  static const welcome = '/welcome';
-  static const login = '/login';
-  static const register = '/register';
-  static const forgotPassword = '/forgot-password';
-  static const resetPassword = '/reset-password';
-  static const dashboard = '/dashboard';
-
-  static String customer(String id) => '/customers/$id';
-  static String editCustomer(String id) => '/customers/$id/edit';
-  static String logVisit(String customerId) => '/customers/$customerId/visit';
-  static const notifications = '/notifications';
-  static const locationHistory = '/location-history';
-
-  /// A person's route on a day (`/location-history?user_id=..&date=yyyy-mm-dd`).
-  static String locationHistoryFor({String? userId, DateTime? day}) => Uri(
-    path: locationHistory,
-    queryParameters: {
-      'user_id': ?userId,
-      if (day != null)
-        'date': '${day.year}-${day.month.toString().padLeft(2, '0')}-'
-            '${day.day.toString().padLeft(2, '0')}',
-    },
-  ).toString();
-
-  /// Reachable without signing in.
-  static const public = {welcome, login, register, forgotPassword, resetPassword};
-
-  /// Signed-in users are bounced from these to the dashboard. Reset stays reachable so a link
-  /// from email works even on a device where someone is signed in.
-  static const signedOutOnly = {welcome, login, register, forgotPassword};
-
-  static const adminOnly = {
-    '/users',
-    '/teams',
-    '/admin/audit',
-    '/admin/settings',
-    '/admin/duplicates',
-  };
-
-  /// Supervisors and administrators only (executives see their own data elsewhere).
-  static const managersOnly = {'/live-map'};
-}
+export 'app_routes.dart';
 
 /// Pings GoRouter whenever auth state changes, so redirects re-run without rebuilding the router
 /// (rebuilding it would reset the navigation stack).
@@ -156,13 +114,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ResetPasswordScreen(initialToken: state.uri.queryParameters['token']),
       ),
       GoRoute(path: AppRoutes.dashboard, builder: (_, _) => const DashboardScreen()),
-      GoRoute(path: '/users', builder: (_, _) => const UsersManagementScreen()),
-      GoRoute(path: '/teams', builder: (_, _) => const TeamsManagementScreen()),
-      GoRoute(path: '/my-team', builder: (_, _) => const MyTeamScreen()),
+      GoRoute(path: AppRoutes.users, builder: (_, _) => const UsersManagementScreen()),
+      GoRoute(path: AppRoutes.teams, builder: (_, _) => const TeamsManagementScreen()),
+      GoRoute(path: AppRoutes.myTeam, builder: (_, _) => const MyTeamScreen()),
       // Reminders sent before 23 Dec 2026 link to the old address.
-      GoRoute(path: '/team', redirect: (_, _) => '/my-team'),
+      GoRoute(path: '/team', redirect: (_, _) => AppRoutes.myTeam),
       GoRoute(
-        path: '/customers',
+        path: AppRoutes.customers,
         builder: (_, _) => const CustomersScreen(),
         // Nested, so a page opened from a link or a browser refresh has the list to go back to.
         routes: [
@@ -196,13 +154,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
-      GoRoute(path: '/visits', builder: (_, _) => const JourneyPlanScreen()),
-      GoRoute(path: '/leads', builder: (_, _) => const LeadPipelineScreen()),
-      GoRoute(path: '/invoices', builder: (_, _) => const InvoicesListScreen()),
-      GoRoute(path: '/payments', builder: (_, _) => const PaymentsScreen()),
-      GoRoute(path: '/expenses', builder: (_, _) => const ExpenseClaimsScreen()),
-      GoRoute(path: '/complaints', builder: (_, _) => const ComplaintsScreen()),
-      GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen()),
+      GoRoute(path: AppRoutes.visits, builder: (_, _) => const JourneyPlanScreen()),
+      GoRoute(path: AppRoutes.leads, builder: (_, _) => const LeadPipelineScreen()),
+      GoRoute(path: AppRoutes.invoices, builder: (_, _) => const InvoicesListScreen()),
+      GoRoute(path: AppRoutes.payments, builder: (_, _) => const PaymentsScreen()),
+      GoRoute(path: AppRoutes.expenses, builder: (_, _) => const ExpenseClaimsScreen()),
+      GoRoute(path: AppRoutes.complaints, builder: (_, _) => const ComplaintsScreen()),
+      GoRoute(path: AppRoutes.profile, builder: (_, _) => const ProfileScreen()),
       GoRoute(path: AppRoutes.notifications, builder: (_, _) => const NotificationsScreen()),
       GoRoute(
         path: AppRoutes.locationHistory,
@@ -211,13 +169,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           day: DateTime.tryParse(state.uri.queryParameters['date'] ?? ''),
         ),
       ),
-      GoRoute(path: '/live-map', builder: (_, _) => const LiveMapScreen()),
-      GoRoute(path: '/analytics', builder: (_, _) => const AnalyticsScreen()),
-      GoRoute(path: '/targets', builder: (_, _) => const TargetsScreen()),
-      GoRoute(path: '/alerts', builder: (_, _) => const AlertsScreen()),
-      GoRoute(path: '/admin/audit', builder: (_, _) => const AuditScreen()),
-      GoRoute(path: '/admin/settings', builder: (_, _) => const SystemSettingsScreen()),
-      GoRoute(path: '/admin/duplicates', builder: (_, _) => const DuplicatesScreen()),
+      GoRoute(path: AppRoutes.liveMap, builder: (_, _) => const LiveMapScreen()),
+      GoRoute(path: AppRoutes.analytics, builder: (_, _) => const AnalyticsScreen()),
+      GoRoute(path: AppRoutes.targets, builder: (_, _) => const TargetsScreen()),
+      GoRoute(path: AppRoutes.alerts, builder: (_, _) => const AlertsScreen()),
+      GoRoute(path: AppRoutes.audit, builder: (_, _) => const AuditScreen()),
+      GoRoute(path: AppRoutes.settings, builder: (_, _) => const SystemSettingsScreen()),
+      GoRoute(path: AppRoutes.duplicates, builder: (_, _) => const DuplicatesScreen()),
     ],
   );
 

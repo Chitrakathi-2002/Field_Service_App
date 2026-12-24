@@ -71,6 +71,14 @@ abstract final class AppColors {
   static const Color ringOnDark = Color(0x3DFFFFFF); // 24% white
   static const Color trackOnDark = Color(0x22FFFFFF);
 
+  // See-through shades. Worked out at start-up (not const), so they stay exactly these alphas.
+  static final Color accentDisabled = accent.withValues(alpha: 0.5);
+  static final Color errorDisabled = error.withValues(alpha: 0.5);
+  static final Color primaryDisabled = primary.withValues(alpha: 0.5);
+  static final Color accentTint16 = accent.withValues(alpha: 0.16);
+  static final Color accentTint18 = accent.withValues(alpha: 0.18);
+  static final Color infoTint35 = info.withValues(alpha: 0.35);
+
   // Launch screen (3D logo stage)
   static const Color splashGlow = Color(0xFF14456A);
   static const Color extrusionNear = Color(0xFF0B5C5A);

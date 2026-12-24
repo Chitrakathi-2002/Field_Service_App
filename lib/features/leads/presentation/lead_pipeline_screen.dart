@@ -1,17 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
+import '../../../core/formatting/dates.dart';
 import '../../../core/formatting/money.dart';
 import '../../../core/network/json.dart';
 import '../../../core/network/paging.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_icon_size.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/validation/validators.dart';
 import '../../../core/widgets/fs_badges.dart';
 import '../../../core/widgets/fs_button.dart';
+import '../../../core/widgets/fs_dialog.dart';
 import '../../../core/widgets/fs_dropdown_field.dart';
 import '../../../core/widgets/fs_feedback.dart';
 import '../../../core/widgets/fs_form_layout.dart';
@@ -37,8 +40,6 @@ const _sources = {
   'other': 'Other',
 };
 
-final _dateFmt = DateFormat('d MMM yyyy');
-
 FsTone _bandTone(String? band) => switch (band) {
   'hot' => FsTone.danger,
   'warm' => FsTone.warning,
@@ -53,8 +54,9 @@ class LeadPipelineScreen extends ConsumerStatefulWidget {
   ConsumerState<LeadPipelineScreen> createState() => _LeadPipelineScreenState();
 }
 
-class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
-  PageQuery _query = const PageQuery(filters: {'sort': 'score'});
+class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> with PagedListState {
+  @override
+  PageQuery get initialQuery => const PageQuery(filters: {'sort': 'score'});
 
   // Current API stages. M3 replaces them with the approved 7-stage pipeline.
   static const _stages = ['new', 'sample_given', 'trial_running', 'converted', 'lost'];
@@ -66,13 +68,11 @@ class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
     _ => FsTone.warning,
   };
 
-  void _show(PageQuery query) => setState(() => _query = query);
-
   void _refresh() => ref.invalidate(leadsListProvider);
 
   @override
   Widget build(BuildContext context) {
-    final sort = _query.filters['sort']!;
+    final sort = query.filters['sort']!;
     final me = ref.watch(authProvider).value;
     return MainShellLayout(
       title: 'Lead Pipeline',
@@ -81,7 +81,7 @@ class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
           tooltip: 'Sort',
           icon: const Icon(Icons.sort),
           initialValue: sort,
-          onSelected: (v) => _show(_query.withFilters({'sort': v})),
+          onSelected: (v) => showQuery(query.withFilters({'sort': v})),
           itemBuilder: (_) => const [
             PopupMenuItem(value: 'score', child: Text('Best leads first (score)')),
             PopupMenuItem(value: 'created', child: Text('Newest first')),
@@ -99,8 +99,8 @@ class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
           FsListToolbar(
             search: FsSearchField(
               hint: 'Search company, contact, phone...',
-              value: _query.search,
-              onChanged: (text) => _show(_query.withSearch(text)),
+              value: query.search,
+              onChanged: (text) => showQuery(query.withSearch(text)),
             ),
             filters: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -110,8 +110,8 @@ class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
                     (null, 'All'),
                     for (final st in _stages) (st, FsStatusBadge.humanize(st)),
                   ],
-                  selected: _query.filters['status'],
-                  onSelected: (stage) => _show(_query.withFilters({'status': stage})),
+                  selected: query.filters['status'],
+                  onSelected: (stage) => showQuery(query.withFilters({'status': stage})),
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 FsFilterChips<String?>(
@@ -121,8 +121,8 @@ class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
                     ('warm', 'Warm'),
                     ('cold', 'Cold'),
                   ],
-                  selected: _query.filters['band'],
-                  onSelected: (band) => _show(_query.withFilters({'band': band})),
+                  selected: query.filters['band'],
+                  onSelected: (band) => showQuery(query.withFilters({'band': band})),
                 ),
               ],
             ),
@@ -130,8 +130,8 @@ class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
           Expanded(
             child: FsPagedList<LeadModel>(
               provider: leadsListProvider,
-              query: _query,
-              onQuery: _show,
+              query: query,
+              onQuery: showQuery,
               unfiltered: PageQuery(filters: {'sort': sort}),
               what: 'leads',
               hasFab: true,
@@ -186,7 +186,7 @@ class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
                   if (lead.userName != null) 'Assigned to ${lead.userName}',
                   if (lead.source != null) 'Source: ${_sources[lead.source] ?? lead.source}',
                   if (lead.expectedCloseDate != null)
-                    'Expected close ${_dateFmt.format(lead.expectedCloseDate!)}',
+                    'Expected close ${DateFormats.day.format(lead.expectedCloseDate!)}',
                 ].join(' • '),
                 style: AppTextStyles.caption,
               ),
@@ -256,7 +256,7 @@ class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
                       Navigator.pop(ctx);
                       _showLeadDialog(context, existing: lead);
                     },
-                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    icon: const Icon(Icons.edit_outlined, size: AppIconSize.sm),
                     label: const Text('Edit details'),
                   ),
                   OutlinedButton.icon(
@@ -264,7 +264,7 @@ class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
                       Navigator.pop(ctx);
                       _scheduleFollowUp(context, lead);
                     },
-                    icon: const Icon(Icons.event_outlined, size: 18),
+                    icon: const Icon(Icons.event_outlined, size: AppIconSize.sm),
                     label: const Text('Schedule follow-up'),
                   ),
                 ],
@@ -296,7 +296,7 @@ class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
-          title: Text('Follow-up on ${_dateFmt.format(day)} at ${time.format(ctx)}'),
+          title: Text('Follow-up on ${DateFormats.day.format(day)} at ${time.format(ctx)}'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -315,7 +315,7 @@ class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            const FsDialogDismiss.cancel(result: false),
             FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Schedule')),
           ],
         ),
@@ -375,25 +375,25 @@ class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
                   label: 'Company Name',
                   hint: 'Metro Apparels',
                   controller: companyCtrl,
-                  validator: (v) => (v == null || v.trim().length < 2) ? 'Required' : null,
+                  validator: Validators.minLength(2, 'Required'),
                 ),
-                const SizedBox(height: AppSpacing.sm + 2),
+                const SizedBox(height: AppSpacing.smPlus),
                 FsTextField(
                   label: 'Contact Person',
                   hint: 'Suresh',
                   controller: contactCtrl,
-                  validator: (v) => (v == null || v.trim().length < 2) ? 'Required' : null,
+                  validator: Validators.minLength(2, 'Required'),
                 ),
-                const SizedBox(height: AppSpacing.sm + 2),
+                const SizedBox(height: AppSpacing.smPlus),
                 FsTextField(
                   label: 'Phone',
                   hint: '9822223333',
                   controller: phoneCtrl,
                   keyboardType: TextInputType.phone,
-                  validator: (v) => (v == null || v.trim().length < 10) ? 'Min 10 digits' : null,
+                  validator: Validators.minLength(10, 'Min 10 digits'),
                 ),
                 if (existing == null) ...[
-                  const SizedBox(height: AppSpacing.sm + 2),
+                  const SizedBox(height: AppSpacing.smPlus),
                   FsDropdownField<String>(
                     label: 'Segment',
                     value: segment,
@@ -407,14 +407,14 @@ class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
                   ),
                 ],
                 if (isManager) ...[
-                  const SizedBox(height: AppSpacing.sm + 2),
+                  const SizedBox(height: AppSpacing.smPlus),
                   AssigneeField(
                     value: assigneeId,
                     currentName: existing?.userName,
                     onChanged: (id) => setState(() => assigneeId = id),
                   ),
                 ],
-                const SizedBox(height: AppSpacing.sm + 2),
+                const SizedBox(height: AppSpacing.smPlus),
                 FsTextField(
                   label: 'Deal value in ₹ (optional)',
                   hint: '250000',
@@ -422,7 +422,7 @@ class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
                   keyboardType: TextInputType.number,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 ),
-                const SizedBox(height: AppSpacing.sm + 2),
+                const SizedBox(height: AppSpacing.smPlus),
                 FsDropdownField<String?>(
                   label: 'Source (optional)',
                   value: source,
@@ -433,14 +433,14 @@ class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
                   ],
                   onChanged: (v) => setState(() => source = v),
                 ),
-                const SizedBox(height: AppSpacing.sm + 2),
+                const SizedBox(height: AppSpacing.smPlus),
                 Row(
                   children: [
                     Expanded(
                       child: Text(
                         closeDate == null
                             ? 'No expected close date'
-                            : 'Expected close ${_dateFmt.format(closeDate!)}',
+                            : 'Expected close ${DateFormats.day.format(closeDate!)}',
                         style: AppTextStyles.bodySecondary,
                       ),
                     ),
@@ -459,7 +459,7 @@ class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: AppSpacing.sm + 2),
+                const SizedBox(height: AppSpacing.smPlus),
                 FsTextField(
                   label: 'Notes',
                   hint: 'Estimated monthly demand...',
@@ -469,49 +469,47 @@ class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-            SizedBox(
+            const FsDialogDismiss.cancel(),
+            FsButton(
               width: 110,
-              child: FsButton(
-                text: 'Save',
-                isLoading: saving,
-                onPressed: () async {
-                  if (!formKey.currentState!.validate()) return;
-                  setState(() => saving = true);
-                  final value = int.tryParse(valueCtrl.text.trim());
-                  final notes = notesCtrl.text.trim();
-                  final payload = <String, dynamic>{
-                    'company_name': companyCtrl.text.trim(),
-                    'contact_person': contactCtrl.text.trim(),
-                    'phone': phoneCtrl.text.trim(),
-                    'deal_value': value,
-                    'source': source,
-                    'expected_close_date': closeDate == null ? null : isoDate(closeDate!),
-                    'notes': notes.isEmpty ? null : notes,
-                    if (isManager && assigneeId != existing?.userId) 'assigned_user_id': assigneeId,
-                  };
-                  try {
-                    final repo = ref.read(leadRepositoryProvider);
-                    if (existing == null) {
-                      payload.removeWhere((_, v) => v == null);
-                      await repo.createLead({...payload, 'segment': segment});
-                    } else {
-                      await repo.updateLead(existing.id, payload);
-                    }
-                    _refresh();
-                    if (!ctx.mounted) return;
-                    showFsSnackBar(
-                      ctx,
-                      existing == null ? 'Lead added' : 'Lead updated',
-                      kind: FsSnackKind.success,
-                    );
-                    Navigator.pop(ctx);
-                  } catch (e) {
-                    setState(() => saving = false);
-                    if (ctx.mounted) showFsError(ctx, e);
+              text: 'Save',
+              isLoading: saving,
+              onPressed: () async {
+                if (!formKey.currentState!.validate()) return;
+                setState(() => saving = true);
+                final value = int.tryParse(valueCtrl.text.trim());
+                final notes = notesCtrl.text.trim();
+                final payload = <String, dynamic>{
+                  'company_name': companyCtrl.text.trim(),
+                  'contact_person': contactCtrl.text.trim(),
+                  'phone': phoneCtrl.text.trim(),
+                  'deal_value': value,
+                  'source': source,
+                  'expected_close_date': closeDate == null ? null : isoDate(closeDate!),
+                  'notes': notes.isEmpty ? null : notes,
+                  if (isManager && assigneeId != existing?.userId) 'assigned_user_id': assigneeId,
+                };
+                try {
+                  final repo = ref.read(leadRepositoryProvider);
+                  if (existing == null) {
+                    payload.removeWhere((_, v) => v == null);
+                    await repo.createLead({...payload, 'segment': segment});
+                  } else {
+                    await repo.updateLead(existing.id, payload);
                   }
-                },
-              ),
+                  _refresh();
+                  if (!ctx.mounted) return;
+                  showFsSnackBar(
+                    ctx,
+                    existing == null ? 'Lead added' : 'Lead updated',
+                    kind: FsSnackKind.success,
+                  );
+                  Navigator.pop(ctx);
+                } catch (e) {
+                  setState(() => saving = false);
+                  if (ctx.mounted) showFsError(ctx, e);
+                }
+              },
             ),
           ],
         ),

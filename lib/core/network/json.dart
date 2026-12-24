@@ -32,3 +32,7 @@ DateTime? asDateTime(Object? value) {
 String isoDate(DateTime day) =>
     '${day.year.toString().padLeft(4, '0')}-${day.month.toString().padLeft(2, '0')}-'
     '${day.day.toString().padLeft(2, '0')}';
+
+/// `HH:mm:00` for time fields: the API stores whole minutes.
+String isoMinute(DateTime time) =>
+    '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}:00';

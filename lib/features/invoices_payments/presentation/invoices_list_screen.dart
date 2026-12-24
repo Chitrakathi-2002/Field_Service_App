@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/formatting/dates.dart';
 import '../../../core/formatting/money.dart';
 import '../../../core/network/json.dart';
-import '../../../core/network/paging.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/fs_badges.dart';
 import '../../../core/widgets/fs_list_card.dart';
@@ -23,11 +22,7 @@ class InvoicesListScreen extends ConsumerStatefulWidget {
   ConsumerState<InvoicesListScreen> createState() => _InvoicesListScreenState();
 }
 
-class _InvoicesListScreenState extends ConsumerState<InvoicesListScreen> {
-  PageQuery _query = const PageQuery();
-
-  void _show(PageQuery query) => setState(() => _query = query);
-
+class _InvoicesListScreenState extends ConsumerState<InvoicesListScreen> with PagedListState {
   static Map<String, String?> _month(int back) {
     final now = DateTime.now();
     return {
@@ -43,7 +38,7 @@ class _InvoicesListScreenState extends ConsumerState<InvoicesListScreen> {
   };
 
   String get _selected => _periods.keys.firstWhere(
-    (key) => _periods[key]!['from'] == _query.filters['from'],
+    (key) => _periods[key]!['from'] == query.filters['from'],
     orElse: () => 'all',
   );
 
@@ -53,7 +48,7 @@ class _InvoicesListScreenState extends ConsumerState<InvoicesListScreen> {
       builder: (_) => const NewInvoiceDialog(),
     );
     // Newest first: the new invoice is on the first page.
-    if (created == true && mounted) _show(_query.toPage(1));
+    if (created == true && mounted) showQuery(query.toPage(1));
   }
 
   @override
@@ -71,20 +66,20 @@ class _InvoicesListScreenState extends ConsumerState<InvoicesListScreen> {
           FsListToolbar(
             search: FsSearchField(
               hint: 'Search customer, invoice number...',
-              value: _query.search,
-              onChanged: (text) => _show(_query.withSearch(text)),
+              value: query.search,
+              onChanged: (text) => showQuery(query.withSearch(text)),
             ),
             filters: FsFilterChips<String>(
               options: const [('all', 'Any date'), ('this', 'This month'), ('last', 'Last month')],
               selected: _selected,
-              onSelected: (key) => _show(_query.withFilters(_periods[key]!)),
+              onSelected: (key) => showQuery(query.withFilters(_periods[key]!)),
             ),
           ),
           Expanded(
             child: FsPagedList<InvoiceModel>(
               provider: invoicesListProvider,
-              query: _query,
-              onQuery: _show,
+              query: query,
+              onQuery: showQuery,
               what: 'invoices',
               hasFab: true,
               empty: const FsEmptyState(

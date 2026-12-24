@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/network/paging.dart';
 import '../../../core/widgets/fs_badges.dart';
 import '../../../core/widgets/fs_list_card.dart';
 import '../../../core/widgets/fs_page_parts.dart';
@@ -23,9 +22,7 @@ class CustomersScreen extends ConsumerStatefulWidget {
   ConsumerState<CustomersScreen> createState() => _CustomersScreenState();
 }
 
-class _CustomersScreenState extends ConsumerState<CustomersScreen> {
-  PageQuery _query = const PageQuery();
-
+class _CustomersScreenState extends ConsumerState<CustomersScreen> with PagedListState {
   // Segment values come from the API's current enum. They become configurable categories
   // in M3 (industry-neutral decision); only the labels live here.
   static const _segments = <(String?, String)>[
@@ -37,19 +34,17 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
   ];
   static const _archived = 'archived';
 
-  void _choose(String? option) => _show(
-    _query.withFilters({
+  void _choose(String? option) => showQuery(
+    query.withFilters({
       'segment': option == _archived ? null : option,
       _archived: option == _archived ? 'true' : null,
     }),
   );
 
-  void _show(PageQuery query) => setState(() => _query = query);
-
   Future<void> _add() async {
     final added = await AddEditCustomerScreen.open(context);
     // Newest first: the new customer is on the first page.
-    if (added == true && mounted) _show(_query.toPage(1));
+    if (added == true && mounted) showQuery(query.toPage(1));
   }
 
   @override
@@ -68,22 +63,20 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
           FsListToolbar(
             search: FsSearchField(
               hint: 'Search company, contact, city...',
-              value: _query.search,
-              onChanged: (text) => _show(_query.withSearch(text)),
+              value: query.search,
+              onChanged: (text) => showQuery(query.withSearch(text)),
             ),
             filters: FsFilterChips<String?>(
               options: [..._segments, if (isManager) (_archived, 'Archived')],
-              selected: _query.filters.containsKey(_archived)
-                  ? _archived
-                  : _query.filters['segment'],
+              selected: query.filters.containsKey(_archived) ? _archived : query.filters['segment'],
               onSelected: _choose,
             ),
           ),
           Expanded(
             child: FsPagedList<CustomerModel>(
               provider: customersListProvider,
-              query: _query,
-              onQuery: _show,
+              query: query,
+              onQuery: showQuery,
               what: 'customers',
               hasFab: true,
               empty: const FsEmptyState(

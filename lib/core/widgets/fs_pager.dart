@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../network/paging.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_icon_size.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
@@ -52,7 +53,7 @@ class FsPager extends StatelessWidget {
               width: width,
               label: 'Previous page',
               onPressed: page > 1 ? () => onPage(page - 1) : null,
-              child: const Icon(Icons.chevron_left, size: 22),
+              child: const Icon(Icons.chevron_left, size: AppIconSize.lg),
             ),
             for (final n in pageNumbers(page, count))
               n == null
@@ -75,7 +76,7 @@ class FsPager extends StatelessWidget {
               width: width,
               label: 'Next page',
               onPressed: page < count ? () => onPage(page + 1) : null,
-              child: const Icon(Icons.chevron_right, size: 22),
+              child: const Icon(Icons.chevron_right, size: AppIconSize.lg),
             ),
           ],
         );
