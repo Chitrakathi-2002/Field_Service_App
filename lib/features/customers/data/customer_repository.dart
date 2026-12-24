@@ -1,5 +1,6 @@
 import '../../../core/constants/api_endpoints.dart';
 import '../../../core/network/api_client.dart';
+import '../../../core/network/paging.dart';
 import 'customer_models.dart';
 
 class CustomerRepository {
@@ -7,17 +8,12 @@ class CustomerRepository {
 
   CustomerRepository({required this.apiClient});
 
-  Future<List<CustomerModel>> listCustomers({String? search, String? segment}) async {
-    final res = await apiClient.get(
-      ApiEndpoints.customers,
-      queryParameters: {
-        'page_size': 100,
-        if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
-        if (segment != null && segment.isNotEmpty) 'segment': segment,
-      },
-    );
-    final raw = res['data'] as List<dynamic>? ?? const [];
-    return raw.map((c) => CustomerModel.fromJson(c as Map<String, dynamic>)).toList();
+  Future<PagedList<CustomerModel>> listCustomers(PageQuery query) =>
+      fetchPage(apiClient, ApiEndpoints.customers, CustomerModel.fromJson, query);
+
+  Future<CustomerModel> getCustomer(String id) async {
+    final res = await apiClient.get(ApiEndpoints.customerById(id));
+    return CustomerModel.fromJson(res['data'] as Map<String, dynamic>);
   }
 
   Future<CustomerModel> createCustomer(Map<String, dynamic> payload) async {
@@ -30,7 +26,10 @@ class CustomerRepository {
     return CustomerModel.fromJson(res['data'] as Map<String, dynamic>);
   }
 
-  Future<void> deleteCustomer(String id) async {
-    await apiClient.delete(ApiEndpoints.customerById(id));
-  }
+  /// Executives and supervisors archive; administrators permanently delete when the customer has
+  /// no financial records. Returns the server's confirmation message.
+  /// Hides the customer from lists. Nothing is deleted; a manager can restore it.
+  Future<void> archiveCustomer(String id) => apiClient.post(ApiEndpoints.archiveCustomer(id));
+
+  Future<void> restoreCustomer(String id) => apiClient.post(ApiEndpoints.restoreCustomer(id));
 }

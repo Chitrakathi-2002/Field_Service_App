@@ -65,8 +65,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('FIELD SERVICE'), findsOneWidget);
-    expect(find.text('Welcome, Admin User'), findsOneWidget);
+    expect(
+      find.textContaining(RegExp(r'^Good (morning|afternoon|evening), Admin$')),
+      findsOneWidget,
+    );
+    // 800 px wide is the tablet layout: navigation lives in the rail, not a bottom bar.
+    expect(find.byType(NavigationBar), findsNothing);
     expect(find.text('Organization Overview'), findsOneWidget);
     expect(find.text('User & Role Management'), findsOneWidget);
     expect(find.byIcon(Icons.manage_accounts), findsOneWidget);
@@ -90,9 +94,7 @@ void main() {
             (ref) async => const DashboardData(
               role: UserRole.salesSupervisor,
               scopeLabel: 'Alpha Team',
-              metrics: [
-                DashboardMetric(key: 'team_members', label: 'Team Members', value: '5'),
-              ],
+              metrics: [DashboardMetric(key: 'team_members', label: 'Team Members', value: '5')],
             ),
           ),
         ],
@@ -101,7 +103,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Welcome, Supervisor User'), findsOneWidget);
+    expect(
+      find.textContaining(RegExp(r'^Good (morning|afternoon|evening), Supervisor$')),
+      findsOneWidget,
+    );
     expect(find.text('Alpha Team'), findsOneWidget);
     expect(find.text('My Sales Team'), findsOneWidget);
   });

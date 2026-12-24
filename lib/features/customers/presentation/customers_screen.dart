@@ -1,14 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
-import '../../../core/errors/api_exception.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
-import '../../../core/widgets/fs_card.dart';
+import '../../../core/network/paging.dart';
+import '../../../core/widgets/fs_badges.dart';
+import '../../../core/widgets/fs_list_card.dart';
+import '../../../core/widgets/fs_page_parts.dart';
+import '../../../core/widgets/fs_paged_list.dart';
+import '../../../core/widgets/fs_pager.dart';
+import '../../../core/widgets/fs_state_views.dart';
 import '../../../core/widgets/main_shell_layout.dart';
+import '../../auth/application/auth_notifier.dart';
+import '../../auth/data/auth_models.dart';
 import '../application/customers_provider.dart';
 import '../data/customer_models.dart';
+import 'add_edit_customer_screen.dart';
+import 'customer_profile_screen.dart';
 
 class CustomersScreen extends ConsumerStatefulWidget {
   const CustomersScreen({super.key});
@@ -18,99 +24,74 @@ class CustomersScreen extends ConsumerStatefulWidget {
 }
 
 class _CustomersScreenState extends ConsumerState<CustomersScreen> {
-  String _search = '';
-  String _selectedSegment = 'all';
+  PageQuery _query = const PageQuery();
+
+  // Segment values come from the API's current enum. They become configurable categories
+  // in M3 (industry-neutral decision); only the labels live here.
+  static const _segments = <(String?, String)>[
+    (null, 'All'),
+    ('garment', 'Garment'),
+    ('exporter', 'Exporter'),
+    ('dealer', 'Dealer'),
+    ('d2c', 'D2C'),
+  ];
+  static const _archived = 'archived';
+
+  void _choose(String? option) => _show(
+    _query.withFilters({
+      'segment': option == _archived ? null : option,
+      _archived: option == _archived ? 'true' : null,
+    }),
+  );
+
+  void _show(PageQuery query) => setState(() => _query = query);
+
+  Future<void> _add() async {
+    final added = await AddEditCustomerScreen.open(context);
+    // Newest first: the new customer is on the first page.
+    if (added == true && mounted) _show(_query.toPage(1));
+  }
 
   @override
   Widget build(BuildContext context) {
-    final customersAsync = ref.watch(customersListProvider);
-
+    final isManager = ref.watch(authProvider).value?.role != UserRole.fieldSalesExecutive;
     return MainShellLayout(
       title: 'Customers',
-      currentNavIndex: 1,
+      fabLift: FsPager.height,
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/customers/new'),
+        onPressed: _add,
         icon: const Icon(Icons.add_business),
         label: const Text('Add Customer'),
       ),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            child: TextField(
-              decoration: InputDecoration(
-                hintText: 'Search company, contact, city...',
-                prefixIcon: const Icon(Icons.search),
-                filled: true,
-                fillColor: AppColors.surface,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: AppColors.borderLight),
-                ),
-              ),
-              onChanged: (val) => setState(() => _search = val.toLowerCase().trim()),
+          FsListToolbar(
+            search: FsSearchField(
+              hint: 'Search company, contact, city...',
+              value: _query.search,
+              onChanged: (text) => _show(_query.withSearch(text)),
+            ),
+            filters: FsFilterChips<String?>(
+              options: [..._segments, if (isManager) (_archived, 'Archived')],
+              selected: _query.filters.containsKey(_archived)
+                  ? _archived
+                  : _query.filters['segment'],
+              onSelected: _choose,
             ),
           ),
-          SizedBox(
-            height: 42,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              children: ['all', 'garment', 'exporter', 'dealer', 'd2c'].map((seg) {
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    label: Text(seg.toUpperCase()),
-                    selected: _selectedSegment == seg,
-                    onSelected: (_) => setState(() => _selectedSegment = seg),
-                  ),
-                );
-              }).toList(),
-            ),
-          ),
-          const SizedBox(height: 8),
           Expanded(
-            child: RefreshIndicator(
-              onRefresh: () => ref.refresh(customersListProvider.future),
-              child: customersAsync.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (err, _) => Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        err is ApiException ? err.message : 'Failed to load customers',
-                        style: AppTextStyles.body.copyWith(color: AppColors.error),
-                      ),
-                      TextButton(
-                        onPressed: () => ref.invalidate(customersListProvider),
-                        child: const Text('Retry'),
-                      ),
-                    ],
-                  ),
-                ),
-                data: (items) {
-                  final filtered = items.where((c) {
-                    final matchesSeg =
-                        _selectedSegment == 'all' || c.segment == _selectedSegment;
-                    final matchesQuery = _search.isEmpty ||
-                        c.companyName.toLowerCase().contains(_search) ||
-                        c.contactPerson.toLowerCase().contains(_search) ||
-                        c.city.toLowerCase().contains(_search);
-                    return matchesSeg && matchesQuery;
-                  }).toList();
-
-                  if (filtered.isEmpty) {
-                    return const Center(child: Text('No customers found.'));
-                  }
-
-                  return ListView.builder(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: filtered.length,
-                    itemBuilder: (context, index) => _CustomerTile(customer: filtered[index]),
-                  );
-                },
+            child: FsPagedList<CustomerModel>(
+              provider: customersListProvider,
+              query: _query,
+              onQuery: _show,
+              what: 'customers',
+              hasFab: true,
+              empty: const FsEmptyState(
+                icon: Icons.storefront_outlined,
+                title: 'No customers yet',
+                message: 'Use "Add Customer" to create your first customer.',
               ),
+              itemBuilder: (customer) => _CustomerTile(customer: customer, showOwner: isManager),
             ),
           ),
         ],
@@ -121,48 +102,24 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
 
 class _CustomerTile extends StatelessWidget {
   final CustomerModel customer;
+  final bool showOwner;
 
-  const _CustomerTile({required this.customer});
+  const _CustomerTile({required this.customer, required this.showOwner});
 
   @override
   Widget build(BuildContext context) {
     final isOverdue = customer.status.toLowerCase() == 'overdue';
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: () => context.push('/customers/detail', extra: customer),
-        child: FsCard(
-          child: Row(
-            children: [
-              CircleAvatar(
-                backgroundColor: isOverdue ? AppColors.errorLight : AppColors.accentLight,
-                child: Icon(
-                  Icons.storefront,
-                  color: isOverdue ? AppColors.error : AppColors.accentDark,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(customer.companyName, style: AppTextStyles.titleSmall),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${customer.contactPerson} • ${customer.city}',
-                      style: AppTextStyles.bodySecondary,
-                    ),
-                  ],
-                ),
-              ),
-              Chip(
-                label: Text(customer.segment.toUpperCase()),
-                visualDensity: VisualDensity.compact,
-              ),
-            ],
-          ),
-        ),
+    return FsListCard(
+      onTap: () => CustomerProfileScreen.open(context, customer),
+      leading: FsIconBadge(icon: Icons.storefront, tone: isOverdue ? FsTone.danger : FsTone.brand),
+      title: customer.companyName,
+      subtitle: [customer.contactPerson, customer.city].where((s) => s.isNotEmpty).join(' • '),
+      detail: showOwner && customer.assignedUserName != null
+          ? 'Assigned to ${customer.assignedUserName}'
+          : null,
+      trailing: FsStatusBadge(
+        label: FsStatusBadge.humanize(customer.segment),
+        tone: FsTone.neutral,
       ),
     );
   }

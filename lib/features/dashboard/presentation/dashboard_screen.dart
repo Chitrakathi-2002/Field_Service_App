@@ -1,14 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
+import '../../../core/layout/breakpoints.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_elevation.dart';
+import '../../../core/theme/app_radius.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/time/clock.dart';
 import '../../../core/widgets/fs_avatar.dart';
+import '../../../core/widgets/fs_badges.dart';
 import '../../../core/widgets/fs_card.dart';
+import '../../../core/widgets/fs_live_refresh.dart';
+import '../../../core/widgets/fs_page_parts.dart';
+import '../../../core/widgets/fs_stat_tile.dart';
+import '../../../core/widgets/fs_state_views.dart';
 import '../../../core/widgets/main_shell_layout.dart';
 import '../../auth/application/auth_notifier.dart';
 import '../../auth/data/auth_models.dart';
+import '../../tracking/presentation/attendance_card.dart';
 import '../application/dashboard_provider.dart';
 import '../data/dashboard_repository.dart';
 
@@ -23,157 +35,189 @@ class DashboardScreen extends ConsumerWidget {
     }
 
     final dashAsync = ref.watch(dashboardDataProvider);
+    final size = ScreenSize.of(context);
 
     return MainShellLayout(
-      currentNavIndex: 0,
-      body: RefreshIndicator(
-        onRefresh: () => ref.refresh(dashboardDataProvider.future),
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            _WelcomeBanner(user: user, scopeLabel: dashAsync.value?.scopeLabel),
-            const SizedBox(height: 16),
-            dashAsync.when(
-              loading: () => const Padding(
-                padding: EdgeInsets.symmetric(vertical: 24),
-                child: Center(child: CircularProgressIndicator()),
-              ),
-              error: (err, _) => FsCard(
-                border: Border.all(color: AppColors.errorLight),
-                child: Row(
-                  children: [
-                    const Icon(Icons.error_outline, color: AppColors.error),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        'Unable to load live metrics.',
-                        style: AppTextStyles.body.copyWith(color: AppColors.error),
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: () => ref.invalidate(dashboardDataProvider),
-                      child: const Text('Retry'),
-                    ),
-                  ],
+      maxContentWidth: ContentWidth.dashboard,
+      body: FsLiveRefresh(
+        onRefresh: () => ref.invalidate(dashboardDataProvider),
+        child: RefreshIndicator(
+          onRefresh: () => ref.refresh(dashboardDataProvider.future),
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.all(size.pagePadding),
+            children: [
+              _WelcomeBanner(user: user, scopeLabel: dashAsync.value?.scopeLabel),
+              const SizedBox(height: AppSpacing.xl),
+              if (user.role != UserRole.salesAdministrator) ...[
+                const AttendanceCard(),
+                const SizedBox(height: AppSpacing.xl),
+              ],
+              const FsSectionHeader('Overview'),
+              dashAsync.when(
+                skipLoadingOnRefresh: true,
+                loading: () => const _MetricsGrid.loading(),
+                error: (err, _) => FsCard(
+                  child: FsErrorState(
+                    title: "Couldn't load live metrics",
+                    message: describeError(err),
+                    onRetry: () => ref.invalidate(dashboardDataProvider),
+                  ),
                 ),
+                data: (data) => data.metrics.isEmpty
+                    ? const FsCard(
+                        child: FsEmptyState(
+                          icon: Icons.insights_outlined,
+                          title: 'No metrics yet',
+                          message: 'Figures appear here once your team starts recording activity.',
+                        ),
+                      )
+                    : _MetricsGrid(metrics: data.metrics),
               ),
-              data: (data) => _MetricsGrid(metrics: data.metrics),
-            ),
-            const SizedBox(height: 20),
-            Text('Quick Actions', style: AppTextStyles.titleMedium),
-            const SizedBox(height: 12),
-            _QuickActionsSection(role: user.role),
-          ],
+              const SizedBox(height: AppSpacing.xxl),
+              const FsSectionHeader('Quick actions'),
+              _QuickActionsSection(role: user.role),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _WelcomeBanner extends StatelessWidget {
+class _WelcomeBanner extends ConsumerWidget {
   final UserProfile user;
   final String? scopeLabel;
 
   const _WelcomeBanner({required this.user, this.scopeLabel});
 
+  static String _greeting(DateTime now) {
+    if (now.hour < 12) return 'Good morning';
+    if (now.hour < 17) return 'Good afternoon';
+    return 'Good evening';
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final now = ref.watch(clockProvider)();
+    final firstName = user.name.trim().split(RegExp(r'\s+')).first;
+    final wide = !ScreenSize.of(context).isCompact;
+
     return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
+      padding: EdgeInsets.symmetric(
+        horizontal: wide ? AppSpacing.xxl - 2 : AppSpacing.lg,
+        vertical: wide ? AppSpacing.lg + 2 : AppSpacing.md + 2,
+      ),
+      decoration: const BoxDecoration(
         gradient: AppColors.growthGradient,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: const [BoxShadow(color: AppColors.shadow, blurRadius: 10, offset: Offset(0, 4))],
+        borderRadius: AppRadius.lgAll,
+        boxShadow: AppShadows.medium,
       ),
       child: Row(
         children: [
-          FsAvatar(name: user.name, radius: 24),
-          const SizedBox(width: 14),
+          Container(
+            padding: const EdgeInsets.all(AppSpacing.xxs),
+            decoration: const BoxDecoration(color: AppColors.ringOnDark, shape: BoxShape.circle),
+            child: FsAvatar(name: user.name, radius: wide ? 24 : 21),
+          ),
+          const SizedBox(width: AppSpacing.md + 2),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Welcome, ${user.name}',
-                  style: AppTextStyles.titleMedium.copyWith(color: AppColors.textLight),
+                  '${_greeting(now)}, $firstName',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.titleMedium.copyWith(
+                    color: AppColors.textLight,
+                    fontSize: wide ? 18 : 16,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 6),
                 Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
+                  spacing: 6,
+                  runSpacing: AppSpacing.xs,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        user.role.displayName,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    if (scopeLabel != null && scopeLabel!.isNotEmpty)
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          scopeLabel!,
-                          style: const TextStyle(color: Colors.white, fontSize: 11),
-                        ),
-                      ),
+                    FsOnDarkChip(user.role.displayName, solid: true),
+                    if (scopeLabel != null && scopeLabel!.isNotEmpty) FsOnDarkChip(scopeLabel!),
                   ],
                 ),
               ],
             ),
           ),
+          if (wide)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  DateFormat('EEEE').format(now),
+                  style: AppTextStyles.caption.copyWith(color: AppColors.textOnDarkMuted),
+                ),
+                Text(
+                  DateFormat('d MMM yyyy').format(now),
+                  style: AppTextStyles.titleMedium.copyWith(
+                    color: AppColors.textLight,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
         ],
       ),
     );
   }
 }
 
+/// Metric tiles in an even grid (2 columns on phones, up to 4 on tablets and desktop).
 class _MetricsGrid extends StatelessWidget {
   final List<DashboardMetric> metrics;
+  final bool loading;
 
-  const _MetricsGrid({required this.metrics});
+  const _MetricsGrid({required this.metrics}) : loading = false;
+  const _MetricsGrid.loading() : metrics = const [], loading = true;
+
+  static const _icons = <String, IconData>{
+    'total_users': Icons.people_alt_outlined,
+    'total_teams': Icons.groups_outlined,
+    'team_members': Icons.groups_outlined,
+    'total_customers': Icons.storefront_outlined,
+    'team_customers': Icons.storefront_outlined,
+    'my_customers': Icons.storefront_outlined,
+    'active_leads': Icons.trending_up_rounded,
+    'my_leads': Icons.trending_up_rounded,
+    'todays_visits': Icons.route_outlined,
+    'region': Icons.map_outlined,
+  };
+
+  /// Tones rotate so neighbouring tiles are distinguishable; they carry no meaning.
+  static const _tones = [FsTone.brand, FsTone.info, FsTone.teal, FsTone.warning];
 
   @override
   Widget build(BuildContext context) {
+    final count = loading ? 4 : metrics.length;
+    final screen = ScreenSize.of(context);
+    final columns = screen.isCompact ? 2 : (count >= 4 ? 4 : count.clamp(1, 4));
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      itemCount: metrics.length,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        mainAxisSpacing: 12,
-        crossAxisSpacing: 12,
-        childAspectRatio: 1.7,
+      itemCount: count,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: columns,
+        mainAxisExtent: 92,
+        mainAxisSpacing: AppSpacing.md,
+        crossAxisSpacing: AppSpacing.md,
       ),
       itemBuilder: (context, index) {
+        if (loading) return const FsStatTileSkeleton();
         final metric = metrics[index];
-        return FsCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                metric.value,
-                style: AppTextStyles.titleLarge.copyWith(color: AppColors.primary),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: 4),
-              Text(metric.label, style: AppTextStyles.bodySecondary, maxLines: 1),
-            ],
-          ),
+        return FsStatTile(
+          icon: _icons[metric.key] ?? Icons.insights_outlined,
+          value: metric.value,
+          label: metric.label,
+          tone: _tones[index % _tones.length],
         );
       },
     );
@@ -187,122 +231,218 @@ class _QuickActionsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final List<({String title, String subtitle, IconData icon, String? route})> actions =
+    final List<({String title, String subtitle, IconData icon, String route})> actions =
         switch (role) {
-      UserRole.salesAdministrator => const [
-          (
-            title: 'User & Role Management',
-            subtitle: 'Provision supervisors & field executives',
-            icon: Icons.manage_accounts,
-            route: '/users',
-          ),
-          (
-            title: 'Team Management',
-            subtitle: 'Create teams & assign members',
-            icon: Icons.groups,
-            route: '/teams',
-          ),
-          (
-            title: 'Customers',
-            subtitle: 'View & manage organization customers',
-            icon: Icons.people,
-            route: '/customers',
-          ),
-          (
-            title: 'Lead Pipeline',
-            subtitle: 'Monitor sales pipeline across teams',
-            icon: Icons.filter_alt,
-            route: '/leads',
-          ),
-        ],
-      UserRole.salesSupervisor => const [
-          (
-            title: 'My Sales Team',
-            subtitle: 'View assigned executives & status',
-            icon: Icons.groups,
-            route: '/my-team',
-          ),
-          (
-            title: 'Team Customers',
-            subtitle: 'View customers assigned to your team',
-            icon: Icons.people,
-            route: '/customers',
-          ),
-          (
-            title: 'Team Visits',
-            subtitle: 'Monitor daily field visits',
-            icon: Icons.explore,
-            route: '/visits',
-          ),
-          (
-            title: 'Team Leads',
-            subtitle: 'Track team lead pipeline',
-            icon: Icons.filter_alt,
-            route: '/leads',
-          ),
-        ],
-      UserRole.fieldSalesExecutive => const [
-          (
-            title: 'Assigned Customers',
-            subtitle: 'View & manage your customers',
-            icon: Icons.people,
-            route: '/customers',
-          ),
-          (
-            title: 'Visit Plan',
-            subtitle: 'View & complete customer visits',
-            icon: Icons.explore,
-            route: '/visits',
-          ),
-          (
-            title: 'Lead Pipeline',
-            subtitle: 'Create & update lead stages',
-            icon: Icons.filter_alt,
-            route: '/leads',
-          ),
-          (
-            title: 'My Team',
-            subtitle: 'View supervisor & team details',
-            icon: Icons.groups,
-            route: '/my-team',
-          ),
-        ],
-    };
+          UserRole.salesAdministrator => const [
+            (
+              title: 'User & Role Management',
+              subtitle: 'Approve access requests and manage roles',
+              icon: Icons.manage_accounts,
+              route: '/users',
+            ),
+            (
+              title: 'Team Management',
+              subtitle: 'Create teams and assign members',
+              icon: Icons.groups,
+              route: '/teams',
+            ),
+            (
+              title: 'Customers',
+              subtitle: 'Every customer across the organization',
+              icon: Icons.storefront,
+              route: '/customers',
+            ),
+            (
+              title: 'Lead Pipeline',
+              subtitle: 'Monitor the pipeline across teams',
+              icon: Icons.filter_alt,
+              route: '/leads',
+            ),
+            (
+              title: 'Company Analytics',
+              subtitle: 'Revenue, forecast, leaderboards and funnel',
+              icon: Icons.insights,
+              route: '/analytics',
+            ),
+            (
+              title: 'Sales Targets',
+              subtitle: 'Set, split and track targets',
+              icon: Icons.flag,
+              route: '/targets',
+            ),
+            (
+              title: 'Live Map',
+              subtitle: 'Where on-duty staff are now',
+              icon: Icons.map,
+              route: '/live-map',
+            ),
+            (
+              title: 'Performance Alerts',
+              subtitle: 'Escalated and open alerts',
+              icon: Icons.notification_important,
+              route: '/alerts',
+            ),
+            (
+              title: 'Duplicate Customers',
+              subtitle: 'Review and merge likely duplicates',
+              icon: Icons.merge_type,
+              route: '/admin/duplicates',
+            ),
+            (
+              title: 'Audit Trail',
+              subtitle: 'Who changed what, and when',
+              icon: Icons.history,
+              route: '/admin/audit',
+            ),
+            (
+              title: 'System Settings',
+              subtitle: 'Rules, holidays and automation',
+              icon: Icons.tune,
+              route: '/admin/settings',
+            ),
+          ],
+          UserRole.salesSupervisor => const [
+            (
+              title: 'My Sales Team',
+              subtitle: 'Your executives and their status',
+              icon: Icons.groups,
+              route: '/my-team',
+            ),
+            (
+              title: 'Team Customers',
+              subtitle: 'Customers owned by your team',
+              icon: Icons.storefront,
+              route: '/customers',
+            ),
+            (
+              title: 'Team Visits',
+              subtitle: 'Field visits logged by your team',
+              icon: Icons.route,
+              route: '/visits',
+            ),
+            (
+              title: 'Expense Approvals',
+              subtitle: 'Review claims from your team',
+              icon: Icons.request_quote,
+              route: '/expenses',
+            ),
+            (
+              title: 'Team Analytics',
+              subtitle: 'Leaderboard, forecast and activity',
+              icon: Icons.insights,
+              route: '/analytics',
+            ),
+            (
+              title: 'Team Targets',
+              subtitle: 'Set and track your team\'s targets',
+              icon: Icons.flag,
+              route: '/targets',
+            ),
+            (
+              title: 'Live Map',
+              subtitle: 'Where your team is now',
+              icon: Icons.map,
+              route: '/live-map',
+            ),
+            (
+              title: 'Performance Alerts',
+              subtitle: 'Alerts that need your note',
+              icon: Icons.notification_important,
+              route: '/alerts',
+            ),
+            (
+              title: 'Location History',
+              subtitle: 'Any team member\'s route by day',
+              icon: Icons.timeline,
+              route: '/location-history',
+            ),
+          ],
+          UserRole.fieldSalesExecutive => const [
+            (
+              title: 'Assigned Customers',
+              subtitle: 'View and manage your customers',
+              icon: Icons.storefront,
+              route: '/customers',
+            ),
+            (
+              title: 'Visit Plan',
+              subtitle: 'Your logged and pending visits',
+              icon: Icons.route,
+              route: '/visits',
+            ),
+            (
+              title: 'Lead Pipeline',
+              subtitle: 'Create leads and move them forward',
+              icon: Icons.filter_alt,
+              route: '/leads',
+            ),
+            (
+              title: 'My Team',
+              subtitle: 'Your supervisor and teammates',
+              icon: Icons.groups,
+              route: '/my-team',
+            ),
+            (
+              title: 'My Performance',
+              subtitle: 'Your numbers, rank and forecast',
+              icon: Icons.insights,
+              route: '/analytics',
+            ),
+            (
+              title: 'My Targets',
+              subtitle: 'Progress against this month\'s targets',
+              icon: Icons.flag,
+              route: '/targets',
+            ),
+          ],
+        };
 
-    return Column(
-      children: actions
-          .map(
-            (item) => Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(16),
-                onTap: item.route != null ? () => context.go(item.route!) : null,
-                child: FsCard(
-                  child: Row(
+    final columns = ScreenSize.of(context).isCompact ? 1 : 2;
+    return GridView(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: columns,
+        mainAxisExtent: 76,
+        mainAxisSpacing: AppSpacing.md,
+        crossAxisSpacing: AppSpacing.md,
+      ),
+      children: [
+        for (final item in actions)
+          FsCard(
+            shadow: AppShadows.none,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md + 2),
+            onTap: () => context.go(item.route),
+            child: Row(
+              children: [
+                FsIconBadge(icon: item.icon),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      CircleAvatar(
-                        backgroundColor: AppColors.accentLight,
-                        child: Icon(item.icon, color: AppColors.accentDark),
+                      Text(
+                        item.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.titleSmall,
                       ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(item.title, style: AppTextStyles.titleSmall),
-                            const SizedBox(height: 2),
-                            Text(item.subtitle, style: AppTextStyles.bodySecondary),
-                          ],
-                        ),
+                      const SizedBox(height: AppSpacing.xxs),
+                      Text(
+                        item.subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.caption,
                       ),
-                      const Icon(Icons.chevron_right, color: AppColors.textSecondary),
                     ],
                   ),
                 ),
-              ),
+                const Icon(Icons.chevron_right, color: AppColors.textHint, size: 20),
+              ],
             ),
-          )
-          .toList(),
+          ),
+      ],
     );
   }
 }

@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
-import '../theme/app_colors.dart';
+import 'package:flutter/services.dart';
+
+import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
 
+/// Text input with the label above the field. Borders, fill and hint styling come from the
+/// theme's `inputDecorationTheme`, so this and a plain `TextFormField` look the same.
 class FsTextField extends StatefulWidget {
   final String label;
   final String hint;
@@ -11,17 +15,31 @@ class FsTextField extends StatefulWidget {
   final TextInputType keyboardType;
   final String? Function(String?)? validator;
   final int maxLines;
+  final Iterable<String>? autofillHints;
+  final TextInputAction? textInputAction;
+  final ValueChanged<String>? onSubmitted;
+  final ValueChanged<String>? onChanged;
+  final List<TextInputFormatter>? inputFormatters;
+  final bool enabled;
+  final String? helperText;
 
   const FsTextField({
     super.key,
     required this.label,
-    required this.hint,
+    this.hint = '',
     required this.controller,
     this.prefixIcon,
     this.isPassword = false,
     this.keyboardType = TextInputType.text,
     this.validator,
     this.maxLines = 1,
+    this.autofillHints,
+    this.textInputAction,
+    this.onSubmitted,
+    this.onChanged,
+    this.inputFormatters,
+    this.enabled = true,
+    this.helperText,
   });
 
   @override
@@ -29,13 +47,7 @@ class FsTextField extends StatefulWidget {
 }
 
 class _FsTextFieldState extends State<FsTextField> {
-  bool _obscureText = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _obscureText = widget.isPassword;
-  }
+  late bool _obscureText = widget.isPassword;
 
   @override
   Widget build(BuildContext context) {
@@ -43,49 +55,36 @@ class _FsTextFieldState extends State<FsTextField> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(widget.label, style: AppTextStyles.inputLabel),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.sm),
         TextFormField(
           controller: widget.controller,
-          obscureText: widget.isPassword ? _obscureText : false,
+          obscureText: widget.isPassword && _obscureText,
           keyboardType: widget.keyboardType,
-          maxLines: widget.maxLines,
+          maxLines: widget.isPassword ? 1 : widget.maxLines,
           validator: widget.validator,
+          autofillHints: widget.autofillHints,
+          textInputAction: widget.textInputAction,
+          onFieldSubmitted: widget.onSubmitted,
+          onChanged: widget.onChanged,
+          inputFormatters: widget.inputFormatters,
+          enabled: widget.enabled,
           style: AppTextStyles.inputText,
           decoration: InputDecoration(
-            hintText: widget.hint,
-            hintStyle: AppTextStyles.inputHint,
-            prefixIcon: widget.prefixIcon != null
-                ? Icon(widget.prefixIcon, color: AppColors.textSecondary, size: 20)
-                : null,
+            hintText: widget.hint.isEmpty ? null : widget.hint,
+            helperText: widget.helperText,
+            helperMaxLines: 3,
+            errorMaxLines: 3,
+            prefixIcon: widget.prefixIcon != null ? Icon(widget.prefixIcon, size: 20) : null,
             suffixIcon: widget.isPassword
                 ? IconButton(
+                    tooltip: _obscureText ? 'Show password' : 'Hide password',
                     icon: Icon(
                       _obscureText ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                      color: AppColors.textSecondary,
                       size: 20,
                     ),
                     onPressed: () => setState(() => _obscureText = !_obscureText),
                   )
                 : null,
-            filled: true,
-            fillColor: AppColors.surfaceAlt,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: AppColors.border),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: AppColors.borderLight),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
-            ),
-            errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: AppColors.error, width: 1.5),
-            ),
           ),
         ),
       ],

@@ -16,6 +16,18 @@ enum UserRole {
   }
 }
 
+enum UserStatus {
+  pending('pending'),
+  active('active'),
+  rejected('rejected');
+
+  final String apiValue;
+  const UserStatus(this.apiValue);
+
+  static UserStatus fromApi(String? value) =>
+      UserStatus.values.firstWhere((s) => s.apiValue == value, orElse: () => UserStatus.active);
+}
+
 class UserProfile {
   final String id;
   final String name;
@@ -26,6 +38,8 @@ class UserProfile {
   final String? teamId;
   final String? region;
   final bool isActive;
+  final UserStatus status;
+  final DateTime? createdAt;
 
   const UserProfile({
     required this.id,
@@ -37,6 +51,8 @@ class UserProfile {
     this.teamId,
     this.region,
     required this.isActive,
+    this.status = UserStatus.active,
+    this.createdAt,
   });
 
   factory UserProfile.fromJson(Map<String, dynamic> json) {
@@ -50,6 +66,8 @@ class UserProfile {
       teamId: json['team_id']?.toString(),
       region: json['region']?.toString(),
       isActive: json['is_active'] as bool? ?? true,
+      status: UserStatus.fromApi(json['status']?.toString()),
+      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? ''),
     );
   }
 }
@@ -59,11 +77,7 @@ class AuthSession {
   final String refreshToken;
   final UserProfile user;
 
-  const AuthSession({
-    required this.accessToken,
-    required this.refreshToken,
-    required this.user,
-  });
+  const AuthSession({required this.accessToken, required this.refreshToken, required this.user});
 
   factory AuthSession.fromJson(Map<String, dynamic> json) {
     return AuthSession(
