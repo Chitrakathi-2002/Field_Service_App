@@ -19,6 +19,7 @@ import '../../../core/widgets/main_shell_layout.dart';
 import '../data/admin_tools_repository.dart';
 
 const _groupLabels = {
+  'company': 'Company details on invoices and reports',
   'geofence': 'Geofencing & visit verification',
   'tracking': 'Location tracking',
   'attendance': 'Attendance',
@@ -220,6 +221,15 @@ class _SettingRow extends StatelessWidget {
             final v = item.kind == 'int' ? int.tryParse(text) : double.tryParse(text);
             if (v != null) onChanged(v);
           },
+        );
+      case 'text':
+        return _TextSetting(
+          label: label,
+          initial: '${value ?? ''}',
+          helper: item.max == null ? null : 'Up to ${item.max} characters',
+          maxLines: (item.max ?? 0) > 150 ? 3 : 1,
+          keyboard: (item.max ?? 0) > 150 ? TextInputType.multiline : TextInputType.text,
+          onChanged: onChanged,
         );
       default: // str, time (HH:MM)
         return _TextSetting(

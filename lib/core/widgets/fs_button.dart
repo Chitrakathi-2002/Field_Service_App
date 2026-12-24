@@ -19,6 +19,9 @@ class FsButton extends StatelessWidget {
   final double? width;
   final double height;
 
+  /// Space inside the button. Less than the default keeps the text full size in a narrow [width].
+  final EdgeInsetsGeometry? padding;
+
   const FsButton({
     super.key,
     required this.text,
@@ -28,6 +31,7 @@ class FsButton extends StatelessWidget {
     this.icon,
     this.width,
     this.height = 48.0,
+    this.padding,
   });
 
   @override
@@ -89,6 +93,7 @@ class FsButton extends StatelessWidget {
                 foregroundColor: foreground,
                 side: BorderSide(color: foreground, width: 1.5),
                 shape: shape,
+                padding: padding,
               ),
               child: child,
             )
@@ -100,6 +105,7 @@ class FsButton extends StatelessWidget {
                 disabledBackgroundColor: background,
                 elevation: 0,
                 shape: shape,
+                padding: padding,
               ),
               child: child,
             ),

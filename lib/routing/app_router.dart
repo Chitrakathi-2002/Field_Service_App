@@ -31,6 +31,7 @@ import '../features/profile/presentation/profile_screen.dart';
 import '../features/public/application/splash_controller.dart';
 import '../features/public/presentation/splash_screen.dart';
 import '../features/public/presentation/welcome_screen.dart';
+import '../features/reports/presentation/reports_screen.dart';
 import '../features/targets/presentation/targets_screen.dart';
 import '../features/team/presentation/my_team_screen.dart';
 import '../features/tracking/presentation/live_map_screen.dart';
@@ -173,6 +174,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: AppRoutes.analytics, builder: (_, _) => const AnalyticsScreen()),
       GoRoute(path: AppRoutes.targets, builder: (_, _) => const TargetsScreen()),
       GoRoute(path: AppRoutes.alerts, builder: (_, _) => const AlertsScreen()),
+      GoRoute(path: AppRoutes.reports, builder: (_, _) => const ReportsScreen()),
       GoRoute(path: AppRoutes.audit, builder: (_, _) => const AuditScreen()),
       GoRoute(path: AppRoutes.settings, builder: (_, _) => const SystemSettingsScreen()),
       GoRoute(path: AppRoutes.duplicates, builder: (_, _) => const DuplicatesScreen()),

@@ -32,6 +32,7 @@ abstract final class AppRoutes {
   static const analytics = '/analytics';
   static const targets = '/targets';
   static const alerts = '/alerts';
+  static const reports = '/reports';
 
   static const users = '/users';
   static const teams = '/teams';

@@ -58,6 +58,7 @@ class _AuditScreenState extends ConsumerState<AuditScreen> with PagedListState {
     'attendance',
     'settings',
     'tracking',
+    'report',
   ];
 
   Future<void> _export() async {

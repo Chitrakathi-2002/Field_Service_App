@@ -16,6 +16,7 @@ import '../../../core/widgets/fs_paged_list.dart';
 import '../../../core/widgets/fs_state_views.dart';
 import '../../../core/widgets/fs_text_field.dart';
 import '../../../core/widgets/main_shell_layout.dart';
+import '../../reports/presentation/report_download_dialog.dart';
 import '../data/billing_repository.dart';
 
 class PaymentsScreen extends ConsumerStatefulWidget {
@@ -30,6 +31,7 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> with PagedListS
   Widget build(BuildContext context) {
     return MainShellLayout(
       title: 'Payments',
+      actions: [ReportDownloadAction(reportKey: 'outstanding', query: query)],
       body: Column(
         children: [
           FsListToolbar(

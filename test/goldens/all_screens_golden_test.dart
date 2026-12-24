@@ -74,6 +74,9 @@ final _cases = [
   _c('settings_holidays', admin, '/admin/settings', tap: 'Holidays'),
   _c('settings_automation', admin, '/admin/settings', tap: 'Automation'),
   _c('duplicates', admin, '/admin/duplicates'),
+  _c('reports', admin, '/reports'),
+  _c('reports_executive', executive, '/reports'),
+  _c('report_dialog', admin, '/reports', tap: 'Invoice Register'),
 ];
 
 void main() {

@@ -1,9 +1,11 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
 import '../config/app_config.dart';
 import '../errors/api_exception.dart';
+import '../files/api_file.dart';
 import '../storage/secure_storage.dart';
 import 'auth_interceptor.dart';
 
@@ -68,6 +70,33 @@ class ApiClient {
     return res['text']?.toString() ?? '';
   }
 
+  /// A file the server makes (a report, an invoice), with the name the server gave it.
+  Future<ApiFile> getFile(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+    required String fallbackName,
+  }) async {
+    late final Response<List<int>> response;
+    await _guard(() async {
+      response = await _dio.get<List<int>>(
+        path,
+        queryParameters: queryParameters,
+        options: Options(
+          responseType: ResponseType.bytes,
+          // A long report takes the server a while to draw.
+          receiveTimeout: const Duration(seconds: 90),
+        ),
+      );
+      return Response<Map<String, dynamic>>(requestOptions: response.requestOptions);
+    });
+    final disposition = response.headers.value('content-disposition') ?? '';
+    return ApiFile(
+      name: RegExp('filename="([^"]+)"').firstMatch(disposition)?.group(1) ?? fallbackName,
+      mimeType: response.headers.value('content-type') ?? 'application/octet-stream',
+      bytes: Uint8List.fromList(response.data ?? const []),
+    );
+  }
+
   Future<Map<String, dynamic>> _guard(
     Future<Response<Map<String, dynamic>>> Function() call,
   ) async {
@@ -76,7 +105,12 @@ class ApiClient {
       return response.data ?? <String, dynamic>{};
     } on DioException catch (e) {
       final raw = e.response?.data;
-      final body = raw is String ? _tryJson(raw) : raw;
+      final body = switch (raw) {
+        String() => _tryJson(raw),
+        // An error in answer to a file request.
+        List<int>() => _tryJson(utf8.decode(raw, allowMalformed: true)),
+        _ => raw,
+      };
       if (body is Map<String, dynamic> && body['error'] is Map<String, dynamic>) {
         final err = body['error'] as Map<String, dynamic>;
         throw ApiException(
