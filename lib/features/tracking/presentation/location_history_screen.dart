@@ -8,10 +8,12 @@ import '../../../core/formatting/dates.dart';
 import '../../../core/layout/breakpoints.dart';
 import '../../../core/network/json.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_icon_size.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/fs_badges.dart';
 import '../../../core/widgets/fs_card.dart';
+import '../../../core/widgets/fs_info_row.dart';
 import '../../../core/widgets/fs_map.dart';
 import '../../../core/widgets/fs_page_parts.dart';
 import '../../../core/widgets/fs_stat_tile.dart';
@@ -62,7 +64,7 @@ class _LocationHistoryScreenState extends ConsumerState<LocationHistoryScreen> {
     final me = ref.watch(authProvider).value;
     final userId = _userId ?? me?.id;
     final canPickPeople = me != null && me.role != UserRole.fieldSalesExecutive;
-    final dateLabel = DateFormat('EEE, d MMM yyyy').format(_day);
+    final dateLabel = DateFormats.weekdayDay.format(_day);
 
     return MainShellLayout(
       title: 'Location History',
@@ -79,7 +81,7 @@ class _LocationHistoryScreenState extends ConsumerState<LocationHistoryScreen> {
                   children: [
                     OutlinedButton.icon(
                       onPressed: _pickDay,
-                      icon: const Icon(Icons.calendar_today_outlined, size: 18),
+                      icon: const Icon(Icons.calendar_today_outlined, size: AppIconSize.sm),
                       label: Text(dateLabel),
                     ),
                     IconButton(
@@ -160,7 +162,7 @@ class _DayContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final h = history;
-    final time = DateFormat('h:mm a');
+    final time = DateFormats.time;
     final route = [for (final p in h.points) p.$1];
     final visitPoints = [
       for (final v in h.visits)
@@ -207,7 +209,9 @@ class _DayContent extends StatelessWidget {
       for (final e in h.events)
         (
           asDateTime(e['entered_at']),
-          _TimelineRow(
+          FsInfoRow(
+            iconSize: 34,
+            alignTop: true,
             icon: e['is_pass_by'] == true ? Icons.directions_walk : Icons.storefront_outlined,
             tone: e['is_mocked'] == true
                 ? FsTone.danger
@@ -226,7 +230,9 @@ class _DayContent extends StatelessWidget {
         (
           // The visit's own clock time, so it sits between the stops of the day.
           asDateTime('${isoDate(h.date)}T${v['visit_time']}'),
-          _TimelineRow(
+          FsInfoRow(
+            iconSize: 34,
+            alignTop: true,
             icon: Icons.assignment_turned_in_outlined,
             tone: v['verification_status'] == 'verified' ? FsTone.success : FsTone.warning,
             title: 'Visit: ${v['customer_name'] ?? ''}',
@@ -238,7 +244,9 @@ class _DayContent extends StatelessWidget {
       for (final g in h.gaps)
         (
           asDateTime(g['start']),
-          _TimelineRow(
+          FsInfoRow(
+            iconSize: 34,
+            alignTop: true,
             icon: Icons.signal_cellular_connected_no_internet_0_bar,
             tone: FsTone.warning,
             title: 'No location',
@@ -341,7 +349,11 @@ class _DayContent extends StatelessWidget {
         if (timeline.isEmpty)
           Text('Nothing recorded on this day.', style: AppTextStyles.bodySecondary)
         else
-          for (final (_, row) in timeline) row,
+          for (final (_, row) in timeline)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              child: row,
+            ),
       ],
     );
   }
@@ -349,42 +361,5 @@ class _DayContent extends StatelessWidget {
   static String _t(DateFormat f, Object? iso, {String open = '—'}) {
     final d = asDateTime(iso);
     return d == null ? open : f.format(d);
-  }
-}
-
-class _TimelineRow extends StatelessWidget {
-  final IconData icon;
-  final FsTone tone;
-  final String title;
-  final String subtitle;
-
-  const _TimelineRow({
-    required this.icon,
-    required this.tone,
-    required this.title,
-    required this.subtitle,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          FsIconBadge(icon: icon, tone: tone, size: 34),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: AppTextStyles.titleSmall),
-                Text(subtitle, style: AppTextStyles.bodySecondary),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }

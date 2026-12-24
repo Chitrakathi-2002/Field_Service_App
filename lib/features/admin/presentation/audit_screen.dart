@@ -3,24 +3,26 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
+import '../../../core/formatting/dates.dart';
 import '../../../core/layout/breakpoints.dart';
 import '../../../core/network/json.dart';
 import '../../../core/network/paging.dart';
+import '../../../core/theme/app_icon_size.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/fs_badges.dart';
 import '../../../core/widgets/fs_card.dart';
+import '../../../core/widgets/fs_dialog.dart';
 import '../../../core/widgets/fs_feedback.dart';
+import '../../../core/widgets/fs_form_layout.dart';
+import '../../../core/widgets/fs_info_row.dart';
 import '../../../core/widgets/fs_page_parts.dart';
 import '../../../core/widgets/fs_paged_list.dart';
 import '../../../core/widgets/fs_pager.dart';
 import '../../../core/widgets/fs_state_views.dart';
 import '../../../core/widgets/main_shell_layout.dart';
 import '../data/admin_tools_repository.dart';
-
-final _when = DateFormat('d MMM yyyy, h:mm:ss a');
 
 FsTone _toneFor(String action) {
   if (action.contains('DELETE') || action.contains('MERGED') || action.contains('REJECT')) {
@@ -40,11 +42,7 @@ class AuditScreen extends ConsumerStatefulWidget {
   ConsumerState<AuditScreen> createState() => _AuditScreenState();
 }
 
-class _AuditScreenState extends ConsumerState<AuditScreen> {
-  PageQuery _query = const PageQuery();
-
-  void _show(PageQuery query) => setState(() => _query = query);
-
+class _AuditScreenState extends ConsumerState<AuditScreen> with PagedListState {
   static const _entityTypes = [
     'customer',
     'lead',
@@ -64,7 +62,7 @@ class _AuditScreenState extends ConsumerState<AuditScreen> {
 
   Future<void> _export() async {
     try {
-      final csv = await ref.read(adminToolsRepositoryProvider).exportAudit(_query.filters);
+      final csv = await ref.read(adminToolsRepositoryProvider).exportAudit(query.filters);
       if (!mounted) return;
       final rows = '\n'.allMatches(csv).length;
       await showDialog<void>(
@@ -77,7 +75,7 @@ class _AuditScreenState extends ConsumerState<AuditScreen> {
             child: SingleChildScrollView(child: SelectableText(csv, style: AppTextStyles.caption)),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+            const FsDialogDismiss.close(),
             FilledButton.icon(
               onPressed: () async {
                 await Clipboard.setData(ClipboardData(text: csv));
@@ -95,7 +93,7 @@ class _AuditScreenState extends ConsumerState<AuditScreen> {
     }
   }
 
-  DateTime? _date(String key) => DateTime.tryParse(_query.filters[key] ?? '');
+  DateTime? _date(String key) => DateTime.tryParse(query.filters[key] ?? '');
 
   Future<void> _pickRange() async {
     final now = DateTime.now();
@@ -107,14 +105,14 @@ class _AuditScreenState extends ConsumerState<AuditScreen> {
       initialDateRange: from != null && to != null ? DateTimeRange(start: from, end: to) : null,
     );
     if (range == null || !mounted) return;
-    _show(_query.withFilters({'from': isoDate(range.start), 'to': isoDate(range.end)}));
+    showQuery(query.withFilters({'from': isoDate(range.start), 'to': isoDate(range.end)}));
   }
 
   @override
   Widget build(BuildContext context) {
     final actions = ref.watch(auditActionsProvider).value ?? const [];
     final from = _date('from'), to = _date('to');
-    final day = DateFormat('d MMM');
+    final day = DateFormats.dayMonth;
     final range = from == null || to == null
         ? 'Any date'
         : '${day.format(from)} – ${day.format(to)}';
@@ -136,31 +134,31 @@ class _AuditScreenState extends ConsumerState<AuditScreen> {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   FsFilterDropdown<String?>(
-                    value: _query.filters['action'],
+                    value: query.filters['action'],
                     items: [
                       const DropdownMenuItem(value: null, child: Text('Any action')),
                       for (final a in actions)
                         DropdownMenuItem(value: a, child: Text(FsStatusBadge.humanize(a))),
                     ],
-                    onChanged: (action) => _show(_query.withFilters({'action': action})),
+                    onChanged: (action) => showQuery(query.withFilters({'action': action})),
                   ),
                   FsFilterDropdown<String?>(
-                    value: _query.filters['entity_type'],
+                    value: query.filters['entity_type'],
                     items: [
                       const DropdownMenuItem(value: null, child: Text('Any record type')),
                       for (final t in _entityTypes)
                         DropdownMenuItem(value: t, child: Text(FsStatusBadge.humanize(t))),
                     ],
-                    onChanged: (type) => _show(_query.withFilters({'entity_type': type})),
+                    onChanged: (type) => showQuery(query.withFilters({'entity_type': type})),
                   ),
                   OutlinedButton.icon(
                     onPressed: _pickRange,
-                    icon: const Icon(Icons.date_range, size: 18),
+                    icon: const Icon(Icons.date_range, size: AppIconSize.sm),
                     label: Text(range),
                   ),
-                  if (_query.filters.isNotEmpty)
+                  if (query.filters.isNotEmpty)
                     TextButton(
-                      onPressed: () => _show(const PageQuery()),
+                      onPressed: () => showQuery(const PageQuery()),
                       child: const Text('Clear'),
                     ),
                 ],
@@ -170,8 +168,8 @@ class _AuditScreenState extends ConsumerState<AuditScreen> {
           Expanded(
             child: FsPagedList<AuditEntry>(
               provider: auditPageProvider,
-              query: _query,
-              onQuery: _show,
+              query: query,
+              onQuery: showQuery,
               what: 'entries',
               gap: AppSpacing.sm,
               empty: const FsEmptyState(
@@ -204,29 +202,19 @@ class AuditEntryTile extends StatelessWidget {
       child: FsCard.flat(
         padding: const EdgeInsets.all(AppSpacing.md),
         onTap: () => _showDetail(context),
-        child: Row(
-          children: [
-            FsIconBadge(icon: Icons.history, tone: _toneFor(e.action), size: 34),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(FsStatusBadge.humanize(e.action), style: AppTextStyles.titleSmall),
-                  Text(
-                    [
-                      who,
-                      if (e.actorRole != null) FsStatusBadge.humanize(e.actorRole!),
-                      if (showEntity) FsStatusBadge.humanize(e.entityType),
-                      if (e.createdAt != null) _when.format(e.createdAt!),
-                    ].join(' • '),
-                    style: AppTextStyles.caption,
-                  ),
-                ],
-              ),
-            ),
-            const Icon(Icons.chevron_right),
-          ],
+        child: FsInfoRow(
+          icon: Icons.history,
+          tone: _toneFor(e.action),
+          iconSize: 34,
+          title: FsStatusBadge.humanize(e.action),
+          subtitle: [
+            who,
+            if (e.actorRole != null) FsStatusBadge.humanize(e.actorRole!),
+            if (showEntity) FsStatusBadge.humanize(e.entityType),
+            if (e.createdAt != null) DateFormats.dayTimeSeconds.format(e.createdAt!),
+          ].join(' • '),
+          subtitleStyle: AppTextStyles.caption,
+          trailing: const Icon(Icons.chevron_right),
         ),
       ),
     );
@@ -238,36 +226,34 @@ class AuditEntryTile extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(FsStatusBadge.humanize(entry.action)),
-        content: SizedBox(
-          width: 520,
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  '${entry.actorName ?? 'System'} on '
-                  '${entry.createdAt != null ? _when.format(entry.createdAt!) : 'unknown time'}',
-                  style: AppTextStyles.bodySecondary,
-                ),
-                Text('${entry.entityType} ${entry.entityId ?? ''}', style: AppTextStyles.caption),
-                if (entry.requestId != null)
-                  Text('Request ${entry.requestId}', style: AppTextStyles.caption),
-                if (entry.oldValues != null) ...[
-                  const SizedBox(height: AppSpacing.md),
-                  Text('Before', style: AppTextStyles.titleSmall),
-                  SelectableText(encoder.convert(entry.oldValues), style: AppTextStyles.caption),
-                ],
-                if (entry.newValues != null) ...[
-                  const SizedBox(height: AppSpacing.md),
-                  Text('After', style: AppTextStyles.titleSmall),
-                  SelectableText(encoder.convert(entry.newValues), style: AppTextStyles.caption),
-                ],
+        content: FsDialogForm(
+          maxWidth: 520,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '${entry.actorName ?? 'System'} on '
+                '${entry.createdAt != null ? DateFormats.dayTimeSeconds.format(entry.createdAt!) : 'unknown time'}',
+                style: AppTextStyles.bodySecondary,
+              ),
+              Text('${entry.entityType} ${entry.entityId ?? ''}', style: AppTextStyles.caption),
+              if (entry.requestId != null)
+                Text('Request ${entry.requestId}', style: AppTextStyles.caption),
+              if (entry.oldValues != null) ...[
+                const SizedBox(height: AppSpacing.md),
+                Text('Before', style: AppTextStyles.titleSmall),
+                SelectableText(encoder.convert(entry.oldValues), style: AppTextStyles.caption),
               ],
-            ),
+              if (entry.newValues != null) ...[
+                const SizedBox(height: AppSpacing.md),
+                Text('After', style: AppTextStyles.titleSmall),
+                SelectableText(encoder.convert(entry.newValues), style: AppTextStyles.caption),
+              ],
+            ],
           ),
         ),
-        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close'))],
+        actions: const [FsDialogDismiss.close()],
       ),
     );
   }

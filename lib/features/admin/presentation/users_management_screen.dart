@@ -10,6 +10,7 @@ import '../../../core/widgets/fs_avatar.dart';
 import '../../../core/widgets/fs_button.dart';
 import '../../../core/widgets/fs_card.dart';
 import '../../../core/widgets/fs_badges.dart';
+import '../../../core/widgets/fs_dialog.dart';
 import '../../../core/widgets/fs_dropdown_field.dart';
 import '../../../core/widgets/fs_feedback.dart';
 import '../../../core/widgets/fs_form_layout.dart';
@@ -30,11 +31,7 @@ class UsersManagementScreen extends ConsumerStatefulWidget {
   ConsumerState<UsersManagementScreen> createState() => _UsersManagementScreenState();
 }
 
-class _UsersManagementScreenState extends ConsumerState<UsersManagementScreen> {
-  PageQuery _query = const PageQuery();
-
-  void _show(PageQuery query) => setState(() => _query = query);
-
+class _UsersManagementScreenState extends ConsumerState<UsersManagementScreen> with PagedListState {
   @override
   Widget build(BuildContext context) {
     final pendingCount = ref.watch(adminPendingUsersProvider(const PageQuery())).value?.total ?? 0;
@@ -77,23 +74,23 @@ class _UsersManagementScreenState extends ConsumerState<UsersManagementScreen> {
         FsListToolbar(
           search: FsSearchField(
             hint: 'Search name, email, mobile...',
-            value: _query.search,
-            onChanged: (text) => _show(_query.withSearch(text)),
+            value: query.search,
+            onChanged: (text) => showQuery(query.withSearch(text)),
           ),
           filters: FsFilterChips<String?>(
             options: [
               (null, 'All roles'),
               for (final role in UserRole.values) (role.apiValue, role.displayName),
             ],
-            selected: _query.filters['role'],
-            onSelected: (role) => _show(_query.withFilters({'role': role})),
+            selected: query.filters['role'],
+            onSelected: (role) => showQuery(query.withFilters({'role': role})),
           ),
         ),
         Expanded(
           child: FsPagedList<UserProfile>(
             provider: adminUsersPageProvider,
-            query: _query,
-            onQuery: _show,
+            query: query,
+            onQuery: showQuery,
             what: 'users',
             hasFab: true,
             empty: const FsEmptyState(
@@ -133,7 +130,7 @@ class _UsersManagementScreenState extends ConsumerState<UsersManagementScreen> {
                   controller: nameCtrl,
                   validator: Validators.name,
                 ),
-                const SizedBox(height: AppSpacing.sm + 2),
+                const SizedBox(height: AppSpacing.smPlus),
                 FsTextField(
                   label: 'Email',
                   hint: 'jane@company.com',
@@ -141,7 +138,7 @@ class _UsersManagementScreenState extends ConsumerState<UsersManagementScreen> {
                   keyboardType: TextInputType.emailAddress,
                   validator: Validators.email,
                 ),
-                const SizedBox(height: AppSpacing.sm + 2),
+                const SizedBox(height: AppSpacing.smPlus),
                 FsTextField(
                   label: 'Mobile',
                   hint: '9876543210',
@@ -149,7 +146,7 @@ class _UsersManagementScreenState extends ConsumerState<UsersManagementScreen> {
                   keyboardType: TextInputType.phone,
                   validator: Validators.mobile,
                 ),
-                const SizedBox(height: AppSpacing.sm + 2),
+                const SizedBox(height: AppSpacing.smPlus),
                 FsTextField(
                   label: 'Temporary Password',
                   hint: '8+ characters, a letter and a number',
@@ -172,37 +169,35 @@ class _UsersManagementScreenState extends ConsumerState<UsersManagementScreen> {
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-            SizedBox(
+            const FsDialogDismiss.cancel(),
+            FsButton(
               width: 120,
-              child: FsButton(
-                text: 'Create',
-                isLoading: saving,
-                onPressed: () async {
-                  if (!formKey.currentState!.validate()) return;
-                  setState(() => saving = true);
-                  try {
-                    await ref
-                        .read(adminRepositoryProvider)
-                        .createUser(
-                          name: nameCtrl.text,
-                          email: emailCtrl.text,
-                          mobile: mobileCtrl.text,
-                          password: passwordCtrl.text,
-                          role: selectedRole,
-                        );
-                    refreshUsersAndTeams(ref);
-                    // Newest first: the new account is on the first page.
-                    if (mounted) _show(_query.toPage(1));
-                    if (!ctx.mounted) return;
-                    showFsSnackBar(ctx, 'User created', kind: FsSnackKind.success);
-                    Navigator.pop(ctx);
-                  } catch (e) {
-                    setState(() => saving = false);
-                    if (ctx.mounted) showFsError(ctx, e);
-                  }
-                },
-              ),
+              text: 'Create',
+              isLoading: saving,
+              onPressed: () async {
+                if (!formKey.currentState!.validate()) return;
+                setState(() => saving = true);
+                try {
+                  await ref
+                      .read(adminRepositoryProvider)
+                      .createUser(
+                        name: nameCtrl.text,
+                        email: emailCtrl.text,
+                        mobile: mobileCtrl.text,
+                        password: passwordCtrl.text,
+                        role: selectedRole,
+                      );
+                  refreshUsersAndTeams(ref);
+                  // Newest first: the new account is on the first page.
+                  if (mounted) showQuery(query.toPage(1));
+                  if (!ctx.mounted) return;
+                  showFsSnackBar(ctx, 'User created', kind: FsSnackKind.success);
+                  Navigator.pop(ctx);
+                } catch (e) {
+                  setState(() => saving = false);
+                  if (ctx.mounted) showFsError(ctx, e);
+                }
+              },
             ),
           ],
         ),
@@ -272,7 +267,7 @@ class _UserTileState extends ConsumerState<_UserTile> {
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.bodySecondary,
                 ),
-                const SizedBox(height: AppSpacing.sm - 2),
+                const SizedBox(height: AppSpacing.xsPlus),
                 Wrap(
                   spacing: 6,
                   runSpacing: AppSpacing.xs,

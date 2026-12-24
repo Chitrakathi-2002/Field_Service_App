@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../layout/breakpoints.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_icon_size.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
@@ -18,7 +19,7 @@ class FsSectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.md - 2),
+      padding: const EdgeInsets.only(bottom: AppSpacing.smPlus),
       child: Row(
         children: [
           Expanded(child: Text(title, style: AppTextStyles.titleMedium)),
@@ -94,14 +95,14 @@ class _FsSearchFieldState extends State<FsSearchField> {
         hintText: widget.hint,
         counterText: '',
         fillColor: AppColors.surface,
-        prefixIcon: const Icon(Icons.search, size: 20),
+        prefixIcon: const Icon(Icons.search, size: AppIconSize.md),
         suffixIcon: ValueListenableBuilder(
           valueListenable: _controller,
           builder: (_, text, _) => text.text.isEmpty
               ? const SizedBox.shrink()
               : IconButton(
                   tooltip: 'Clear search',
-                  icon: const Icon(Icons.close, size: 18),
+                  icon: const Icon(Icons.close, size: AppIconSize.sm),
                   onPressed: () {
                     _controller.clear();
                     _report();

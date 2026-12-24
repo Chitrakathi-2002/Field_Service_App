@@ -4,12 +4,14 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/errors/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_icon_size.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/validation/validators.dart';
 import '../../../core/widgets/fs_form_layout.dart';
 import '../../../core/widgets/fs_button.dart';
 import '../../../core/widgets/fs_text_field.dart';
-import '../../../routing/app_router.dart';
+import '../../../routing/app_routes.dart';
 import '../application/auth_notifier.dart';
 import 'auth_scaffold.dart';
 
@@ -87,7 +89,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             prefixIcon: Icons.person_outline,
             validator: Validators.name,
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.mdPlus),
           FsTextField(
             label: 'Work Email',
             hint: 'name@company.com',
@@ -96,7 +98,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             keyboardType: TextInputType.emailAddress,
             validator: Validators.email,
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.mdPlus),
           FsTextField(
             label: 'Mobile Number',
             hint: '9876543210',
@@ -105,7 +107,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             keyboardType: TextInputType.phone,
             validator: Validators.mobile,
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.mdPlus),
           FsTextField(
             label: 'Password',
             hint: '8+ characters with a letter and a number',
@@ -114,7 +116,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             isPassword: true,
             validator: Validators.newPassword,
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.mdPlus),
           FsTextField(
             label: 'Confirm Password',
             hint: 'Re-enter your password',
@@ -123,12 +125,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             isPassword: true,
             validator: Validators.matches(() => _password.text),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.md),
           Text(
             'An administrator reviews every request and assigns your role and team.',
             style: AppTextStyles.bodySecondary,
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: AppSpacing.xl),
           FsButton(text: 'SUBMIT REQUEST', isLoading: _submitting, onPressed: _submit),
         ],
       ),
@@ -146,10 +148,10 @@ class _Submitted extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(Icons.mark_email_read_outlined, size: 48, color: AppColors.accent),
-        const SizedBox(height: 12),
+        const Icon(Icons.mark_email_read_outlined, size: AppIconSize.hero, color: AppColors.accent),
+        const SizedBox(height: AppSpacing.md),
         Text(message, style: AppTextStyles.body, textAlign: TextAlign.center),
-        const SizedBox(height: 20),
+        const SizedBox(height: AppSpacing.xl),
         FsButton(text: 'BACK TO SIGN IN', onPressed: () => context.go(AppRoutes.login)),
       ],
     );

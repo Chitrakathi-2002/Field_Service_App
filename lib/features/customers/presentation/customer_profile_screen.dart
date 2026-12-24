@@ -4,14 +4,16 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/layout/breakpoints.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_icon_size.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/fs_badges.dart';
 import '../../../core/widgets/fs_button.dart';
 import '../../../core/widgets/fs_card.dart';
+import '../../../core/widgets/fs_dialog.dart';
 import '../../../core/widgets/fs_feedback.dart';
 import '../../../core/widgets/fs_form_layout.dart';
-import '../../../routing/app_router.dart';
+import '../../../routing/app_routes.dart';
 import '../../admin/presentation/audit_screen.dart';
 import '../../visits/presentation/log_visit_screen.dart';
 import '../application/customers_provider.dart';
@@ -88,13 +90,11 @@ class _CustomerProfile extends ConsumerWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text('History: ${customer.companyName}'),
-        content: SizedBox(
-          width: 520,
-          child: SingleChildScrollView(
-            child: EntityHistoryList(entityType: 'customer', entityId: customer.id),
-          ),
+        content: FsDialogForm(
+          maxWidth: 520,
+          child: EntityHistoryList(entityType: 'customer', entityId: customer.id),
         ),
-        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close'))],
+        actions: const [FsDialogDismiss.close()],
       ),
     );
   }
@@ -183,8 +183,8 @@ class _CustomerProfile extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.xxl,
-                  AppSpacing.md + 2,
-                  AppSpacing.sm + 2,
+                  AppSpacing.mdPlus,
+                  AppSpacing.smPlus,
                   AppSpacing.md,
                 ),
                 child: Row(
@@ -300,7 +300,7 @@ class _DetailRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 18, color: AppColors.textSecondary),
+          Icon(icon, size: AppIconSize.sm, color: AppColors.textSecondary),
           const SizedBox(width: AppSpacing.md),
           SizedBox(width: 84, child: Text(label, style: AppTextStyles.caption)),
           Expanded(child: SelectableText(value.isEmpty ? '—' : value, style: AppTextStyles.body)),

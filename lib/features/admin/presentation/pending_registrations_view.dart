@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
-import '../../../core/network/paging.dart';
+import '../../../core/formatting/dates.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/validation/validators.dart';
+import '../../../core/widgets/fs_dialog.dart';
+import '../../../core/widgets/fs_loader.dart';
 import '../../../core/widgets/fs_text_field.dart';
 import '../../../core/widgets/fs_avatar.dart';
 import '../../../core/widgets/fs_button.dart';
@@ -28,11 +30,8 @@ class PendingRegistrationsView extends ConsumerStatefulWidget {
   ConsumerState<PendingRegistrationsView> createState() => _PendingRegistrationsViewState();
 }
 
-class _PendingRegistrationsViewState extends ConsumerState<PendingRegistrationsView> {
-  PageQuery _query = const PageQuery();
-
-  void _show(PageQuery query) => setState(() => _query = query);
-
+class _PendingRegistrationsViewState extends ConsumerState<PendingRegistrationsView>
+    with PagedListState {
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -40,15 +39,15 @@ class _PendingRegistrationsViewState extends ConsumerState<PendingRegistrationsV
         FsListToolbar(
           search: FsSearchField(
             hint: 'Search name, email, mobile...',
-            value: _query.search,
-            onChanged: (text) => _show(_query.withSearch(text)),
+            value: query.search,
+            onChanged: (text) => showQuery(query.withSearch(text)),
           ),
         ),
         Expanded(
           child: FsPagedList<UserProfile>(
             provider: adminPendingUsersProvider,
-            query: _query,
-            onQuery: _show,
+            query: query,
+            onQuery: showQuery,
             what: 'access requests',
             hasFab: true,
             empty: const FsEmptyState(
@@ -73,7 +72,7 @@ class _PendingCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final requested = user.createdAt == null
         ? null
-        : DateFormat('d MMM yyyy, h:mm a').format(user.createdAt!.toLocal());
+        : DateFormats.dayTime.format(user.createdAt!.toLocal());
     return FsCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -166,7 +165,7 @@ class _PendingCard extends ConsumerWidget {
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            const FsDialogDismiss.cancel(),
             FilledButton(
               onPressed: saving
                   ? null
@@ -185,13 +184,7 @@ class _PendingCard extends ConsumerWidget {
                         if (ctx.mounted) showFsError(ctx, e);
                       }
                     },
-              child: saving
-                  ? const SizedBox(
-                      height: 18,
-                      width: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('Approve'),
+              child: saving ? const FsButtonLoader() : const Text('Approve'),
             ),
           ],
         ),
@@ -215,11 +208,11 @@ class _PendingCard extends ConsumerWidget {
               label: 'Reason (kept in the audit log)',
               controller: reasonCtrl,
               maxLines: 2,
-              validator: (v) => (v == null || v.trim().length < 3) ? 'Give a short reason' : null,
+              validator: Validators.minLength(3, 'Give a short reason'),
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            const FsDialogDismiss.cancel(),
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: AppColors.error),
               onPressed: saving
@@ -240,13 +233,7 @@ class _PendingCard extends ConsumerWidget {
                         if (ctx.mounted) showFsError(ctx, e);
                       }
                     },
-              child: saving
-                  ? const SizedBox(
-                      height: 18,
-                      width: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('Reject'),
+              child: saving ? const FsButtonLoader() : const Text('Reject'),
             ),
           ],
         ),

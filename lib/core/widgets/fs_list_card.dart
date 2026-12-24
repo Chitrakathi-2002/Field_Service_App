@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_icon_size.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
 import 'fs_card.dart';
@@ -31,7 +32,7 @@ class FsListCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return FsCard(
       onTap: onTap,
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md + 2),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.mdPlus),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -71,7 +72,7 @@ class FsListCard extends StatelessWidget {
               ),
               if (trailing != null) ...[const SizedBox(width: AppSpacing.md), trailing!],
               if (onTap != null && trailing == null)
-                const Icon(Icons.chevron_right, color: AppColors.textHint, size: 20),
+                const Icon(Icons.chevron_right, color: AppColors.textHint, size: AppIconSize.md),
             ],
           ),
           if (footer != null) ...[const SizedBox(height: AppSpacing.md), footer!],

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_icon_size.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
@@ -43,7 +44,7 @@ class FsDropdownField<T> extends StatelessWidget {
           borderRadius: AppRadius.mdAll,
           icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.textSecondary),
           decoration: InputDecoration(
-            prefixIcon: prefixIcon != null ? Icon(prefixIcon, size: 20) : null,
+            prefixIcon: prefixIcon != null ? Icon(prefixIcon, size: AppIconSize.md) : null,
           ),
         ),
       ],

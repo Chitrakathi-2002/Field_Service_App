@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/network/paging.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/validation/validators.dart';
+import '../../../core/widgets/fs_dialog.dart';
 import '../../../core/widgets/fs_page_parts.dart';
 import '../../../core/widgets/fs_paged_list.dart';
 import '../../../core/widgets/fs_state_views.dart';
@@ -27,7 +28,7 @@ class CustomerPickerField extends StatelessWidget {
         const SizedBox(height: AppSpacing.sm),
         FormField<CustomerModel>(
           initialValue: value,
-          validator: (v) => v == null ? 'Choose a customer' : null,
+          validator: Validators.chosen('Choose a customer'),
           builder: (field) => Semantics(
             button: true,
             label: 'Customer',
@@ -70,11 +71,7 @@ class _CustomerPickerDialog extends ConsumerStatefulWidget {
   ConsumerState<_CustomerPickerDialog> createState() => _CustomerPickerDialogState();
 }
 
-class _CustomerPickerDialogState extends ConsumerState<_CustomerPickerDialog> {
-  PageQuery _query = const PageQuery();
-
-  void _show(PageQuery query) => setState(() => _query = query);
-
+class _CustomerPickerDialogState extends ConsumerState<_CustomerPickerDialog> with PagedListState {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
@@ -86,16 +83,16 @@ class _CustomerPickerDialogState extends ConsumerState<_CustomerPickerDialog> {
           children: [
             FsSearchField(
               hint: 'Search company, contact, city...',
-              value: _query.search,
+              value: query.search,
               autofocus: true,
-              onChanged: (text) => _show(_query.withSearch(text)),
+              onChanged: (text) => showQuery(query.withSearch(text)),
             ),
             const SizedBox(height: AppSpacing.sm),
             Expanded(
               child: FsPagedList<CustomerModel>(
                 provider: customersListProvider,
-                query: _query,
-                onQuery: _show,
+                query: query,
+                onQuery: showQuery,
                 what: 'customers',
                 gap: 0,
                 padding: EdgeInsets.zero,
@@ -114,7 +111,7 @@ class _CustomerPickerDialogState extends ConsumerState<_CustomerPickerDialog> {
           ],
         ),
       ),
-      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel'))],
+      actions: const [FsDialogDismiss.cancel()],
     );
   }
 }

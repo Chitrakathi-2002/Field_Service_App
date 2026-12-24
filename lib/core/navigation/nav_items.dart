@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../features/auth/data/auth_models.dart';
+import '../../routing/app_routes.dart';
 
 /// One navigation destination. The same list drives the phone bottom bar ([primary] items
 /// only), the tablet rail, the desktop sidebar and the drawer, so they never disagree.
@@ -64,7 +65,7 @@ const _home = NavItem(
   shortLabel: 'Home',
   icon: Icons.space_dashboard_outlined,
   selectedIcon: Icons.space_dashboard,
-  route: '/dashboard',
+  route: AppRoutes.dashboard,
   section: _overview,
   primary: true,
 );
@@ -72,7 +73,7 @@ const _profile = NavItem(
   label: 'Profile',
   icon: Icons.person_outline,
   selectedIcon: Icons.person,
-  route: '/profile',
+  route: AppRoutes.profile,
   section: _overview,
   primary: true,
 );
@@ -80,7 +81,7 @@ const _customers = NavItem(
   label: 'Customers',
   icon: Icons.storefront_outlined,
   selectedIcon: Icons.storefront,
-  route: '/customers',
+  route: AppRoutes.customers,
   section: _sales,
 );
 const _leads = NavItem(
@@ -88,14 +89,14 @@ const _leads = NavItem(
   shortLabel: 'Leads',
   icon: Icons.filter_alt_outlined,
   selectedIcon: Icons.filter_alt,
-  route: '/leads',
+  route: AppRoutes.leads,
   section: _sales,
 );
 const _visits = NavItem(
   label: 'Visits',
   icon: Icons.route_outlined,
   selectedIcon: Icons.route,
-  route: '/visits',
+  route: AppRoutes.visits,
   section: _sales,
 );
 const _myTeam = NavItem(
@@ -103,35 +104,35 @@ const _myTeam = NavItem(
   shortLabel: 'Team',
   icon: Icons.groups_outlined,
   selectedIcon: Icons.groups,
-  route: '/my-team',
+  route: AppRoutes.myTeam,
   section: _sales,
 );
 const _users = NavItem(
   label: 'Users',
   icon: Icons.manage_accounts_outlined,
   selectedIcon: Icons.manage_accounts,
-  route: '/users',
+  route: AppRoutes.users,
   section: _admin,
 );
 const _teams = NavItem(
   label: 'Teams',
   icon: Icons.groups_outlined,
   selectedIcon: Icons.groups,
-  route: '/teams',
+  route: AppRoutes.teams,
   section: _admin,
 );
 const _invoices = NavItem(
   label: 'Invoices',
   icon: Icons.receipt_long_outlined,
   selectedIcon: Icons.receipt_long,
-  route: '/invoices',
+  route: AppRoutes.invoices,
   section: _finance,
 );
 const _payments = NavItem(
   label: 'Payments',
   icon: Icons.payments_outlined,
   selectedIcon: Icons.payments,
-  route: '/payments',
+  route: AppRoutes.payments,
   section: _finance,
 );
 const _expenses = NavItem(
@@ -139,14 +140,14 @@ const _expenses = NavItem(
   shortLabel: 'Expenses',
   icon: Icons.request_quote_outlined,
   selectedIcon: Icons.request_quote,
-  route: '/expenses',
+  route: AppRoutes.expenses,
   section: _finance,
 );
 const _complaints = NavItem(
   label: 'Complaints',
   icon: Icons.support_agent_outlined,
   selectedIcon: Icons.support_agent,
-  route: '/complaints',
+  route: AppRoutes.complaints,
   section: _finance,
 );
 
@@ -154,7 +155,7 @@ const _analytics = NavItem(
   label: 'Analytics',
   icon: Icons.insights_outlined,
   selectedIcon: Icons.insights,
-  route: '/analytics',
+  route: AppRoutes.analytics,
   section: _insights,
 );
 const _myPerformance = NavItem(
@@ -162,14 +163,14 @@ const _myPerformance = NavItem(
   shortLabel: 'Performance',
   icon: Icons.insights_outlined,
   selectedIcon: Icons.insights,
-  route: '/analytics',
+  route: AppRoutes.analytics,
   section: _insights,
 );
 const _targets = NavItem(
   label: 'Targets',
   icon: Icons.flag_outlined,
   selectedIcon: Icons.flag,
-  route: '/targets',
+  route: AppRoutes.targets,
   section: _insights,
 );
 const _alerts = NavItem(
@@ -177,14 +178,14 @@ const _alerts = NavItem(
   shortLabel: 'Alerts',
   icon: Icons.notification_important_outlined,
   selectedIcon: Icons.notification_important,
-  route: '/alerts',
+  route: AppRoutes.alerts,
   section: _insights,
 );
 const _liveMap = NavItem(
   label: 'Live Map',
   icon: Icons.map_outlined,
   selectedIcon: Icons.map,
-  route: '/live-map',
+  route: AppRoutes.liveMap,
   section: _insights,
 );
 const _locationHistory = NavItem(
@@ -192,14 +193,14 @@ const _locationHistory = NavItem(
   shortLabel: 'Routes',
   icon: Icons.timeline_outlined,
   selectedIcon: Icons.timeline,
-  route: '/location-history',
+  route: AppRoutes.locationHistory,
   section: _insights,
 );
 const _myRoute = NavItem(
   label: 'My Route',
   icon: Icons.timeline_outlined,
   selectedIcon: Icons.timeline,
-  route: '/location-history',
+  route: AppRoutes.locationHistory,
   section: _insights,
 );
 const _duplicates = NavItem(
@@ -207,7 +208,7 @@ const _duplicates = NavItem(
   shortLabel: 'Duplicates',
   icon: Icons.merge_type_outlined,
   selectedIcon: Icons.merge_type,
-  route: '/admin/duplicates',
+  route: AppRoutes.duplicates,
   section: _admin,
 );
 const _audit = NavItem(
@@ -215,7 +216,7 @@ const _audit = NavItem(
   shortLabel: 'Audit',
   icon: Icons.history_outlined,
   selectedIcon: Icons.history,
-  route: '/admin/audit',
+  route: AppRoutes.audit,
   section: _admin,
 );
 const _systemSettings = NavItem(
@@ -223,7 +224,7 @@ const _systemSettings = NavItem(
   shortLabel: 'Settings',
   icon: Icons.tune_outlined,
   selectedIcon: Icons.tune,
-  route: '/admin/settings',
+  route: AppRoutes.settings,
   section: _admin,
 );
 

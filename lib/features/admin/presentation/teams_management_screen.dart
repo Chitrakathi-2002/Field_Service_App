@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/network/paging.dart';
+import '../../../core/theme/app_icon_size.dart';
 import '../../../core/widgets/fs_badges.dart';
 import '../../../core/widgets/fs_list_card.dart';
 import '../../../core/widgets/fs_page_parts.dart';
@@ -20,11 +20,7 @@ class TeamsManagementScreen extends ConsumerStatefulWidget {
   ConsumerState<TeamsManagementScreen> createState() => _TeamsManagementScreenState();
 }
 
-class _TeamsManagementScreenState extends ConsumerState<TeamsManagementScreen> {
-  PageQuery _query = const PageQuery();
-
-  void _show(PageQuery query) => setState(() => _query = query);
-
+class _TeamsManagementScreenState extends ConsumerState<TeamsManagementScreen> with PagedListState {
   @override
   Widget build(BuildContext context) {
     return MainShellLayout(
@@ -40,15 +36,15 @@ class _TeamsManagementScreenState extends ConsumerState<TeamsManagementScreen> {
           FsListToolbar(
             search: FsSearchField(
               hint: 'Search team, supervisor...',
-              value: _query.search,
-              onChanged: (text) => _show(_query.withSearch(text)),
+              value: query.search,
+              onChanged: (text) => showQuery(query.withSearch(text)),
             ),
           ),
           Expanded(
             child: FsPagedList<TeamSummary>(
               provider: adminTeamsPageProvider,
-              query: _query,
-              onQuery: _show,
+              query: query,
+              onQuery: showQuery,
               what: 'teams',
               hasFab: true,
               empty: const FsEmptyState(
@@ -73,7 +69,7 @@ class _TeamsManagementScreenState extends ConsumerState<TeamsManagementScreen> {
                     ),
                     IconButton(
                       tooltip: 'Edit ${team.name}',
-                      icon: const Icon(Icons.edit_outlined, size: 20),
+                      icon: const Icon(Icons.edit_outlined, size: AppIconSize.md),
                       onPressed: () => showDialog<void>(
                         context: context,
                         builder: (_) => TeamFormDialog(existing: team),

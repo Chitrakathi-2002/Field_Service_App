@@ -3,18 +3,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/formatting/dates.dart';
 import '../../../core/formatting/money.dart';
 import '../../../core/layout/breakpoints.dart';
 import '../../../core/network/json.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/fs_badges.dart';
 import '../../../core/widgets/fs_card.dart';
 import '../../../core/widgets/fs_charts.dart';
+import '../../../core/widgets/fs_info_row.dart';
 import '../../../core/widgets/fs_page_parts.dart';
 import '../../../core/widgets/fs_pager.dart';
 import '../../../core/widgets/fs_state_views.dart';
 import '../../../core/widgets/main_shell_layout.dart';
+import '../../../routing/app_routes.dart';
 import '../../auth/application/auth_notifier.dart';
 import '../../auth/data/auth_models.dart';
 import '../data/analytics_repository.dart';
@@ -225,23 +229,11 @@ class _ForecastCard extends ConsumerWidget {
         loading: const FsSkeletonBox(height: 120),
         data: (f) {
           if (!f.available) {
-            return Row(
-              children: [
-                const FsIconBadge(icon: Icons.insights_outlined, tone: FsTone.neutral),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Revenue forecast', style: AppTextStyles.titleSmall),
-                      Text(
-                        f.reason ?? 'Not enough history yet.',
-                        style: AppTextStyles.bodySecondary,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+            return FsInfoRow(
+              icon: Icons.insights_outlined,
+              tone: FsTone.neutral,
+              title: 'Revenue forecast',
+              subtitle: f.reason ?? 'Not enough history yet.',
             );
           }
           final methods = f.methods.where((m) => m.available && m.value != null).toList();
@@ -328,7 +320,7 @@ class _RangeBar extends StatelessWidget {
                 left: x(low),
                 width: (x(high) - x(low)).clamp(2, w),
                 top: 4,
-                child: Container(height: 10, color: FsTone.info.foreground.withValues(alpha: 0.35)),
+                child: Container(height: 10, color: AppColors.infoTint35),
               ),
               Positioned(
                 left: x(point) - 5,
@@ -366,7 +358,7 @@ class _TrendChart extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(trendProvider(metric));
-    final month = DateFormat('MMM');
+    final month = DateFormats.month;
     return FsCard(
       child: FsAsyncView<List<Map<String, dynamic>>>(
         value: async,
@@ -485,7 +477,7 @@ class _Members extends ConsumerWidget {
                     for (final m in rows)
                       DataRow(
                         onSelectChanged: (_) =>
-                            context.push('/location-history?user_id=${m.userId}'),
+                            context.push(AppRoutes.locationHistoryFor(userId: m.userId)),
                         cells: [
                           DataCell(Text(m.name)),
                           DataCell(Text(m['visits'].round().toString())),

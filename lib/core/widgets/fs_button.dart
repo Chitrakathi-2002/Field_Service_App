@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_icon_size.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
+import 'fs_loader.dart';
 
 enum FsButtonType { primary, secondary, danger, onDark }
 
@@ -34,16 +36,16 @@ class FsButton extends StatelessWidget {
 
     final (Color background, Color foreground) = switch (type) {
       FsButtonType.primary => (
-        isDisabled ? AppColors.accent.withValues(alpha: 0.5) : AppColors.accent,
+        isDisabled ? AppColors.accentDisabled : AppColors.accent,
         AppColors.white,
       ),
       FsButtonType.danger => (
-        isDisabled ? AppColors.error.withValues(alpha: 0.5) : AppColors.error,
+        isDisabled ? AppColors.errorDisabled : AppColors.error,
         AppColors.white,
       ),
       FsButtonType.secondary => (
         AppColors.transparent,
-        isDisabled ? AppColors.primary.withValues(alpha: 0.5) : AppColors.primary,
+        isDisabled ? AppColors.primaryDisabled : AppColors.primary,
       ),
       FsButtonType.onDark => (
         AppColors.transparent,
@@ -52,17 +54,13 @@ class FsButton extends StatelessWidget {
     };
 
     final Widget child = isLoading
-        ? SizedBox(
-            height: 20,
-            width: 20,
-            child: CircularProgressIndicator(strokeWidth: 2, color: foreground),
-          )
+        ? FsButtonLoader(size: 20, color: foreground)
         : Row(
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (icon != null) ...[
-                Icon(icon, size: 18, color: foreground),
+                Icon(icon, size: AppIconSize.sm, color: foreground),
                 const SizedBox(width: AppSpacing.sm),
               ],
               Flexible(

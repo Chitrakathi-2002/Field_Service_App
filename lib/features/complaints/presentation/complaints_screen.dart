@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/formatting/dates.dart';
 import '../../../core/network/json.dart';
-import '../../../core/network/paging.dart';
 import '../../../core/widgets/fs_badges.dart';
 import '../../../core/widgets/fs_list_card.dart';
 import '../../../core/widgets/fs_page_parts.dart';
@@ -21,18 +20,14 @@ class ComplaintsScreen extends ConsumerStatefulWidget {
   ConsumerState<ComplaintsScreen> createState() => _ComplaintsScreenState();
 }
 
-class _ComplaintsScreenState extends ConsumerState<ComplaintsScreen> {
-  PageQuery _query = const PageQuery();
-
-  void _show(PageQuery query) => setState(() => _query = query);
-
+class _ComplaintsScreenState extends ConsumerState<ComplaintsScreen> with PagedListState {
   Future<void> _create() async {
     final created = await showDialog<bool>(
       context: context,
       builder: (_) => const NewComplaintDialog(),
     );
     // Newest first: the new complaint is on the first page.
-    if (created == true && mounted) _show(_query.toPage(1));
+    if (created == true && mounted) showQuery(query.toPage(1));
   }
 
   @override
@@ -50,8 +45,8 @@ class _ComplaintsScreenState extends ConsumerState<ComplaintsScreen> {
           FsListToolbar(
             search: FsSearchField(
               hint: 'Search customer, number, batch...',
-              value: _query.search,
-              onChanged: (text) => _show(_query.withSearch(text)),
+              value: query.search,
+              onChanged: (text) => showQuery(query.withSearch(text)),
             ),
             filters: FsFilterChips<String?>(
               options: const [
@@ -61,15 +56,15 @@ class _ComplaintsScreenState extends ConsumerState<ComplaintsScreen> {
                 ('resolved', 'Resolved'),
                 ('closed', 'Closed'),
               ],
-              selected: _query.filters['status'],
-              onSelected: (status) => _show(_query.withFilters({'status': status})),
+              selected: query.filters['status'],
+              onSelected: (status) => showQuery(query.withFilters({'status': status})),
             ),
           ),
           Expanded(
             child: FsPagedList<ComplaintModel>(
               provider: complaintsListProvider,
-              query: _query,
-              onQuery: _show,
+              query: query,
+              onQuery: showQuery,
               what: 'complaints',
               hasFab: true,
               empty: const FsEmptyState(

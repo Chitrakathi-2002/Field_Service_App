@@ -3,15 +3,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/layout/breakpoints.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_icon_size.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/fs_dialog.dart';
 import '../../../core/widgets/fs_form_layout.dart';
 import '../../../core/widgets/fs_avatar.dart';
 import '../../../core/widgets/fs_badges.dart';
 import '../../../core/widgets/fs_button.dart';
 import '../../../core/widgets/fs_feedback.dart';
 import '../../../core/widgets/fs_card.dart';
+import '../../../core/widgets/fs_loader.dart';
 import '../../../core/widgets/fs_text_field.dart';
 import '../../../core/widgets/main_shell_layout.dart';
 import '../../../core/validation/validators.dart';
@@ -26,7 +29,7 @@ class ProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authProvider).value;
     if (user == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(body: FsLoader());
     }
 
     final size = ScreenSize.of(context);
@@ -49,7 +52,7 @@ class ProfileScreen extends ConsumerWidget {
             color: color.withValues(alpha: 0.08),
             borderRadius: AppRadius.smAll,
           ),
-          child: Icon(icon, color: color, size: 20),
+          child: Icon(icon, color: color, size: AppIconSize.md),
         ),
         title: Text(
           title,
@@ -58,7 +61,7 @@ class ProfileScreen extends ConsumerWidget {
           ),
         ),
         subtitle: subtitle == null ? null : Text(subtitle, style: AppTextStyles.bodySecondary),
-        trailing: onTap == null ? null : const Icon(Icons.chevron_right, size: 20),
+        trailing: onTap == null ? null : const Icon(Icons.chevron_right, size: AppIconSize.md),
         onTap: onTap,
       ),
     );
@@ -100,7 +103,7 @@ class ProfileScreen extends ConsumerWidget {
                 if (!size.isCompact)
                   OutlinedButton.icon(
                     onPressed: () => _showEditProfileDialog(context, ref, user),
-                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    icon: const Icon(Icons.edit_outlined, size: AppIconSize.sm),
                     label: const Text('Edit profile'),
                   )
                 else
@@ -182,47 +185,45 @@ class ProfileScreen extends ConsumerWidget {
                   label: 'Full Name',
                   hint: 'Your name',
                   controller: nameCtrl,
-                  validator: (v) => (v == null || v.trim().length < 2) ? 'Required' : null,
+                  validator: Validators.minLength(2, 'Required'),
                 ),
-                const SizedBox(height: AppSpacing.sm + 2),
+                const SizedBox(height: AppSpacing.smPlus),
                 FsTextField(
                   label: 'Mobile',
                   hint: '10-digit mobile',
                   controller: mobileCtrl,
                   keyboardType: TextInputType.phone,
-                  validator: (v) => (v == null || v.trim().length < 10) ? 'Min 10 digits' : null,
+                  validator: Validators.minLength(10, 'Min 10 digits'),
                 ),
-                const SizedBox(height: AppSpacing.sm + 2),
+                const SizedBox(height: AppSpacing.smPlus),
                 FsTextField(label: 'Region', hint: 'e.g. West (MH)', controller: regionCtrl),
               ],
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-            SizedBox(
+            const FsDialogDismiss.cancel(),
+            FsButton(
               width: 110,
-              child: FsButton(
-                text: 'Save',
-                isLoading: saving,
-                onPressed: () async {
-                  if (!formKey.currentState!.validate()) return;
-                  setState(() => saving = true);
-                  try {
-                    await ref
-                        .read(profileRepositoryProvider)
-                        .updateProfile(
-                          name: nameCtrl.text,
-                          mobile: mobileCtrl.text,
-                          region: regionCtrl.text,
-                        );
-                    ref.invalidate(authProvider);
-                    if (ctx.mounted) Navigator.pop(ctx);
-                  } catch (e) {
-                    setState(() => saving = false);
-                    if (ctx.mounted) showFsError(ctx, e);
-                  }
-                },
-              ),
+              text: 'Save',
+              isLoading: saving,
+              onPressed: () async {
+                if (!formKey.currentState!.validate()) return;
+                setState(() => saving = true);
+                try {
+                  await ref
+                      .read(profileRepositoryProvider)
+                      .updateProfile(
+                        name: nameCtrl.text,
+                        mobile: mobileCtrl.text,
+                        region: regionCtrl.text,
+                      );
+                  ref.invalidate(authProvider);
+                  if (ctx.mounted) Navigator.pop(ctx);
+                } catch (e) {
+                  setState(() => saving = false);
+                  if (ctx.mounted) showFsError(ctx, e);
+                }
+              },
             ),
           ],
         ),
@@ -254,7 +255,7 @@ class ProfileScreen extends ConsumerWidget {
                   isPassword: true,
                   validator: (v) => (v == null || v.length < 6) ? 'Required' : null,
                 ),
-                const SizedBox(height: AppSpacing.sm + 2),
+                const SizedBox(height: AppSpacing.smPlus),
                 FsTextField(
                   label: 'New Password',
                   hint: 'Min 8 characters',
@@ -266,38 +267,33 @@ class ProfileScreen extends ConsumerWidget {
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-            SizedBox(
+            const FsDialogDismiss.cancel(),
+            FsButton(
               width: 110,
-              child: FsButton(
-                text: 'Update',
-                isLoading: saving,
-                onPressed: () async {
-                  if (!formKey.currentState!.validate()) return;
-                  setState(() => saving = true);
-                  try {
-                    await ref
-                        .read(profileRepositoryProvider)
-                        .changePassword(
-                          currentPassword: currentCtrl.text,
-                          newPassword: newCtrl.text,
-                        );
-                    if (ctx.mounted) Navigator.pop(ctx);
-                    if (context.mounted) {
-                      showFsSnackBar(
-                        context,
-                        'Password updated. Please sign in again.',
-                        kind: FsSnackKind.success,
-                      );
-                    }
-                    // The server ends every session after a password change.
-                    await ref.read(authProvider.notifier).logout();
-                  } catch (e) {
-                    setState(() => saving = false);
-                    if (ctx.mounted) showFsError(ctx, e);
+              text: 'Update',
+              isLoading: saving,
+              onPressed: () async {
+                if (!formKey.currentState!.validate()) return;
+                setState(() => saving = true);
+                try {
+                  await ref
+                      .read(profileRepositoryProvider)
+                      .changePassword(currentPassword: currentCtrl.text, newPassword: newCtrl.text);
+                  if (ctx.mounted) Navigator.pop(ctx);
+                  if (context.mounted) {
+                    showFsSnackBar(
+                      context,
+                      'Password updated. Please sign in again.',
+                      kind: FsSnackKind.success,
+                    );
                   }
-                },
-              ),
+                  // The server ends every session after a password change.
+                  await ref.read(authProvider.notifier).logout();
+                } catch (e) {
+                  setState(() => saving = false);
+                  if (ctx.mounted) showFsError(ctx, e);
+                }
+              },
             ),
           ],
         ),

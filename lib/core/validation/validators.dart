@@ -28,4 +28,15 @@ abstract final class Validators {
 
   static String? Function(String?) matches(String Function() other) =>
       (v) => v != other() ? 'Passwords do not match' : null;
+
+  /// At least [length] characters, not counting spaces around the text.
+  static String? Function(String?) minLength(int length, String message) =>
+      (v) => (v?.trim().length ?? 0) < length ? message : null;
+
+  static String? Function(String?) positiveNumber(String message) =>
+      (v) => (double.tryParse(v ?? '') ?? 0) <= 0 ? message : null;
+
+  /// For dropdowns and pickers: something must be picked.
+  static String? Function(T?) chosen<T>(String message) =>
+      (v) => v == null ? message : null;
 }

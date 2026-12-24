@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
+import '../../../core/formatting/dates.dart';
 import '../../../core/layout/breakpoints.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_elevation.dart';
+import '../../../core/theme/app_icon_size.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -14,10 +15,12 @@ import '../../../core/widgets/fs_avatar.dart';
 import '../../../core/widgets/fs_badges.dart';
 import '../../../core/widgets/fs_card.dart';
 import '../../../core/widgets/fs_live_refresh.dart';
+import '../../../core/widgets/fs_loader.dart';
 import '../../../core/widgets/fs_page_parts.dart';
 import '../../../core/widgets/fs_stat_tile.dart';
 import '../../../core/widgets/fs_state_views.dart';
 import '../../../core/widgets/main_shell_layout.dart';
+import '../../../routing/app_routes.dart';
 import '../../auth/application/auth_notifier.dart';
 import '../../auth/data/auth_models.dart';
 import '../../tracking/presentation/attendance_card.dart';
@@ -31,7 +34,7 @@ class DashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authProvider).value;
     if (user == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(body: FsLoader());
     }
 
     final dashAsync = ref.watch(dashboardDataProvider);
@@ -106,7 +109,7 @@ class _WelcomeBanner extends ConsumerWidget {
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: wide ? AppSpacing.xxl - 2 : AppSpacing.lg,
-        vertical: wide ? AppSpacing.lg + 2 : AppSpacing.md + 2,
+        vertical: wide ? AppSpacing.lg + 2 : AppSpacing.mdPlus,
       ),
       decoration: const BoxDecoration(
         gradient: AppColors.growthGradient,
@@ -120,7 +123,7 @@ class _WelcomeBanner extends ConsumerWidget {
             decoration: const BoxDecoration(color: AppColors.ringOnDark, shape: BoxShape.circle),
             child: FsAvatar(name: user.name, radius: wide ? 24 : 21),
           ),
-          const SizedBox(width: AppSpacing.md + 2),
+          const SizedBox(width: AppSpacing.mdPlus),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -135,7 +138,7 @@ class _WelcomeBanner extends ConsumerWidget {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: AppSpacing.xsPlus),
                 Wrap(
                   spacing: 6,
                   runSpacing: AppSpacing.xs,
@@ -152,11 +155,11 @@ class _WelcomeBanner extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  DateFormat('EEEE').format(now),
+                  DateFormats.weekday.format(now),
                   style: AppTextStyles.caption.copyWith(color: AppColors.textOnDarkMuted),
                 ),
                 Text(
-                  DateFormat('d MMM yyyy').format(now),
+                  DateFormats.day.format(now),
                   style: AppTextStyles.titleMedium.copyWith(
                     color: AppColors.textLight,
                     fontSize: 15,
@@ -238,67 +241,67 @@ class _QuickActionsSection extends StatelessWidget {
               title: 'User & Role Management',
               subtitle: 'Approve access requests and manage roles',
               icon: Icons.manage_accounts,
-              route: '/users',
+              route: AppRoutes.users,
             ),
             (
               title: 'Team Management',
               subtitle: 'Create teams and assign members',
               icon: Icons.groups,
-              route: '/teams',
+              route: AppRoutes.teams,
             ),
             (
               title: 'Customers',
               subtitle: 'Every customer across the organization',
               icon: Icons.storefront,
-              route: '/customers',
+              route: AppRoutes.customers,
             ),
             (
               title: 'Lead Pipeline',
               subtitle: 'Monitor the pipeline across teams',
               icon: Icons.filter_alt,
-              route: '/leads',
+              route: AppRoutes.leads,
             ),
             (
               title: 'Company Analytics',
               subtitle: 'Revenue, forecast, leaderboards and funnel',
               icon: Icons.insights,
-              route: '/analytics',
+              route: AppRoutes.analytics,
             ),
             (
               title: 'Sales Targets',
               subtitle: 'Set, split and track targets',
               icon: Icons.flag,
-              route: '/targets',
+              route: AppRoutes.targets,
             ),
             (
               title: 'Live Map',
               subtitle: 'Where on-duty staff are now',
               icon: Icons.map,
-              route: '/live-map',
+              route: AppRoutes.liveMap,
             ),
             (
               title: 'Performance Alerts',
               subtitle: 'Escalated and open alerts',
               icon: Icons.notification_important,
-              route: '/alerts',
+              route: AppRoutes.alerts,
             ),
             (
               title: 'Duplicate Customers',
               subtitle: 'Review and merge likely duplicates',
               icon: Icons.merge_type,
-              route: '/admin/duplicates',
+              route: AppRoutes.duplicates,
             ),
             (
               title: 'Audit Trail',
               subtitle: 'Who changed what, and when',
               icon: Icons.history,
-              route: '/admin/audit',
+              route: AppRoutes.audit,
             ),
             (
               title: 'System Settings',
               subtitle: 'Rules, holidays and automation',
               icon: Icons.tune,
-              route: '/admin/settings',
+              route: AppRoutes.settings,
             ),
           ],
           UserRole.salesSupervisor => const [
@@ -306,55 +309,55 @@ class _QuickActionsSection extends StatelessWidget {
               title: 'My Sales Team',
               subtitle: 'Your executives and their status',
               icon: Icons.groups,
-              route: '/my-team',
+              route: AppRoutes.myTeam,
             ),
             (
               title: 'Team Customers',
               subtitle: 'Customers owned by your team',
               icon: Icons.storefront,
-              route: '/customers',
+              route: AppRoutes.customers,
             ),
             (
               title: 'Team Visits',
               subtitle: 'Field visits logged by your team',
               icon: Icons.route,
-              route: '/visits',
+              route: AppRoutes.visits,
             ),
             (
               title: 'Expense Approvals',
               subtitle: 'Review claims from your team',
               icon: Icons.request_quote,
-              route: '/expenses',
+              route: AppRoutes.expenses,
             ),
             (
               title: 'Team Analytics',
               subtitle: 'Leaderboard, forecast and activity',
               icon: Icons.insights,
-              route: '/analytics',
+              route: AppRoutes.analytics,
             ),
             (
               title: 'Team Targets',
               subtitle: 'Set and track your team\'s targets',
               icon: Icons.flag,
-              route: '/targets',
+              route: AppRoutes.targets,
             ),
             (
               title: 'Live Map',
               subtitle: 'Where your team is now',
               icon: Icons.map,
-              route: '/live-map',
+              route: AppRoutes.liveMap,
             ),
             (
               title: 'Performance Alerts',
               subtitle: 'Alerts that need your note',
               icon: Icons.notification_important,
-              route: '/alerts',
+              route: AppRoutes.alerts,
             ),
             (
               title: 'Location History',
               subtitle: 'Any team member\'s route by day',
               icon: Icons.timeline,
-              route: '/location-history',
+              route: AppRoutes.locationHistory,
             ),
           ],
           UserRole.fieldSalesExecutive => const [
@@ -362,37 +365,37 @@ class _QuickActionsSection extends StatelessWidget {
               title: 'Assigned Customers',
               subtitle: 'View and manage your customers',
               icon: Icons.storefront,
-              route: '/customers',
+              route: AppRoutes.customers,
             ),
             (
               title: 'Visit Plan',
               subtitle: 'Your logged and pending visits',
               icon: Icons.route,
-              route: '/visits',
+              route: AppRoutes.visits,
             ),
             (
               title: 'Lead Pipeline',
               subtitle: 'Create leads and move them forward',
               icon: Icons.filter_alt,
-              route: '/leads',
+              route: AppRoutes.leads,
             ),
             (
               title: 'My Team',
               subtitle: 'Your supervisor and teammates',
               icon: Icons.groups,
-              route: '/my-team',
+              route: AppRoutes.myTeam,
             ),
             (
               title: 'My Performance',
               subtitle: 'Your numbers, rank and forecast',
               icon: Icons.insights,
-              route: '/analytics',
+              route: AppRoutes.analytics,
             ),
             (
               title: 'My Targets',
               subtitle: 'Progress against this month\'s targets',
               icon: Icons.flag,
-              route: '/targets',
+              route: AppRoutes.targets,
             ),
           ],
         };
@@ -411,7 +414,7 @@ class _QuickActionsSection extends StatelessWidget {
         for (final item in actions)
           FsCard(
             shadow: AppShadows.none,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md + 2),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.mdPlus),
             onTap: () => context.go(item.route),
             child: Row(
               children: [
@@ -438,7 +441,7 @@ class _QuickActionsSection extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right, color: AppColors.textHint, size: 20),
+                const Icon(Icons.chevron_right, color: AppColors.textHint, size: AppIconSize.md),
               ],
             ),
           ),

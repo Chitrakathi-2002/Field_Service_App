@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/app_config.dart';
+import '../../../core/constants/app_assets.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -150,7 +151,7 @@ class _Stage extends StatelessWidget {
       final depth = i * _depthStep;
       final shade = Color.lerp(AppColors.extrusionNear, AppColors.extrusionFar, i / _layers)!;
       Widget image = Image.asset(
-        'assets/images/logo_mark.png',
+        AppAssets.logoMark,
         height: logoHeight,
         width: logoWidth,
         fit: BoxFit.contain,
@@ -365,7 +366,7 @@ class _Title extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.sm),
         Opacity(
           opacity: tagline,
           child: Text(

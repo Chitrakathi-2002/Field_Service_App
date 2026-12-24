@@ -106,7 +106,7 @@ abstract final class AppTheme {
         fillColor: AppColors.surfaceAlt,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.lg,
-          vertical: AppSpacing.md + 2,
+          vertical: AppSpacing.mdPlus,
         ),
         hintStyle: AppTextStyles.inputHint,
         labelStyle: AppTextStyles.inputLabel,
@@ -124,7 +124,7 @@ abstract final class AppTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.accent,
           foregroundColor: AppColors.white,
-          disabledBackgroundColor: AppColors.accent.withValues(alpha: 0.5),
+          disabledBackgroundColor: AppColors.accentDisabled,
           disabledForegroundColor: AppColors.white,
           elevation: 0,
           minimumSize: buttonMinSize,

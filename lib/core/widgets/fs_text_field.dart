@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../theme/app_icon_size.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
 
@@ -74,13 +75,15 @@ class _FsTextFieldState extends State<FsTextField> {
             helperText: widget.helperText,
             helperMaxLines: 3,
             errorMaxLines: 3,
-            prefixIcon: widget.prefixIcon != null ? Icon(widget.prefixIcon, size: 20) : null,
+            prefixIcon: widget.prefixIcon != null
+                ? Icon(widget.prefixIcon, size: AppIconSize.md)
+                : null,
             suffixIcon: widget.isPassword
                 ? IconButton(
                     tooltip: _obscureText ? 'Show password' : 'Hide password',
                     icon: Icon(
                       _obscureText ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                      size: 20,
+                      size: AppIconSize.md,
                     ),
                     onPressed: () => setState(() => _obscureText = !_obscureText),
                   )

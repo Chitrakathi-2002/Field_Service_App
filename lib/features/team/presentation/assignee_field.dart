@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/validation/validators.dart';
 import '../../../core/widgets/fs_dropdown_field.dart';
+import '../../../core/widgets/fs_loader.dart';
 import '../../auth/data/auth_models.dart';
 import '../data/team_repository.dart';
 
@@ -29,7 +31,7 @@ class AssigneeField extends ConsumerWidget {
       );
     }
     final all = people.value;
-    if (all == null) return const Center(child: CircularProgressIndicator());
+    if (all == null) return const FsLoader();
     final known = all.any((p) => p.id == value);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -50,7 +52,7 @@ class AssigneeField extends ConsumerWidget {
               ),
           ],
           onChanged: onChanged,
-          validator: (v) => v == null ? 'Choose who looks after this' : null,
+          validator: Validators.chosen('Choose who looks after this'),
         ),
         const SizedBox(height: AppSpacing.xs),
         const Text(

@@ -183,3 +183,13 @@ class _FsPagedListState<T> extends ConsumerState<FsPagedList<T>> {
     );
   }
 }
+
+/// For the state of a page that shows one [FsPagedList]: what it shows now, and how to change it.
+mixin PagedListState<W extends StatefulWidget> on State<W> {
+  /// What the list shows when the page opens.
+  PageQuery get initialQuery => const PageQuery();
+
+  late PageQuery query = initialQuery;
+
+  void showQuery(PageQuery next) => setState(() => query = next);
+}

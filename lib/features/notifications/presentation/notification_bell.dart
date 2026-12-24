@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../routing/app_routes.dart';
 import '../data/notification_repository.dart';
 
 /// App-bar bell with the unread count. Polls once a minute while visible; push delivery
@@ -41,7 +42,7 @@ class _NotificationBellState extends ConsumerState<NotificationBell> {
     return IconButton(
       tooltip: label,
       onPressed: () async {
-        await context.push('/notifications');
+        await context.push(AppRoutes.notifications);
         ref.invalidate(unreadNotificationCountProvider);
       },
       icon: Badge(

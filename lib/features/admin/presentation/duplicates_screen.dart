@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/network/paging.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/fs_badges.dart';
@@ -28,11 +27,7 @@ class DuplicatesScreen extends ConsumerStatefulWidget {
   ConsumerState<DuplicatesScreen> createState() => _DuplicatesScreenState();
 }
 
-class _DuplicatesScreenState extends ConsumerState<DuplicatesScreen> {
-  PageQuery _query = const PageQuery();
-
-  void _show(PageQuery query) => setState(() => _query = query);
-
+class _DuplicatesScreenState extends ConsumerState<DuplicatesScreen> with PagedListState {
   Future<void> _merge(Map<String, dynamic> keep, Map<String, dynamic> drop) async {
     final ok = await confirmFsAction(
       context,
@@ -65,8 +60,8 @@ class _DuplicatesScreenState extends ConsumerState<DuplicatesScreen> {
       title: 'Duplicate Customers',
       body: FsPagedList<DuplicateGroup>(
         provider: duplicateGroupsProvider,
-        query: _query,
-        onQuery: _show,
+        query: query,
+        onQuery: showQuery,
         what: 'possible duplicates',
         empty: const FsEmptyState(
           icon: Icons.done_all,

@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/errors/api_exception.dart';
+import '../../../core/formatting/dates.dart';
 import '../../../core/formatting/money.dart';
 import '../../../core/layout/breakpoints.dart';
 import '../../../core/network/json.dart';
 import '../../../core/network/paging.dart';
+import '../../../core/theme/app_icon_size.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/validation/validators.dart';
 import '../../../core/widgets/fs_badges.dart';
 import '../../../core/widgets/fs_card.dart';
 import '../../../core/widgets/fs_charts.dart';
+import '../../../core/widgets/fs_dialog.dart';
 import '../../../core/widgets/fs_dropdown_field.dart';
 import '../../../core/widgets/fs_feedback.dart';
 import '../../../core/widgets/fs_form_layout.dart';
@@ -45,22 +48,21 @@ class TargetsScreen extends ConsumerStatefulWidget {
   ConsumerState<TargetsScreen> createState() => _TargetsScreenState();
 }
 
-class _TargetsScreenState extends ConsumerState<TargetsScreen> {
+class _TargetsScreenState extends ConsumerState<TargetsScreen> with PagedListState {
   String _periodType = 'month';
   late DateTime _start = periodStartFor('month', DateTime.now());
 
-  late PageQuery _query = _period;
+  @override
+  PageQuery get initialQuery => _period;
 
   /// All targets of the chosen period.
   PageQuery get _period =>
       PageQuery(filters: {'period_type': _periodType, 'period_start': isoDate(_start)});
 
-  void _show(PageQuery query) => setState(() => _query = query);
-
   void _choosePeriod(String type, DateTime start) => setState(() {
     _periodType = type;
     _start = start;
-    _query = _query.withFilters(_period.filters);
+    query = query.withFilters(_period.filters);
   });
 
   void _reload() => ref.invalidate(targetsProvider);
@@ -81,8 +83,8 @@ class _TargetsScreenState extends ConsumerState<TargetsScreen> {
     final canManage = role != UserRole.fieldSalesExecutive;
     final end = shiftPeriod(_periodType, _start, 1).subtract(const Duration(days: 1));
     final label = _periodType == 'month'
-        ? DateFormat('MMMM yyyy').format(_start)
-        : '${DateFormat('d MMM').format(_start)} – ${DateFormat('d MMM yyyy').format(end)}';
+        ? DateFormats.monthYear.format(_start)
+        : '${DateFormats.dayMonth.format(_start)} – ${DateFormats.day.format(end)}';
 
     return MainShellLayout(
       title: 'Targets',
@@ -123,13 +125,13 @@ class _TargetsScreenState extends ConsumerState<TargetsScreen> {
                     icon: const Icon(Icons.chevron_right),
                   ),
                   FsFilterDropdown<String?>(
-                    value: _query.filters['kind'],
+                    value: query.filters['kind'],
                     items: const [
                       DropdownMenuItem(value: null, child: Text('Teams and people')),
                       DropdownMenuItem(value: 'team', child: Text('Teams only')),
                       DropdownMenuItem(value: 'individual', child: Text('People only')),
                     ],
-                    onChanged: (kind) => _show(_query.withFilters({'kind': kind})),
+                    onChanged: (kind) => showQuery(query.withFilters({'kind': kind})),
                   ),
                   if (canManage)
                     TextButton.icon(
@@ -145,7 +147,7 @@ class _TargetsScreenState extends ConsumerState<TargetsScreen> {
                           );
                         }
                       }, 'Copied the previous period\'s targets'),
-                      icon: const Icon(Icons.content_copy, size: 18),
+                      icon: const Icon(Icons.content_copy, size: AppIconSize.sm),
                       label: const Text('Copy previous'),
                     ),
                 ],
@@ -155,8 +157,8 @@ class _TargetsScreenState extends ConsumerState<TargetsScreen> {
           Expanded(
             child: FsPagedList<SalesTarget>(
               provider: targetsProvider,
-              query: _query,
-              onQuery: _show,
+              query: query,
+              onQuery: showQuery,
               unfiltered: _period,
               what: 'targets',
               hasFab: canManage,
@@ -311,8 +313,7 @@ class _ReviseDialogState extends State<_ReviseDialog> {
               controller: _value,
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
-              validator: (v) =>
-                  (double.tryParse(v ?? '') ?? 0) <= 0 ? 'Enter a positive number' : null,
+              validator: Validators.positiveNumber('Enter a positive number'),
             ),
             const SizedBox(height: AppSpacing.md),
             FsTextField(
@@ -326,7 +327,7 @@ class _ReviseDialogState extends State<_ReviseDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        const FsDialogDismiss.cancel(),
         FilledButton(
           onPressed: () {
             if (!_formKey.currentState!.validate()) return;
@@ -346,7 +347,7 @@ class _RevisionsDialog extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final when = DateFormat('d MMM yyyy, h:mm a');
+    final when = DateFormats.dayTime;
     return AlertDialog(
       title: const Text('Change history'),
       content: SizedBox(
@@ -378,7 +379,7 @@ class _RevisionsDialog extends ConsumerWidget {
           },
         ),
       ),
-      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
+      actions: const [FsDialogDismiss.close()],
     );
   }
 }
@@ -454,7 +455,7 @@ class _CreateTargetDialogState extends ConsumerState<_CreateTargetDialog> {
                 for (final (v, label) in owners) DropdownMenuItem(value: v, child: Text(label)),
               ],
               onChanged: (v) => setState(() => _owner = v),
-              validator: (v) => v == null ? 'Choose a team or person' : null,
+              validator: Validators.chosen('Choose a team or person'),
             ),
             const SizedBox(height: AppSpacing.md),
             FsDropdownField<String>(
@@ -472,14 +473,13 @@ class _CreateTargetDialogState extends ConsumerState<_CreateTargetDialog> {
               controller: _value,
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
-              validator: (v) =>
-                  (double.tryParse(v ?? '') ?? 0) <= 0 ? 'Enter a positive number' : null,
+              validator: Validators.positiveNumber('Enter a positive number'),
             ),
           ],
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        const FsDialogDismiss.cancel(),
         FilledButton(
           onPressed: _saving ? null : _save,
           child: Text(_saving ? 'Saving…' : 'Create'),

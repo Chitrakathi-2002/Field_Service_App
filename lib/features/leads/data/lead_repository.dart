@@ -116,14 +116,13 @@ class LeadRepository {
     required DateTime when,
     required String objective,
   }) async {
-    String two(int n) => n.toString().padLeft(2, '0');
     await apiClient.post(
       ApiEndpoints.followUps,
       data: {
         'lead_id': leadId,
         'follow_up_type': type,
         'scheduled_date': isoDate(when),
-        'scheduled_time': '${two(when.hour)}:${two(when.minute)}:00',
+        'scheduled_time': isoMinute(when),
         'objective': objective,
       },
     );

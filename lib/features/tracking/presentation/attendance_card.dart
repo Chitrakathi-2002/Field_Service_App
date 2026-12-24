@@ -2,17 +2,19 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/formatting/dates.dart';
+import '../../../core/theme/app_icon_size.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/fs_badges.dart';
 import '../../../core/widgets/fs_button.dart';
 import '../../../core/widgets/fs_card.dart';
+import '../../../core/widgets/fs_dialog.dart';
 import '../../../core/widgets/fs_feedback.dart';
+import '../../../core/widgets/fs_info_row.dart';
 import '../../../core/widgets/fs_state_views.dart';
-import '../../../routing/app_router.dart';
+import '../../../routing/app_routes.dart';
 import '../application/location_tracker.dart';
 import '../data/tracking_repository.dart';
 
@@ -130,7 +132,7 @@ class _AttendanceCardState extends ConsumerState<AttendanceCard> {
       final status = next.value;
       if (status != null) _syncTracker(status);
     });
-    final time = DateFormat('h:mm a');
+    final time = DateFormats.time;
 
     return FsCard(
       child: async.when(
@@ -224,25 +226,14 @@ class _AttendanceCardState extends ConsumerState<AttendanceCard> {
   }
 
   Widget _header(IconData icon, FsTone tone, String title, String? subtitle, {Widget? trailing}) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        FsIconBadge(icon: icon, tone: tone),
-        const SizedBox(width: AppSpacing.md),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: AppTextStyles.titleSmall),
-              if (subtitle != null) ...[
-                const SizedBox(height: AppSpacing.xxs),
-                Text(subtitle, style: AppTextStyles.bodySecondary),
-              ],
-            ],
-          ),
-        ),
-        ?trailing,
-      ],
+    return FsInfoRow(
+      icon: icon,
+      tone: tone,
+      title: title,
+      subtitle: subtitle,
+      gap: AppSpacing.xxs,
+      alignTop: true,
+      trailing: trailing,
     );
   }
 
@@ -250,7 +241,7 @@ class _AttendanceCardState extends ConsumerState<AttendanceCard> {
     if (!status.consentGranted) {
       return Row(
         children: [
-          const Icon(Icons.location_off_outlined, size: 18),
+          const Icon(Icons.location_off_outlined, size: AppIconSize.sm),
           const SizedBox(width: AppSpacing.xs),
           Expanded(child: Text('Location sharing is off', style: AppTextStyles.bodySecondary)),
           TextButton(
@@ -274,14 +265,14 @@ class _AttendanceCardState extends ConsumerState<AttendanceCard> {
       text = [
         'Sharing location',
         if (tracker.pending > 0) '${tracker.pending} waiting to upload',
-        if (last != null) 'synced ${DateFormat('h:mm a').format(last)}',
+        if (last != null) 'synced ${DateFormats.time.format(last)}',
       ].join(' • ');
     }
     return Row(
       children: [
         Icon(
           tracker.problem != null ? Icons.error_outline : Icons.my_location,
-          size: 18,
+          size: AppIconSize.sm,
           color: (tracker.problem != null ? FsTone.danger : FsTone.success).foreground,
         ),
         const SizedBox(width: AppSpacing.xs),
@@ -303,7 +294,7 @@ class _AttendanceCardState extends ConsumerState<AttendanceCard> {
   Widget _routeLink() => Align(
     alignment: Alignment.centerLeft,
     child: TextButton.icon(
-      onPressed: () => context.push('/location-history'),
+      onPressed: () => context.push(AppRoutes.locationHistory),
       icon: const Icon(Icons.timeline),
       label: const Text('My route today'),
     ),
@@ -375,7 +366,7 @@ class _ConsentDialog extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.check, size: 18),
+                    const Icon(Icons.check, size: AppIconSize.sm),
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(child: Text(p, style: AppTextStyles.body)),
                   ],
@@ -386,7 +377,7 @@ class _ConsentDialog extends StatelessWidget {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        const FsDialogDismiss.cancel(),
         TextButton(
           onPressed: () => Navigator.pop(context, false),
           child: const Text('Check in without sharing'),
