@@ -5,7 +5,7 @@ import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
 import 'fs_card.dart';
 
-/// The standard row in every list: leading visual, title, up to two lines of detail and a
+/// The standard row in every list: leading visual, title, up to three lines of detail and a
 /// trailing badge, amount or action. Optional [footer] holds row actions (approve, reject).
 class FsListCard extends StatelessWidget {
   final Widget? leading;
@@ -61,7 +61,7 @@ class FsListCard extends StatelessWidget {
                       const SizedBox(height: AppSpacing.xxs),
                       Text(
                         detail!,
-                        maxLines: 2,
+                        maxLines: 3,
                         overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.caption,
                       ),

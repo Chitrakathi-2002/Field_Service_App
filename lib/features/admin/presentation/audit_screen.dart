@@ -6,12 +6,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/layout/breakpoints.dart';
+import '../../../core/network/json.dart';
+import '../../../core/network/paging.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/fs_badges.dart';
 import '../../../core/widgets/fs_card.dart';
 import '../../../core/widgets/fs_feedback.dart';
 import '../../../core/widgets/fs_page_parts.dart';
+import '../../../core/widgets/fs_paged_list.dart';
+import '../../../core/widgets/fs_pager.dart';
 import '../../../core/widgets/fs_state_views.dart';
 import '../../../core/widgets/main_shell_layout.dart';
 import '../data/admin_tools_repository.dart';
@@ -37,8 +41,9 @@ class AuditScreen extends ConsumerStatefulWidget {
 }
 
 class _AuditScreenState extends ConsumerState<AuditScreen> {
-  AuditFilter _filter = const AuditFilter();
-  int _page = 1;
+  PageQuery _query = const PageQuery();
+
+  void _show(PageQuery query) => setState(() => _query = query);
 
   static const _entityTypes = [
     'customer',
@@ -59,7 +64,7 @@ class _AuditScreenState extends ConsumerState<AuditScreen> {
 
   Future<void> _export() async {
     try {
-      final csv = await ref.read(adminToolsRepositoryProvider).exportAudit(_filter);
+      final csv = await ref.read(adminToolsRepositoryProvider).exportAudit(_query.filters);
       if (!mounted) return;
       final rows = '\n'.allMatches(csv).length;
       await showDialog<void>(
@@ -69,9 +74,7 @@ class _AuditScreenState extends ConsumerState<AuditScreen> {
           content: SizedBox(
             width: 640,
             height: 360,
-            child: SingleChildScrollView(
-              child: SelectableText(csv, style: AppTextStyles.caption),
-            ),
+            child: SingleChildScrollView(child: SelectableText(csv, style: AppTextStyles.caption)),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
@@ -92,35 +95,29 @@ class _AuditScreenState extends ConsumerState<AuditScreen> {
     }
   }
 
+  DateTime? _date(String key) => DateTime.tryParse(_query.filters[key] ?? '');
+
   Future<void> _pickRange() async {
     final now = DateTime.now();
+    final from = _date('from'), to = _date('to');
     final range = await showDateRangePicker(
       context: context,
       firstDate: DateTime(now.year - 3),
       lastDate: now,
-      initialDateRange: _filter.from != null && _filter.to != null
-          ? DateTimeRange(start: _filter.from!, end: _filter.to!)
-          : null,
+      initialDateRange: from != null && to != null ? DateTimeRange(start: from, end: to) : null,
     );
-    if (range == null) return;
-    setState(() {
-      _filter = AuditFilter(
-        action: _filter.action,
-        entityType: _filter.entityType,
-        from: range.start,
-        to: range.end,
-      );
-      _page = 1;
-    });
+    if (range == null || !mounted) return;
+    _show(_query.withFilters({'from': isoDate(range.start), 'to': isoDate(range.end)}));
   }
 
   @override
   Widget build(BuildContext context) {
     final actions = ref.watch(auditActionsProvider).value ?? const [];
-    final async = ref.watch(auditPageProvider((_filter, _page)));
-    final range = _filter.from == null
+    final from = _date('from'), to = _date('to');
+    final day = DateFormat('d MMM');
+    final range = from == null || to == null
         ? 'Any date'
-        : '${DateFormat('d MMM').format(_filter.from!)} – ${DateFormat('d MMM').format(_filter.to!)}';
+        : '${day.format(from)} – ${day.format(to)}';
 
     return MainShellLayout(
       title: 'Audit Trail',
@@ -131,104 +128,58 @@ class _AuditScreenState extends ConsumerState<AuditScreen> {
       body: Column(
         children: [
           FsListToolbar(
-            filters: Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                DropdownButton<String?>(
-                  value: _filter.action,
-                  hint: const Text('Any action'),
-                  items: [
-                    const DropdownMenuItem(value: null, child: Text('Any action')),
-                    for (final a in actions) DropdownMenuItem(value: a, child: Text(a)),
-                  ],
-                  onChanged: (v) => setState(() {
-                    _filter = AuditFilter(
-                      action: v,
-                      entityType: _filter.entityType,
-                      from: _filter.from,
-                      to: _filter.to,
-                    );
-                    _page = 1;
-                  }),
-                ),
-                DropdownButton<String?>(
-                  value: _filter.entityType,
-                  hint: const Text('Any record type'),
-                  items: [
-                    const DropdownMenuItem(value: null, child: Text('Any record type')),
-                    for (final t in _entityTypes)
-                      DropdownMenuItem(value: t, child: Text(FsStatusBadge.humanize(t))),
-                  ],
-                  onChanged: (v) => setState(() {
-                    _filter = AuditFilter(
-                      action: _filter.action,
-                      entityType: v,
-                      from: _filter.from,
-                      to: _filter.to,
-                    );
-                    _page = 1;
-                  }),
-                ),
-                OutlinedButton.icon(
-                  onPressed: _pickRange,
-                  icon: const Icon(Icons.date_range, size: 18),
-                  label: Text(range),
-                ),
-                if (_filter != const AuditFilter())
-                  TextButton(
-                    onPressed: () => setState(() {
-                      _filter = const AuditFilter();
-                      _page = 1;
-                    }),
-                    child: const Text('Clear'),
+            filters: Padding(
+              padding: EdgeInsets.symmetric(horizontal: ScreenSize.of(context).pagePadding),
+              child: Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  FsFilterDropdown<String?>(
+                    value: _query.filters['action'],
+                    items: [
+                      const DropdownMenuItem(value: null, child: Text('Any action')),
+                      for (final a in actions)
+                        DropdownMenuItem(value: a, child: Text(FsStatusBadge.humanize(a))),
+                    ],
+                    onChanged: (action) => _show(_query.withFilters({'action': action})),
                   ),
-              ],
+                  FsFilterDropdown<String?>(
+                    value: _query.filters['entity_type'],
+                    items: [
+                      const DropdownMenuItem(value: null, child: Text('Any record type')),
+                      for (final t in _entityTypes)
+                        DropdownMenuItem(value: t, child: Text(FsStatusBadge.humanize(t))),
+                    ],
+                    onChanged: (type) => _show(_query.withFilters({'entity_type': type})),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _pickRange,
+                    icon: const Icon(Icons.date_range, size: 18),
+                    label: Text(range),
+                  ),
+                  if (_query.filters.isNotEmpty)
+                    TextButton(
+                      onPressed: () => _show(const PageQuery()),
+                      child: const Text('Clear'),
+                    ),
+                ],
+              ),
             ),
           ),
           Expanded(
-            child: FsAsyncView<(List<AuditEntry>, int)>(
-              value: async,
-              what: 'audit entries',
-              onRetry: () => ref.invalidate(auditPageProvider((_filter, _page))),
-              isEmpty: (r) => r.$1.isEmpty,
-              empty: const FsScrollableFill(
-                child: FsEmptyState(
-                  icon: Icons.history,
-                  title: 'No matching entries',
-                  message: 'Change the filters to see more.',
-                ),
+            child: FsPagedList<AuditEntry>(
+              provider: auditPageProvider,
+              query: _query,
+              onQuery: _show,
+              what: 'entries',
+              gap: AppSpacing.sm,
+              empty: const FsEmptyState(
+                icon: Icons.history,
+                title: 'No entries yet',
+                message: 'Changes people make are recorded here.',
               ),
-              data: (result) {
-                final (entries, total) = result;
-                final pages = (total / 50).ceil();
-                return ListView(
-                  padding: fsListPadding(context),
-                  children: [
-                    Text('$total entries', style: AppTextStyles.caption),
-                    const SizedBox(height: AppSpacing.sm),
-                    for (final e in entries) AuditEntryTile(entry: e),
-                    if (pages > 1)
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          IconButton(
-                            tooltip: 'Previous page',
-                            onPressed: _page > 1 ? () => setState(() => _page--) : null,
-                            icon: const Icon(Icons.chevron_left),
-                          ),
-                          Text('Page $_page of $pages', style: AppTextStyles.label),
-                          IconButton(
-                            tooltip: 'Next page',
-                            onPressed: _page < pages ? () => setState(() => _page++) : null,
-                            icon: const Icon(Icons.chevron_right),
-                          ),
-                        ],
-                      ),
-                  ],
-                );
-              },
+              itemBuilder: (entry) => AuditEntryTile(entry: entry),
             ),
           ),
         ],
@@ -249,7 +200,7 @@ class AuditEntryTile extends StatelessWidget {
     final e = entry;
     final who = e.actorName ?? 'System';
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      padding: EdgeInsets.only(bottom: showEntity ? 0 : AppSpacing.sm),
       child: FsCard.flat(
         padding: const EdgeInsets.all(AppSpacing.md),
         onTap: () => _showDetail(context),
@@ -299,10 +250,7 @@ class AuditEntryTile extends StatelessWidget {
                   '${entry.createdAt != null ? _when.format(entry.createdAt!) : 'unknown time'}',
                   style: AppTextStyles.bodySecondary,
                 ),
-                Text(
-                  '${entry.entityType} ${entry.entityId ?? ''}',
-                  style: AppTextStyles.caption,
-                ),
+                Text('${entry.entityType} ${entry.entityId ?? ''}', style: AppTextStyles.caption),
                 if (entry.requestId != null)
                   Text('Request ${entry.requestId}', style: AppTextStyles.caption),
                 if (entry.oldValues != null) ...[
@@ -344,8 +292,10 @@ class EntityHistoryList extends ConsumerWidget {
       loading: const FsSkeletonBox(height: 80),
       isEmpty: (l) => l.isEmpty,
       empty: Text('No recorded changes yet.', style: AppTextStyles.bodySecondary),
-      data: (entries) => Column(
-        children: [for (final e in entries) AuditEntryTile(entry: e, showEntity: false)],
+      data: (entries) => FsLocalPages<AuditEntry>(
+        items: entries,
+        builder: (_, shown) =>
+            Column(children: [for (final e in shown) AuditEntryTile(entry: e, showEntity: false)]),
       ),
     );
   }

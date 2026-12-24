@@ -3,8 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/errors/api_exception.dart';
 import '../../../core/formatting/money.dart';
+import '../../../core/layout/breakpoints.dart';
 import '../../../core/network/json.dart';
+import '../../../core/network/paging.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/fs_badges.dart';
@@ -14,12 +17,14 @@ import '../../../core/widgets/fs_dropdown_field.dart';
 import '../../../core/widgets/fs_feedback.dart';
 import '../../../core/widgets/fs_form_layout.dart';
 import '../../../core/widgets/fs_page_parts.dart';
+import '../../../core/widgets/fs_paged_list.dart';
+import '../../../core/widgets/fs_pager.dart';
 import '../../../core/widgets/fs_state_views.dart';
 import '../../../core/widgets/fs_text_field.dart';
 import '../../../core/widgets/main_shell_layout.dart';
-import '../../analytics/data/analytics_repository.dart';
 import '../../auth/application/auth_notifier.dart';
 import '../../auth/data/auth_models.dart';
+import '../../team/data/team_repository.dart';
 import '../data/target_repository.dart';
 
 FsTone _statusTone(String status) => switch (status) {
@@ -44,9 +49,21 @@ class _TargetsScreenState extends ConsumerState<TargetsScreen> {
   String _periodType = 'month';
   late DateTime _start = periodStartFor('month', DateTime.now());
 
-  (String, DateTime) get _key => (_periodType, _start);
+  late PageQuery _query = _period;
 
-  void _reload() => ref.invalidate(targetsProvider(_key));
+  /// All targets of the chosen period.
+  PageQuery get _period =>
+      PageQuery(filters: {'period_type': _periodType, 'period_start': isoDate(_start)});
+
+  void _show(PageQuery query) => setState(() => _query = query);
+
+  void _choosePeriod(String type, DateTime start) => setState(() {
+    _periodType = type;
+    _start = start;
+    _query = _query.withFilters(_period.filters);
+  });
+
+  void _reload() => ref.invalidate(targetsProvider);
 
   Future<void> _act(Future<void> Function() action, String done) async {
     try {
@@ -62,7 +79,6 @@ class _TargetsScreenState extends ConsumerState<TargetsScreen> {
   Widget build(BuildContext context) {
     final role = ref.watch(authProvider).value?.role ?? UserRole.fieldSalesExecutive;
     final canManage = role != UserRole.fieldSalesExecutive;
-    final async = ref.watch(targetsProvider(_key));
     final end = shiftPeriod(_periodType, _start, 1).subtract(const Duration(days: 1));
     final label = _periodType == 'month'
         ? DateFormat('MMMM yyyy').format(_start)
@@ -70,6 +86,7 @@ class _TargetsScreenState extends ConsumerState<TargetsScreen> {
 
     return MainShellLayout(
       title: 'Targets',
+      fabLift: FsPager.height,
       floatingActionButton: canManage
           ? FloatingActionButton.extended(
               onPressed: () => _showCreate(role == UserRole.salesAdministrator),
@@ -80,78 +97,78 @@ class _TargetsScreenState extends ConsumerState<TargetsScreen> {
       body: Column(
         children: [
           FsListToolbar(
-            filters: Wrap(
-              spacing: AppSpacing.sm,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                FsFilterChips<String>(
-                  options: const [('month', 'Monthly'), ('week', 'Weekly')],
-                  selected: _periodType,
-                  onSelected: (t) => setState(() {
-                    _periodType = t;
-                    _start = periodStartFor(t, DateTime.now());
-                  }),
-                ),
-                IconButton(
-                  tooltip: 'Previous period',
-                  onPressed: () => setState(() => _start = shiftPeriod(_periodType, _start, -1)),
-                  icon: const Icon(Icons.chevron_left),
-                ),
-                Text(label, style: AppTextStyles.titleSmall),
-                IconButton(
-                  tooltip: 'Next period',
-                  onPressed: () => setState(() => _start = shiftPeriod(_periodType, _start, 1)),
-                  icon: const Icon(Icons.chevron_right),
-                ),
-                if (canManage)
-                  TextButton.icon(
-                    onPressed: () => _act(() async {
-                      final n = await ref
-                          .read(targetRepositoryProvider)
-                          .copyPrevious(_periodType, _start);
-                      if (n == 0) throw StateError('Nothing to copy from the previous period.');
-                    }, 'Copied the previous period\'s targets'),
-                    icon: const Icon(Icons.content_copy, size: 18),
-                    label: const Text('Copy previous'),
+            filters: Padding(
+              padding: EdgeInsets.symmetric(horizontal: ScreenSize.of(context).pagePadding),
+              child: Wrap(
+                spacing: AppSpacing.sm,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  FsFilterChips<String>(
+                    options: const [('month', 'Monthly'), ('week', 'Weekly')],
+                    selected: _periodType,
+                    padded: false,
+                    onSelected: (t) => _choosePeriod(t, periodStartFor(t, DateTime.now())),
                   ),
-              ],
+                  IconButton(
+                    tooltip: 'Previous period',
+                    onPressed: () =>
+                        _choosePeriod(_periodType, shiftPeriod(_periodType, _start, -1)),
+                    icon: const Icon(Icons.chevron_left),
+                  ),
+                  Text(label, style: AppTextStyles.titleSmall),
+                  IconButton(
+                    tooltip: 'Next period',
+                    onPressed: () =>
+                        _choosePeriod(_periodType, shiftPeriod(_periodType, _start, 1)),
+                    icon: const Icon(Icons.chevron_right),
+                  ),
+                  FsFilterDropdown<String?>(
+                    value: _query.filters['kind'],
+                    items: const [
+                      DropdownMenuItem(value: null, child: Text('Teams and people')),
+                      DropdownMenuItem(value: 'team', child: Text('Teams only')),
+                      DropdownMenuItem(value: 'individual', child: Text('People only')),
+                    ],
+                    onChanged: (kind) => _show(_query.withFilters({'kind': kind})),
+                  ),
+                  if (canManage)
+                    TextButton.icon(
+                      onPressed: () => _act(() async {
+                        final n = await ref
+                            .read(targetRepositoryProvider)
+                            .copyPrevious(_periodType, _start);
+                        if (n == 0) {
+                          throw const ApiException(
+                            message:
+                                'Nothing to copy: the previous period has no targets that '
+                                'are missing here.',
+                          );
+                        }
+                      }, 'Copied the previous period\'s targets'),
+                      icon: const Icon(Icons.content_copy, size: 18),
+                      label: const Text('Copy previous'),
+                    ),
+                ],
+              ),
             ),
           ),
           Expanded(
-            child: RefreshIndicator(
-              onRefresh: () async {
-                _reload();
-                await ref.read(targetsProvider(_key).future);
-              },
-              child: FsAsyncView<List<SalesTarget>>(
-                value: async,
-                what: 'targets',
-                onRetry: _reload,
-                isEmpty: (l) => l.isEmpty,
-                empty: FsScrollableFill(
-                  child: FsEmptyState(
-                    icon: Icons.flag_outlined,
-                    title: 'No targets for this period',
-                    message: canManage
-                        ? 'Use "New target" or copy last period\'s targets.'
-                        : 'Your supervisor has not set targets for this period yet.',
-                  ),
-                ),
-                data: (targets) {
-                  final teams = targets.where((t) => t.isTeam).toList();
-                  final people = targets.where((t) => !t.isTeam).toList();
-                  return ListView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: fsListPadding(context, hasFab: canManage),
-                    children: [
-                      if (teams.isNotEmpty) const FsSectionHeader('Team targets'),
-                      for (final t in teams) _card(t, canManage),
-                      if (people.isNotEmpty) const FsSectionHeader('Individual targets'),
-                      for (final t in people) _card(t, canManage),
-                    ],
-                  );
-                },
+            child: FsPagedList<SalesTarget>(
+              provider: targetsProvider,
+              query: _query,
+              onQuery: _show,
+              unfiltered: _period,
+              what: 'targets',
+              hasFab: canManage,
+              sectionOf: (t) => t.isTeam ? 'Team targets' : 'Individual targets',
+              empty: FsEmptyState(
+                icon: Icons.flag_outlined,
+                title: 'No targets for this period',
+                message: canManage
+                    ? 'Use "New target" or copy last period\'s targets.'
+                    : 'Your supervisor has not set targets for this period yet.',
               ),
+              itemBuilder: (t) => _card(t, canManage),
             ),
           ),
         ],
@@ -162,51 +179,47 @@ class _TargetsScreenState extends ConsumerState<TargetsScreen> {
   Widget _card(SalesTarget t, bool canManage) {
     final tone = _statusTone(t.status);
     final expected = t.targetValue <= 0 ? null : t.expectedToDate / t.targetValue;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.md),
-      child: FsCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(targetMetricLabels[t.metric] ?? t.metric, style: AppTextStyles.titleSmall),
-                      Text(t.ownerName, style: AppTextStyles.bodySecondary),
-                    ],
-                  ),
+    return FsCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(targetMetricLabels[t.metric] ?? t.metric, style: AppTextStyles.titleSmall),
+                    Text(t.ownerName, style: AppTextStyles.bodySecondary),
+                  ],
                 ),
-                FsStatusBadge(label: FsStatusBadge.humanize(t.status), tone: tone),
-                if (canManage && !t.locked)
-                  PopupMenuButton<String>(
-                    tooltip: 'Target actions',
-                    onSelected: (a) => _onAction(a, t),
-                    itemBuilder: (_) => [
-                      const PopupMenuItem(value: 'revise', child: Text('Change value')),
-                      if (t.isTeam)
-                        const PopupMenuItem(value: 'split', child: Text('Split across team')),
-                      const PopupMenuItem(value: 'history', child: Text('Change history')),
-                      if (!t.started)
-                        const PopupMenuItem(value: 'delete', child: Text('Delete')),
-                    ],
-                  ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.md),
-            FsProgressBar(value: t.progressPct / 100, marker: expected, tone: tone),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              '${formatTargetValue(t.metric, t.actual)} of ${formatTargetValue(t.metric, t.targetValue)}'
-              ' (${t.progressPct.toStringAsFixed(0)}%) • expected by now '
-              '${formatTargetValue(t.metric, t.expectedToDate)} • '
-              'day ${t.workingDaysElapsed} of ${t.workingDaysTotal} working days',
-              style: AppTextStyles.caption,
-            ),
-          ],
-        ),
+              ),
+              FsStatusBadge(label: FsStatusBadge.humanize(t.status), tone: tone),
+              if (canManage && !t.locked)
+                PopupMenuButton<String>(
+                  tooltip: 'Target actions',
+                  onSelected: (a) => _onAction(a, t),
+                  itemBuilder: (_) => [
+                    const PopupMenuItem(value: 'revise', child: Text('Change value')),
+                    if (t.isTeam)
+                      const PopupMenuItem(value: 'split', child: Text('Split across team')),
+                    const PopupMenuItem(value: 'history', child: Text('Change history')),
+                    if (!t.started) const PopupMenuItem(value: 'delete', child: Text('Delete')),
+                  ],
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          FsProgressBar(value: t.progressPct / 100, marker: expected, tone: tone),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            '${formatTargetValue(t.metric, t.actual)} of ${formatTargetValue(t.metric, t.targetValue)}'
+            ' (${t.progressPct.toStringAsFixed(0)}%) • expected by now '
+            '${formatTargetValue(t.metric, t.expectedToDate)} • '
+            'day ${t.workingDaysElapsed} of ${t.workingDaysTotal} working days',
+            style: AppTextStyles.caption,
+          ),
+        ],
       ),
     );
   }
@@ -262,11 +275,8 @@ class _TargetsScreenState extends ConsumerState<TargetsScreen> {
   Future<void> _showCreate(bool isAdmin) async {
     final created = await showDialog<bool>(
       context: context,
-      builder: (_) => _CreateTargetDialog(
-        isAdmin: isAdmin,
-        periodType: _periodType,
-        periodStart: _start,
-      ),
+      builder: (_) =>
+          _CreateTargetDialog(isAdmin: isAdmin, periodType: _periodType, periodStart: _start),
     );
     if (created == true) _reload();
   }
@@ -301,7 +311,8 @@ class _ReviseDialogState extends State<_ReviseDialog> {
               controller: _value,
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
-              validator: (v) => (double.tryParse(v ?? '') ?? 0) <= 0 ? 'Enter a positive number' : null,
+              validator: (v) =>
+                  (double.tryParse(v ?? '') ?? 0) <= 0 ? 'Enter a positive number' : null,
             ),
             const SizedBox(height: AppSpacing.md),
             FsTextField(
@@ -401,14 +412,16 @@ class _CreateTargetDialogState extends ConsumerState<_CreateTargetDialog> {
     setState(() => _saving = true);
     final (kind, id) = (_owner!.split(':').first, _owner!.split(':').last);
     try {
-      await ref.read(targetRepositoryProvider).create(
-        periodType: widget.periodType,
-        periodStart: widget.periodStart,
-        metric: _metric,
-        value: double.parse(_value.text),
-        teamId: kind == 'team' ? id : null,
-        userId: kind == 'user' ? id : null,
-      );
+      await ref
+          .read(targetRepositoryProvider)
+          .create(
+            periodType: widget.periodType,
+            periodStart: widget.periodStart,
+            metric: _metric,
+            value: double.parse(_value.text),
+            teamId: kind == 'team' ? id : null,
+            userId: kind == 'user' ? id : null,
+          );
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (mounted) {
@@ -421,10 +434,11 @@ class _CreateTargetDialogState extends ConsumerState<_CreateTargetDialog> {
   @override
   Widget build(BuildContext context) {
     final teams = ref.watch(targetTeamsProvider(widget.isAdmin)).value ?? const [];
-    final members = ref.watch(teamMembersProvider).value ?? const [];
+    final people = ref.watch(peopleProvider).value ?? const [];
     final owners = [
       for (final (id, name) in teams) ('team:$id', 'Team: $name'),
-      for (final m in members) ('user:${m.userId}', m.name),
+      for (final p in people)
+        if (p.role == UserRole.fieldSalesExecutive) ('user:${p.id}', p.name),
     ];
     return AlertDialog(
       title: const Text('New target'),
@@ -458,7 +472,8 @@ class _CreateTargetDialogState extends ConsumerState<_CreateTargetDialog> {
               controller: _value,
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
-              validator: (v) => (double.tryParse(v ?? '') ?? 0) <= 0 ? 'Enter a positive number' : null,
+              validator: (v) =>
+                  (double.tryParse(v ?? '') ?? 0) <= 0 ? 'Enter a positive number' : null,
             ),
           ],
         ),

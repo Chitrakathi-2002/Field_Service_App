@@ -6,10 +6,13 @@ import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/fs_text_field.dart';
+import '../../../core/widgets/fs_form_layout.dart';
 import '../../../core/widgets/fs_badges.dart';
 import '../../../core/widgets/fs_card.dart';
 import '../../../core/widgets/fs_feedback.dart';
 import '../../../core/widgets/fs_page_parts.dart';
+import '../../../core/widgets/fs_pager.dart';
 import '../../../core/widgets/fs_state_views.dart';
 import '../../../core/widgets/main_shell_layout.dart';
 import '../data/admin_tools_repository.dart';
@@ -44,9 +47,7 @@ class SystemSettingsScreen extends StatelessWidget {
                 Tab(text: 'Automation'),
               ],
             ),
-            Expanded(
-              child: TabBarView(children: [_RulesTab(), _HolidaysTab(), _AutomationTab()]),
-            ),
+            Expanded(child: TabBarView(children: [_RulesTab(), _HolidaysTab(), _AutomationTab()])),
           ],
         ),
       ),
@@ -152,7 +153,9 @@ class _SettingRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final label = Text(
       edited ? '${item.label} •' : item.label,
-      style: edited ? AppTextStyles.label.copyWith(fontWeight: FontWeight.w700) : AppTextStyles.label,
+      style: edited
+          ? AppTextStyles.label.copyWith(fontWeight: FontWeight.w700)
+          : AppTextStyles.label,
     );
     final range = item.min != null && item.max != null ? '${item.min}–${item.max}' : null;
 
@@ -272,7 +275,11 @@ class _TextSettingState extends State<_TextSetting> {
             maxLines: widget.maxLines,
             keyboardType: widget.keyboard,
             style: AppTextStyles.inputText,
-            decoration: InputDecoration(helperText: widget.helper, isDense: true),
+            decoration: InputDecoration(
+              helperText: widget.helper,
+              helperMaxLines: 3,
+              isDense: true,
+            ),
             onChanged: widget.onChanged,
           ),
         ],
@@ -304,10 +311,8 @@ class _HolidaysTab extends ConsumerWidget {
         context: context,
         builder: (ctx) => AlertDialog(
           title: Text('Holiday on ${fmt.format(day)}'),
-          content: TextField(
-            controller: name,
-            autofocus: true,
-            decoration: const InputDecoration(labelText: 'Name'),
+          content: FsDialogForm(
+            child: FsTextField(label: 'Name', hint: 'Diwali', controller: name),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
@@ -345,27 +350,34 @@ class _HolidaysTab extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.md),
-          for (final h in rows)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const FsIconBadge(icon: Icons.celebration_outlined, tone: FsTone.info),
-              title: Text(h['name']?.toString() ?? ''),
-              subtitle: Text(fmt.format(DateTime.parse(h['holiday_date'].toString()))),
-              trailing: IconButton(
-                tooltip: 'Remove',
-                icon: const Icon(Icons.delete_outline),
-                onPressed: () async {
-                  try {
-                    await ref
-                        .read(adminToolsRepositoryProvider)
-                        .deleteHoliday(h['id'].toString());
-                    ref.invalidate(holidaysProvider);
-                  } catch (e) {
-                    if (context.mounted) showFsError(context, e);
-                  }
-                },
-              ),
+          FsLocalPages<Map<String, dynamic>>(
+            items: rows,
+            builder: (_, shown) => Column(
+              children: [
+                for (final h in shown)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const FsIconBadge(icon: Icons.celebration_outlined, tone: FsTone.info),
+                    title: Text(h['name']?.toString() ?? ''),
+                    subtitle: Text(fmt.format(DateTime.parse(h['holiday_date'].toString()))),
+                    trailing: IconButton(
+                      tooltip: 'Remove',
+                      icon: const Icon(Icons.delete_outline),
+                      onPressed: () async {
+                        try {
+                          await ref
+                              .read(adminToolsRepositoryProvider)
+                              .deleteHoliday(h['id'].toString());
+                          ref.invalidate(holidaysProvider);
+                        } catch (e) {
+                          if (context.mounted) showFsError(context, e);
+                        }
+                      },
+                    ),
+                  ),
+              ],
             ),
+          ),
         ],
       ),
     );

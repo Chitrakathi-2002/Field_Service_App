@@ -6,6 +6,9 @@ import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
 import 'fs_card.dart';
 
+/// Errors appear on submit, then clear as soon as the person corrects the field.
+const fsAutovalidate = AutovalidateMode.onUserInteractionIfError;
+
 /// Responsive shell for full-page forms: centered up to [ContentWidth.form] on tablets/desktop
 /// and edge-to-edge on compact phones.
 class FsFormShell extends StatelessWidget {
@@ -29,7 +32,7 @@ class FsFormShell extends StatelessWidget {
         maxWidth: maxWidth,
         child: FsCard(
           padding: EdgeInsets.all(screen.isCompact ? AppSpacing.lg : AppSpacing.xxl),
-          child: Form(key: formKey, child: child),
+          child: Form(key: formKey, autovalidateMode: fsAutovalidate, child: child),
         ),
       ),
     );
@@ -106,7 +109,7 @@ class FsDialogForm extends StatelessWidget {
       child: SingleChildScrollView(child: child),
     );
     if (formKey == null) return content;
-    return Form(key: formKey, child: content);
+    return Form(key: formKey, autovalidateMode: fsAutovalidate, child: content);
   }
 }
 
@@ -160,7 +163,7 @@ class FsFormDialog extends StatelessWidget {
             Flexible(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(AppSpacing.xxl),
-                child: Form(key: formKey, child: child),
+                child: Form(key: formKey, autovalidateMode: fsAutovalidate, child: child),
               ),
             ),
           ],

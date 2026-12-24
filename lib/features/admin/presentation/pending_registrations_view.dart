@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../../core/errors/api_exception.dart';
+import '../../../core/network/paging.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/fs_text_field.dart';
 import '../../../core/widgets/fs_avatar.dart';
 import '../../../core/widgets/fs_button.dart';
 import '../../../core/widgets/fs_card.dart';
@@ -13,38 +14,52 @@ import '../../../core/widgets/fs_dropdown_field.dart';
 import '../../../core/widgets/fs_feedback.dart';
 import '../../../core/widgets/fs_form_layout.dart';
 import '../../../core/widgets/fs_page_parts.dart';
+import '../../../core/widgets/fs_paged_list.dart';
 import '../../../core/widgets/fs_state_views.dart';
 import '../../auth/data/auth_models.dart';
 import '../application/admin_providers.dart';
 import '../data/admin_repository.dart';
 
 /// Self-registered accounts waiting for an administrator to approve (and assign a role) or reject.
-class PendingRegistrationsView extends ConsumerWidget {
+class PendingRegistrationsView extends ConsumerStatefulWidget {
   const PendingRegistrationsView({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final pending = ref.watch(adminPendingUsersProvider);
-    return RefreshIndicator(
-      onRefresh: () => ref.refresh(adminPendingUsersProvider.future),
-      child: FsAsyncView<List<UserProfile>>(
-        value: pending,
-        what: 'access requests',
-        onRetry: () => ref.invalidate(adminPendingUsersProvider),
-        isEmpty: (u) => u.isEmpty,
-        empty: const FsEmptyState(
-          icon: Icons.inbox_outlined,
-          title: 'No pending access requests',
-          message: 'People who request access from the sign-in screen appear here.',
+  ConsumerState<PendingRegistrationsView> createState() => _PendingRegistrationsViewState();
+}
+
+class _PendingRegistrationsViewState extends ConsumerState<PendingRegistrationsView> {
+  PageQuery _query = const PageQuery();
+
+  void _show(PageQuery query) => setState(() => _query = query);
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        FsListToolbar(
+          search: FsSearchField(
+            hint: 'Search name, email, mobile...',
+            value: _query.search,
+            onChanged: (text) => _show(_query.withSearch(text)),
+          ),
         ),
-        data: (users) => ListView.separated(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: fsListPadding(context),
-          itemCount: users.length,
-          separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
-          itemBuilder: (context, i) => _PendingCard(user: users[i]),
+        Expanded(
+          child: FsPagedList<UserProfile>(
+            provider: adminPendingUsersProvider,
+            query: _query,
+            onQuery: _show,
+            what: 'access requests',
+            hasFab: true,
+            empty: const FsEmptyState(
+              icon: Icons.inbox_outlined,
+              title: 'No pending access requests',
+              message: 'People who request access from the sign-in screen appear here.',
+            ),
+            itemBuilder: (user) => _PendingCard(user: user),
+          ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -107,11 +122,6 @@ class _PendingCard extends ConsumerWidget {
     );
   }
 
-  void _refreshLists(WidgetRef ref) {
-    ref.invalidate(adminPendingUsersProvider);
-    ref.invalidate(adminUsersProvider);
-  }
-
   Future<void> _approve(BuildContext context, WidgetRef ref) async {
     final teams = await ref.read(adminTeamsProvider.future).catchError((_) => <TeamSummary>[]);
     if (!context.mounted) return;
@@ -166,11 +176,13 @@ class _PendingCard extends ConsumerWidget {
                         await ref
                             .read(adminRepositoryProvider)
                             .approveUser(userId: user.id, role: role, teamId: teamId);
-                        _refreshLists(ref);
-                        if (ctx.mounted) Navigator.pop(ctx);
-                      } on ApiException catch (e) {
+                        refreshUsersAndTeams(ref);
+                        if (!ctx.mounted) return;
+                        showFsSnackBar(ctx, '${user.name} approved', kind: FsSnackKind.success);
+                        Navigator.pop(ctx);
+                      } catch (e) {
                         setState(() => saving = false);
-                        if (ctx.mounted) _error(ctx, e.message);
+                        if (ctx.mounted) showFsError(ctx, e);
                       }
                     },
               child: saving
@@ -197,11 +209,11 @@ class _PendingCard extends ConsumerWidget {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
           title: Text('Reject ${user.name}?'),
-          content: Form(
-            key: formKey,
-            child: TextFormField(
+          content: FsDialogForm(
+            formKey: formKey,
+            child: FsTextField(
+              label: 'Reason (kept in the audit log)',
               controller: reasonCtrl,
-              decoration: const InputDecoration(labelText: 'Reason (kept in the audit log)'),
               maxLines: 2,
               validator: (v) => (v == null || v.trim().length < 3) ? 'Give a short reason' : null,
             ),
@@ -219,11 +231,13 @@ class _PendingCard extends ConsumerWidget {
                         await ref
                             .read(adminRepositoryProvider)
                             .rejectUser(userId: user.id, reason: reasonCtrl.text);
-                        _refreshLists(ref);
-                        if (ctx.mounted) Navigator.pop(ctx);
-                      } on ApiException catch (e) {
+                        refreshUsersAndTeams(ref);
+                        if (!ctx.mounted) return;
+                        showFsSnackBar(ctx, '${user.name} rejected', kind: FsSnackKind.success);
+                        Navigator.pop(ctx);
+                      } catch (e) {
                         setState(() => saving = false);
-                        if (ctx.mounted) _error(ctx, e.message);
+                        if (ctx.mounted) showFsError(ctx, e);
                       }
                     },
               child: saving
@@ -240,7 +254,4 @@ class _PendingCard extends ConsumerWidget {
     );
     reasonCtrl.dispose();
   }
-
-  void _error(BuildContext context, String message) =>
-      showFsSnackBar(context, message, kind: FsSnackKind.error);
 }

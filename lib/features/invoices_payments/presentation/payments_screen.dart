@@ -1,114 +1,200 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/formatting/dates.dart';
+import '../../../core/formatting/money.dart';
+import '../../../core/network/paging.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/fs_badges.dart';
+import '../../../core/widgets/fs_button.dart';
 import '../../../core/widgets/fs_feedback.dart';
+import '../../../core/widgets/fs_form_layout.dart';
 import '../../../core/widgets/fs_list_card.dart';
 import '../../../core/widgets/fs_page_parts.dart';
+import '../../../core/widgets/fs_paged_list.dart';
 import '../../../core/widgets/fs_state_views.dart';
+import '../../../core/widgets/fs_text_field.dart';
 import '../../../core/widgets/main_shell_layout.dart';
 import '../data/billing_repository.dart';
-import '../../../core/formatting/money.dart';
 
-class PaymentsScreen extends ConsumerWidget {
+class PaymentsScreen extends ConsumerStatefulWidget {
   const PaymentsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final paymentsAsync = ref.watch(paymentsListProvider);
-
-    return MainShellLayout(
-      title: 'Payments',
-      body: RefreshIndicator(
-        onRefresh: () => ref.refresh(paymentsListProvider.future),
-        child: FsAsyncView<List<PaymentModel>>(
-          value: paymentsAsync,
-          what: 'payments',
-          onRetry: () => ref.invalidate(paymentsListProvider),
-          isEmpty: (v) => v.isEmpty,
-          empty: const FsEmptyState(
-            icon: Icons.payments_outlined,
-            title: 'No payments due',
-            message: 'Payment schedules created from invoices appear here.',
-          ),
-          data: (payments) => ListView.separated(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: fsListPadding(context),
-            itemCount: payments.length,
-            separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
-            itemBuilder: (context, index) => _PaymentTile(payment: payments[index]),
-          ),
-        ),
-      ),
-    );
-  }
+  ConsumerState<PaymentsScreen> createState() => _PaymentsScreenState();
 }
 
-class _PaymentTile extends ConsumerStatefulWidget {
-  final PaymentModel payment;
+class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
+  PageQuery _query = const PageQuery();
 
-  const _PaymentTile({required this.payment});
-
-  @override
-  ConsumerState<_PaymentTile> createState() => _PaymentTileState();
-}
-
-class _PaymentTileState extends ConsumerState<_PaymentTile> {
-  bool _collecting = false;
-
-  Future<void> _collect() async {
-    final pay = widget.payment;
-    final outstanding = _outstanding(pay);
-    final confirmed = await confirmFsAction(
-      context,
-      title: 'Record collection',
-      message: 'Record ${formatInr(outstanding)} as collected? This is added to the audit log.',
-      confirmLabel: 'Record',
-    );
-    if (!confirmed || !mounted) return;
-    setState(() => _collecting = true);
-    try {
-      // Collect what is still outstanding; the server rejects more than that.
-      await ref.read(billingRepositoryProvider).collectPayment(pay.id, outstanding);
-      ref.invalidate(paymentsListProvider);
-    } catch (e) {
-      if (mounted) showFsError(context, e);
-    } finally {
-      if (mounted) setState(() => _collecting = false);
-    }
-  }
-
-  static double _outstanding(PaymentModel p) =>
-      (p.dueAmount - p.collectedAmount).clamp(0, double.infinity).toDouble();
+  void _show(PageQuery query) => setState(() => _query = query);
 
   @override
   Widget build(BuildContext context) {
-    final pay = widget.payment;
-    final isCollected = pay.status == 'collected';
-    final isPartial = pay.status == 'partial';
+    return MainShellLayout(
+      title: 'Payments',
+      body: Column(
+        children: [
+          FsListToolbar(
+            search: FsSearchField(
+              hint: 'Search customer, invoice number...',
+              value: _query.search,
+              onChanged: (text) => _show(_query.withSearch(text)),
+            ),
+            filters: FsFilterChips<String?>(
+              options: const [
+                (null, 'All'),
+                ('overdue', 'Overdue'),
+                ('pending', 'Not paid'),
+                ('partial', 'Part paid'),
+                ('collected', 'Collected'),
+              ],
+              selected: _query.filters['status'],
+              onSelected: (status) => _show(_query.withFilters({'status': status})),
+            ),
+          ),
+          Expanded(
+            child: FsPagedList<PaymentModel>(
+              provider: paymentsListProvider,
+              query: _query,
+              onQuery: _show,
+              what: 'payments',
+              empty: const FsEmptyState(
+                icon: Icons.payments_outlined,
+                title: 'No payments due',
+                message: 'Payment schedules created from invoices appear here.',
+              ),
+              itemBuilder: (payment) => _PaymentTile(key: ValueKey(payment.id), payment: payment),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PaymentTile extends ConsumerWidget {
+  final PaymentModel payment;
+
+  const _PaymentTile({super.key, required this.payment});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = payment;
+    final isCollected = p.status == 'collected';
+    final due = '${p.isOverdue ? 'Overdue since' : 'Due'} ${formatApiDay(p.dueDate)}';
     return FsListCard(
       leading: FsIconBadge(
         icon: isCollected ? Icons.check_circle_outline : Icons.payments_outlined,
-        tone: isCollected ? FsTone.success : FsTone.warning,
+        tone: isCollected
+            ? FsTone.success
+            : p.isOverdue
+            ? FsTone.danger
+            : FsTone.warning,
       ),
-      title: formatInr(pay.dueAmount),
-      subtitle: '${pay.paymentTerms} • Due ${pay.dueDate}',
-      detail: isPartial
-          ? 'Collected ${formatInr(pay.collectedAmount)} • '
-                'Outstanding ${formatInr(_outstanding(pay))}'
-          : null,
+      title: p.customerName ?? formatInr(p.dueAmount),
+      subtitle: [formatInr(p.dueAmount), ?p.invoiceNumber].join(' • '),
+      detail: [
+        '$due • ${p.paymentTerms}',
+        if (p.status == 'partial') '${formatInr(p.outstanding)} still outstanding',
+      ].join('\n'),
       trailing: isCollected
           ? const FsStatusBadge(label: 'Collected', tone: FsTone.success)
           : FilledButton(
-              onPressed: _collecting ? null : _collect,
-              child: _collecting
-                  ? const SizedBox.square(
-                      dimension: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('Collect'),
+              onPressed: () async {
+                final done = await showDialog<bool>(
+                  context: context,
+                  builder: (_) => _CollectDialog(payment: p),
+                );
+                if (done == true && context.mounted) ref.invalidate(paymentsListProvider);
+              },
+              child: const Text('Collect'),
             ),
+    );
+  }
+}
+
+/// Records money received: all that is outstanding, or a part of it.
+class _CollectDialog extends ConsumerStatefulWidget {
+  final PaymentModel payment;
+
+  const _CollectDialog({required this.payment});
+
+  @override
+  ConsumerState<_CollectDialog> createState() => _CollectDialogState();
+}
+
+class _CollectDialogState extends ConsumerState<_CollectDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final _amountCtrl = TextEditingController(
+    text: widget.payment.outstanding.toStringAsFixed(2),
+  );
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _amountCtrl.dispose();
+    super.dispose();
+  }
+
+  String? _validate(String? raw) {
+    final amount = double.tryParse(raw?.trim() ?? '') ?? 0;
+    if (amount <= 0) return 'Enter the amount received';
+    return amount > widget.payment.outstanding + 0.001
+        ? 'At most ${formatInr(widget.payment.outstanding)} is outstanding'
+        : null;
+  }
+
+  Future<void> _record() async {
+    if (!_formKey.currentState!.validate()) return;
+    final amount = double.parse(_amountCtrl.text.trim());
+    setState(() => _saving = true);
+    try {
+      await ref.read(billingRepositoryProvider).collectPayment(widget.payment.id, amount);
+      if (!mounted) return;
+      showFsSnackBar(context, '${formatInr(amount)} recorded', kind: FsSnackKind.success);
+      Navigator.pop(context, true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      showFsError(context, e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.payment;
+    return AlertDialog(
+      title: const Text('Record collection'),
+      content: FsDialogForm(
+        formKey: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              [?p.customerName, ?p.invoiceNumber].join(' • '),
+              style: AppTextStyles.bodySecondary,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            FsTextField(
+              label: 'Amount received (₹)',
+              controller: _amountCtrl,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              helperText: 'Enter less for a part payment. This is added to the audit log.',
+              validator: _validate,
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+        SizedBox(
+          width: 110,
+          child: FsButton(text: 'Record', isLoading: _saving, onPressed: _record),
+        ),
+      ],
     );
   }
 }

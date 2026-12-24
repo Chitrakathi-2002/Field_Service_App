@@ -6,6 +6,7 @@ import '../../../core/errors/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/validation/validators.dart';
+import '../../../core/widgets/fs_form_layout.dart';
 import '../../../core/widgets/fs_button.dart';
 import '../../../core/widgets/fs_text_field.dart';
 import '../../../routing/app_router.dart';
@@ -75,6 +76,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   Widget _form() {
     return Form(
       key: _formKey,
+      autovalidateMode: fsAutovalidate,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

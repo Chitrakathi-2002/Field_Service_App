@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,14 +13,15 @@ import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/fs_button.dart';
-import '../../../core/widgets/fs_feedback.dart';
 import '../../../core/widgets/fs_dropdown_field.dart';
+import '../../../core/widgets/fs_feedback.dart';
 import '../../../core/widgets/fs_form_layout.dart';
 import '../../../core/widgets/fs_text_field.dart';
 import '../../../routing/app_router.dart';
 import '../../admin/data/admin_tools_repository.dart';
 import '../../auth/application/auth_notifier.dart';
 import '../../auth/data/auth_models.dart';
+import '../../team/presentation/assignee_field.dart';
 import '../../tracking/application/location_tracker.dart';
 import '../application/customers_provider.dart';
 import '../data/customer_models.dart';
@@ -65,6 +67,7 @@ class _AddEditCustomerScreenState extends ConsumerState<AddEditCustomerScreen> {
   late String _risk;
   double? _lat;
   double? _lng;
+  late String? _assigneeId;
   bool _saving = false;
   bool _locating = false;
 
@@ -94,6 +97,14 @@ class _AddEditCustomerScreenState extends ConsumerState<AddEditCustomerScreen> {
     _risk = c?.riskCategory ?? 'low';
     _lat = c?.latitude;
     _lng = c?.longitude;
+    // A supervisor's new customer is their own unless they choose someone; an administrator
+    // must choose, because administrators do not look after customers.
+    final me = ref.read(authProvider).value;
+    _assigneeId = c != null
+        ? c.assignedUserId
+        : me?.role == UserRole.salesSupervisor
+        ? me?.id
+        : null;
   }
 
   @override
@@ -127,8 +138,10 @@ class _AddEditCustomerScreenState extends ConsumerState<AddEditCustomerScreen> {
           );
       if (!mounted || seq != _checkSeq) return;
       setState(() {
-        final changed = found.map((m) => m['customer_id'] ?? m['match']).toSet() !=
-            _matches.map((m) => m['customer_id'] ?? m['match']).toSet();
+        final changed = !setEquals(
+          found.map((m) => m['customer_id'] ?? m['match']).toSet(),
+          _matches.map((m) => m['customer_id'] ?? m['match']).toSet(),
+        );
         _matches = found;
         if (changed) _acknowledged = false;
       });
@@ -139,7 +152,7 @@ class _AddEditCustomerScreenState extends ConsumerState<AddEditCustomerScreen> {
 
   Future<void> _useCurrentLocation() async {
     setState(() => _locating = true);
-    final pos = await currentPositionOrNull();
+    final pos = await currentPositionOrNull(maxAge: const Duration(seconds: 30));
     if (!mounted) return;
     setState(() {
       _locating = false;
@@ -162,13 +175,20 @@ class _AddEditCustomerScreenState extends ConsumerState<AddEditCustomerScreen> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     if (_blocked) {
-      showFsSnackBar(context, 'This mobile number already belongs to a customer.',
-          kind: FsSnackKind.error);
+      showFsError(
+        context,
+        const ApiException(message: 'This mobile number already belongs to a customer.'),
+      );
       return;
     }
     final warnings = _warnings;
     if (warnings.isNotEmpty && !_acknowledged) {
-      showFsSnackBar(context, 'Review the possible duplicates first.', kind: FsSnackKind.info);
+      showFsError(
+        context,
+        const ApiException(
+          message: 'Look at the possible duplicates below and confirm this is a new customer.',
+        ),
+      );
       return;
     }
     setState(() => _saving = true);
@@ -186,6 +206,8 @@ class _AddEditCustomerScreenState extends ConsumerState<AddEditCustomerScreen> {
       if (_lat != null || hadLocation) 'latitude': _lat,
       if (_lng != null || hadLocation) 'longitude': _lng,
       if (radius != null || widget.existing?.geofenceRadiusM != null) 'geofence_radius_m': radius,
+      if (_assigneeId != null && _assigneeId != widget.existing?.assignedUserId)
+        'assigned_user_id': _assigneeId,
       if (!_isEdit && warnings.isNotEmpty)
         'acknowledged_duplicate_ids':
             warnings.map((m) => m['customer_id']).whereType<String>().toList(),
@@ -195,11 +217,18 @@ class _AddEditCustomerScreenState extends ConsumerState<AddEditCustomerScreen> {
       final repo = ref.read(customerRepositoryProvider);
       if (_isEdit) {
         await repo.updateCustomer(widget.existing!.id, payload);
+        ref.invalidate(customerByIdProvider(widget.existing!.id));
       } else {
         await repo.createCustomer(payload);
       }
       ref.invalidate(customersListProvider);
-      if (mounted) Navigator.pop(context, true);
+      if (!mounted) return;
+      showFsSnackBar(
+        context,
+        _isEdit ? 'Customer updated' : 'Customer added',
+        kind: FsSnackKind.success,
+      );
+      Navigator.pop(context, true);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -216,7 +245,7 @@ class _AddEditCustomerScreenState extends ConsumerState<AddEditCustomerScreen> {
   @override
   Widget build(BuildContext context) {
     final role = ref.watch(authProvider).value?.role ?? UserRole.fieldSalesExecutive;
-    final canSetRadius = role != UserRole.fieldSalesExecutive;
+    final isManager = role != UserRole.fieldSalesExecutive;
     final title = _isEdit ? 'Edit Customer' : 'Add Customer';
     final fields = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -304,7 +333,13 @@ class _AddEditCustomerScreenState extends ConsumerState<AddEditCustomerScreen> {
             _lng = null;
           }),
         ),
-        if (canSetRadius) ...[
+        if (isManager) ...[
+          const SizedBox(height: AppSpacing.md),
+          AssigneeField(
+            value: _assigneeId,
+            currentName: widget.existing?.assignedUserName,
+            onChanged: (id) => setState(() => _assigneeId = id),
+          ),
           const SizedBox(height: AppSpacing.md),
           FsTextField(
             label: 'Visit radius in metres (optional)',
@@ -369,7 +404,13 @@ class _PremisesLocation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final has = lat != null && lng != null;
-    return Row(
+    final capture = TextButton.icon(
+      onPressed: locating ? null : onCapture,
+      icon: const Icon(Icons.my_location, size: 18),
+      label: Text(locating ? 'Locating…' : 'Use current location'),
+    );
+    final compact = ScreenSize.of(context).isCompact;
+    final row = Row(
       children: [
         Icon(
           has ? Icons.location_on : Icons.location_off_outlined,
@@ -387,13 +428,13 @@ class _PremisesLocation extends StatelessWidget {
         ),
         if (has)
           IconButton(tooltip: 'Remove location', onPressed: onClear, icon: const Icon(Icons.close)),
-        TextButton.icon(
-          onPressed: locating ? null : onCapture,
-          icon: const Icon(Icons.my_location, size: 18),
-          label: Text(locating ? 'Locating…' : 'Use current location'),
-        ),
+        if (!compact) capture,
       ],
     );
+    // On a phone the button gets its own line; beside it the text would wrap word by word.
+    return compact
+        ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [row, capture])
+        : row;
   }
 }
 

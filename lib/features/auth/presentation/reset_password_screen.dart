@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/errors/api_exception.dart';
 import '../../../core/validation/validators.dart';
+import '../../../core/widgets/fs_form_layout.dart';
 import '../../../core/widgets/fs_button.dart';
 import '../../../core/widgets/fs_feedback.dart';
 import '../../../core/widgets/fs_text_field.dart';
@@ -63,6 +64,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
       showBack: true,
       child: Form(
         key: _formKey,
+        autovalidateMode: fsAutovalidate,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

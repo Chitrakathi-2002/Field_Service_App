@@ -18,7 +18,7 @@ class ApiEndpoints {
   static String rejectUser(String id) => '/users/$id/reject';
 
   static const String teams = '/teams';
-  static const String myTeam = '/teams/my-team';
+  static const String people = '/teams/people';
   static const String territories = '/teams/territories';
   static String teamById(String id) => '/teams/$id';
   static String assignTeamMember(String teamId) => '/teams/$teamId/members';

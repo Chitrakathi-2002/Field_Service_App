@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
@@ -22,6 +23,9 @@ class TrackerState {
   final DateTime? lastUploadAt;
   final bool fastMode;
   final String? problem;
+
+  /// The person can solve [problem] by allowing location for this app.
+  bool get needsPermission => problem == _refused || problem == _blocked;
 
   /// The latest geofence arrival without a logged visit (drives the "log visit?" prompt).
   final Map<String, dynamic>? arrival;
@@ -57,44 +61,75 @@ class TrackerState {
   );
 }
 
+const _locationOff = 'Turn on location services to share your duty location.';
+const _refused = 'Location permission was not granted.';
+const _blocked = 'Location permission is blocked. Allow it for this app in system settings.';
+
 /// Asks for location permission when needed. Returns a message when tracking cannot run.
-Future<String?> ensureLocationPermission() async {
-  if (!await Geolocator.isLocationServiceEnabled()) {
-    return 'Turn on location services to share your duty location.';
-  }
+Future<String?> ensureLocationPermission({bool ask = true}) async {
+  if (!await Geolocator.isLocationServiceEnabled()) return _locationOff;
   var permission = await Geolocator.checkPermission();
-  if (permission == LocationPermission.denied) {
+  if (permission == LocationPermission.denied && ask) {
     permission = await Geolocator.requestPermission();
   }
-  if (permission == LocationPermission.denied) {
-    return 'Location permission was not granted.';
-  }
-  if (permission == LocationPermission.deniedForever) {
-    return 'Location permission is blocked. Allow it for this app in system settings.';
-  }
+  if (permission == LocationPermission.denied) return _refused;
+  if (permission == LocationPermission.deniedForever) return _blocked;
   return null;
 }
 
-/// One quick fix (check-in, "use current location"). Null when unavailable.
-Future<Position?> currentPositionOrNull() async {
+/// Android 13 and newer show the "On duty: location shared" notice only when notifications are
+/// allowed. Sharing works either way.
+Future<void> _allowDutyNotice() async {
+  if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+  try {
+    await FlutterLocalNotificationsPlugin()
+        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+        ?.requestNotificationsPermission();
+  } catch (_) {
+    // Without the notice, sharing is still visible on the dashboard card.
+  }
+}
+
+/// One quick fix (check-in, visit, "use current location"). Null when none arrives in time.
+///
+/// A browser that is already following the position may answer a new request only once the
+/// person moves. So it is asked for a fresh fix first; when it stays silent, nobody moved and
+/// a fix up to [maxAge] old is still current.
+Future<Position?> currentPositionOrNull({Duration maxAge = const Duration(minutes: 5)}) async {
   try {
     if (await ensureLocationPermission() != null) return null;
-    return await Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.high,
-        timeLimit: Duration(seconds: 15),
-      ),
-    );
+    if (!kIsWeb) {
+      return await _fix(
+        const LocationSettings(accuracy: LocationAccuracy.high),
+        const Duration(seconds: 10),
+      );
+    }
+    try {
+      return await _fix(
+        WebSettings(accuracy: LocationAccuracy.high, maximumAge: const Duration(seconds: 5)),
+        const Duration(seconds: 4),
+      );
+    } on TimeoutException {
+      return await _fix(
+        WebSettings(accuracy: LocationAccuracy.high, maximumAge: maxAge),
+        const Duration(seconds: 6),
+      );
+    }
   } catch (_) {
     return null;
   }
 }
+
+/// Timed here: the web plugin passes its own time limit on in the wrong unit.
+Future<Position> _fix(LocationSettings settings, Duration limit) =>
+    Geolocator.getCurrentPosition(locationSettings: settings).timeout(limit);
 
 class LocationTracker extends Notifier<TrackerState> {
   static const _storageKey = 'tracking.pending_pings';
   static const _maxStored = 2000;
   static const _batchSize = 200;
   static const _uploadEvery = Duration(seconds: 60);
+  static const _recoverEvery = Duration(seconds: 10);
 
   /// Inside this distance of a planned customer the interval drops to the "near" setting,
   /// so arrivals are detected promptly.
@@ -102,6 +137,9 @@ class LocationTracker extends Notifier<TrackerState> {
 
   StreamSubscription<Position>? _sub;
   Timer? _timer;
+  Timer? _recovery;
+  bool _starting = false;
+  bool _asked = false;
   final _buffer = <Map<String, dynamic>>[];
   bool _uploading = false;
   TrackingStatus? _config;
@@ -116,15 +154,54 @@ class LocationTracker extends Notifier<TrackerState> {
 
   TrackingRepository get _repo => ref.read(trackingRepositoryProvider);
 
-  Future<void> start(TrackingStatus status) async {
-    if (state.running) return;
-    if (!status.trackingAllowed) return;
+  /// Sharing, or waiting for location to come back so it can go on.
+  bool get isActive => state.running || _recovery != null;
+
+  /// Everything the phone has to ask before a shift, one question at a time. Asked before the
+  /// first position is read, because that read can bring up a location prompt of its own.
+  /// A refusal is respected: the shift goes on, and the card offers "Allow".
+  Future<bool> askPermissions() async {
+    _asked = true;
     final problem = await ensureLocationPermission();
-    if (problem != null) {
+    if (problem == null) {
+      await _allowDutyNotice();
+    } else {
       state = state.copyWith(problem: problem);
+    }
+    return problem == null;
+  }
+
+  /// "Allow" on the duty card. A blocked permission can only be changed in the phone's settings;
+  /// sharing starts by itself soon after the person comes back.
+  Future<void> allowLocation() async {
+    if (state.problem == _blocked) {
+      await Geolocator.openAppSettings();
       return;
     }
+    if (await askPermissions()) await _recover();
+  }
+
+  Future<void> start(TrackingStatus status) async {
+    if (state.running || _starting || !status.trackingAllowed) return;
+    _starting = true;
+    try {
+      await _start(status);
+    } finally {
+      _starting = false;
+    }
+  }
+
+  Future<void> _start(TrackingStatus status) async {
     _config = status;
+    // Asked at most once per run of the app, here or at check-in.
+    if (!_asked) await askPermissions();
+    final problem = await ensureLocationPermission(ask: false);
+    if (problem != null) {
+      // "Blocked" is known only right after asking; a later look reports a plain refusal.
+      state = state.copyWith(problem: state.problem == _blocked ? _blocked : problem);
+      _recoverWhenPossible();
+      return;
+    }
     await _restore();
     try {
       _geofences = await _repo.geofences();
@@ -142,8 +219,44 @@ class LocationTracker extends Notifier<TrackerState> {
     _sub = null;
     _timer?.cancel();
     _timer = null;
+    _stopRecovery();
     if (upload) await flush();
-    state = state.copyWith(running: false, fastMode: false, clearArrival: true);
+    state = state.copyWith(running: false, fastMode: false, clearProblem: true, clearArrival: true);
+  }
+
+  /// Location was switched off, or permission is missing. The position stream ends for good on
+  /// such an error, so look (without asking anything) until sharing can go on.
+  void _recoverWhenPossible() {
+    if (_recovery != null) return;
+    late final Timer timer;
+    timer = _recovery = Timer.periodic(_recoverEvery, (_) async {
+      final bool ready;
+      try {
+        final permission = await Geolocator.checkPermission();
+        ready =
+            (permission == LocationPermission.whileInUse ||
+                permission == LocationPermission.always) &&
+            await Geolocator.isLocationServiceEnabled();
+      } catch (_) {
+        return;
+      }
+      if (ready && _recovery == timer) await _recover();
+    });
+  }
+
+  Future<void> _recover() async {
+    if (_recovery == null) return;
+    _stopRecovery();
+    if (state.running) {
+      _listen(fast: state.fastMode);
+    } else {
+      await start(_config!);
+    }
+  }
+
+  void _stopRecovery() {
+    _recovery?.cancel();
+    _recovery = null;
   }
 
   void dismissArrival() => state = state.copyWith(clearArrival: true);
@@ -154,10 +267,7 @@ class LocationTracker extends Notifier<TrackerState> {
     final interval = fast ? cfg.nearCustomerIntervalSeconds : cfg.intervalSeconds;
     _sub = Geolocator.getPositionStream(
       locationSettings: _settings(interval, fast ? 10 : cfg.distanceFilterM),
-    ).listen(
-      _onPosition,
-      onError: (Object e) => state = state.copyWith(problem: 'Location unavailable: $e'),
-    );
+    ).listen(_onPosition, onError: _onError);
     state = state.copyWith(fastMode: fast);
   }
 
@@ -189,6 +299,17 @@ class LocationTracker extends Notifier<TrackerState> {
     };
   }
 
+  void _onError(Object e) {
+    _sub?.cancel();
+    _sub = null;
+    state = state.copyWith(
+      problem: e is LocationServiceDisabledException
+          ? _locationOff
+          : 'No location right now. Trying again.',
+    );
+    _recoverWhenPossible();
+  }
+
   void _onPosition(Position p) {
     _buffer.add({
       'recorded_at': p.timestamp.toUtc().toIso8601String(),
@@ -199,7 +320,7 @@ class LocationTracker extends Notifier<TrackerState> {
       'is_mocked': p.isMocked,
     });
     if (_buffer.length > _maxStored) _buffer.removeRange(0, _buffer.length - _maxStored);
-    state = state.copyWith(lastFixAt: DateTime.now(), pending: _buffer.length);
+    state = state.copyWith(lastFixAt: DateTime.now(), pending: _buffer.length, clearProblem: true);
     _persist();
     _adaptInterval(LatLng(p.latitude, p.longitude));
     if (_buffer.length >= 20) flush();
@@ -227,6 +348,7 @@ class LocationTracker extends Notifier<TrackerState> {
           await _sub?.cancel();
           _sub = null;
           _timer?.cancel();
+          _stopRecovery();
           state = state.copyWith(running: false, pending: 0);
           break;
         }
@@ -273,6 +395,7 @@ class LocationTracker extends Notifier<TrackerState> {
   void _teardown() {
     _sub?.cancel();
     _timer?.cancel();
+    _stopRecovery();
   }
 }
 

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/theme/app_colors.dart';
@@ -26,77 +27,81 @@ class AuthScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: DecoratedBox(
-        decoration: const BoxDecoration(gradient: AppColors.primaryGradient),
-        child: SafeArea(
-          child: Stack(
-            children: [
-              Center(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(AppSpacing.xxl),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 440),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(AppSpacing.md + 2),
-                          decoration: const BoxDecoration(
-                            color: AppColors.surface,
-                            borderRadius: AppRadius.xlAll,
-                            boxShadow: AppShadows.high,
-                          ),
-                          child: Image.asset(
-                            'assets/images/logo.png',
-                            // Fixed box (logo is 604x727) so layout does not jump on decode.
-                            height: 60,
-                            width: 50,
-                            semanticLabel: '${AppConfig.appName} logo',
-                            errorBuilder: (_, _, _) => const Icon(
-                              Icons.location_on_rounded,
-                              size: 48,
-                              color: AppColors.accent,
+    // White clock and battery icons on the dark background.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        body: DecoratedBox(
+          decoration: const BoxDecoration(gradient: AppColors.primaryGradient),
+          child: SafeArea(
+            child: Stack(
+              children: [
+                Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(AppSpacing.xxl),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 440),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(AppSpacing.md + 2),
+                            decoration: const BoxDecoration(
+                              color: AppColors.surface,
+                              borderRadius: AppRadius.xlAll,
+                              boxShadow: AppShadows.high,
+                            ),
+                            child: Image.asset(
+                              'assets/images/logo.png',
+                              // Fixed box (logo is 604x727) so layout does not jump on decode.
+                              height: 60,
+                              width: 50,
+                              semanticLabel: '${AppConfig.appName} logo',
+                              errorBuilder: (_, _, _) => const Icon(
+                                Icons.location_on_rounded,
+                                size: 48,
+                                color: AppColors.accent,
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(height: AppSpacing.md + 2),
-                        const Text(AppConfig.appName, style: AppTextStyles.brandTitle),
-                        const SizedBox(height: 6),
-                        Text(
-                          subtitle,
-                          style: AppTextStyles.bodySecondary.copyWith(
-                            color: AppColors.textOnDarkMuted,
+                          const SizedBox(height: AppSpacing.md + 2),
+                          const Text(AppConfig.appName, style: AppTextStyles.brandTitle),
+                          const SizedBox(height: 6),
+                          Text(
+                            subtitle,
+                            style: AppTextStyles.bodySecondary.copyWith(
+                              color: AppColors.textOnDarkMuted,
+                            ),
+                            textAlign: TextAlign.center,
                           ),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: AppSpacing.xxl),
-                        FsCard(
-                          padding: const EdgeInsets.all(AppSpacing.xxl),
-                          shadow: AppShadows.high,
-                          border: null,
-                          child: child,
-                        ),
-                        if (footer.isNotEmpty) ...[
-                          const SizedBox(height: AppSpacing.md),
-                          ...footer,
+                          const SizedBox(height: AppSpacing.xxl),
+                          FsCard(
+                            padding: const EdgeInsets.all(AppSpacing.xxl),
+                            shadow: AppShadows.high,
+                            border: null,
+                            child: child,
+                          ),
+                          if (footer.isNotEmpty) ...[
+                            const SizedBox(height: AppSpacing.md),
+                            ...footer,
+                          ],
                         ],
-                      ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-              if (showBack)
-                Positioned(
-                  left: AppSpacing.xs,
-                  top: AppSpacing.xs,
-                  child: IconButton(
-                    icon: const Icon(Icons.arrow_back, color: AppColors.textLight),
-                    tooltip: 'Back',
-                    onPressed: () => Navigator.of(context).maybePop(),
+                if (showBack)
+                  Positioned(
+                    left: AppSpacing.xs,
+                    top: AppSpacing.xs,
+                    child: IconButton(
+                      icon: const Icon(Icons.arrow_back, color: AppColors.textLight),
+                      tooltip: 'Back',
+                      onPressed: () => Navigator.of(context).maybePop(),
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

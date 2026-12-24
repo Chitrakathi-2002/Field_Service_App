@@ -35,22 +35,48 @@ class CustomerProfileScreen extends ConsumerWidget {
     );
   }
 
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // [customer] is what the list knew; the watched record picks up edits made from here.
+    final current = ref.watch(customerByIdProvider(customer.id)).value ?? customer;
+    return _CustomerProfile(customer: current, asDialog: asDialog);
+  }
+}
+
+class _CustomerProfile extends ConsumerWidget {
+  final CustomerModel customer;
+  final bool asDialog;
+
+  const _CustomerProfile({required this.customer, required this.asDialog});
+
   Future<void> _archive(BuildContext context, WidgetRef ref) async {
     final confirmed = await confirmFsAction(
       context,
       title: 'Archive customer',
       message:
           'Archive ${customer.companyName}? It will be hidden from active lists. '
-          'Visits, invoices and history are kept.',
+          'Visits, invoices and history are kept, and a supervisor can restore it.',
       confirmLabel: 'Archive',
       destructive: true,
     );
     if (!confirmed || !context.mounted) return;
     try {
-      final message = await ref.read(customerRepositoryProvider).deleteCustomer(customer.id);
+      await ref.read(customerRepositoryProvider).archiveCustomer(customer.id);
       ref.invalidate(customersListProvider);
       if (!context.mounted) return;
-      showFsSnackBar(context, message, kind: FsSnackKind.success);
+      showFsSnackBar(context, 'Customer archived', kind: FsSnackKind.success);
+      Navigator.pop(context);
+    } catch (e) {
+      if (context.mounted) showFsError(context, e);
+    }
+  }
+
+  Future<void> _restore(BuildContext context, WidgetRef ref) async {
+    try {
+      await ref.read(customerRepositoryProvider).restoreCustomer(customer.id);
+      ref.invalidate(customersListProvider);
+      if (!context.mounted) return;
+      showFsSnackBar(context, 'Customer restored', kind: FsSnackKind.success);
       Navigator.pop(context);
     } catch (e) {
       if (context.mounted) showFsError(context, e);
@@ -98,6 +124,7 @@ class CustomerProfileScreen extends ConsumerWidget {
               label: 'Risk: ${FsStatusBadge.humanize(customer.riskCategory)}',
               tone: _riskTone(customer.riskCategory),
             ),
+            if (customer.isArchived) const FsStatusBadge(label: 'Archived'),
           ],
         ),
         const SizedBox(height: AppSpacing.lg),
@@ -110,6 +137,12 @@ class CustomerProfileScreen extends ConsumerWidget {
           label: 'Location',
           value: [customer.location, customer.city].where((s) => s.isNotEmpty).join(', '),
         ),
+        if (customer.assignedUserName != null)
+          _DetailRow(
+            icon: Icons.badge_outlined,
+            label: 'Assigned to',
+            value: customer.assignedUserName!,
+          ),
         _DetailRow(
           icon: customer.hasLocation ? Icons.my_location : Icons.location_off_outlined,
           label: 'Premises',
@@ -122,13 +155,19 @@ class CustomerProfileScreen extends ConsumerWidget {
     );
   }
 
-  Widget _logVisitButton(BuildContext context) => FsFormActions(
+  Widget _mainAction(BuildContext context, WidgetRef ref) => FsFormActions(
     desktopWidth: 240,
-    primary: FsButton(
-      text: 'Log Customer Visit',
-      icon: Icons.add_location_alt_outlined,
-      onPressed: () => LogVisitScreen.open(context, customer),
-    ),
+    primary: customer.isArchived
+        ? FsButton(
+            text: 'Restore customer',
+            icon: Icons.unarchive_outlined,
+            onPressed: () => _restore(context, ref),
+          )
+        : FsButton(
+            text: 'Log Customer Visit',
+            icon: Icons.add_location_alt_outlined,
+            onPressed: () => LogVisitScreen.open(context, customer),
+          ),
   );
 
   @override
@@ -163,16 +202,18 @@ class CustomerProfileScreen extends ConsumerWidget {
                       icon: const Icon(Icons.history, color: AppColors.textSecondary),
                       onPressed: () => _showHistory(context),
                     ),
-                    IconButton(
-                      tooltip: 'Edit',
-                      icon: const Icon(Icons.edit_outlined, color: AppColors.textSecondary),
-                      onPressed: () => AddEditCustomerScreen.open(context, existing: customer),
-                    ),
-                    IconButton(
-                      tooltip: 'Archive',
-                      icon: const Icon(Icons.archive_outlined, color: AppColors.textSecondary),
-                      onPressed: () => _archive(context, ref),
-                    ),
+                    if (!customer.isArchived) ...[
+                      IconButton(
+                        tooltip: 'Edit',
+                        icon: const Icon(Icons.edit_outlined, color: AppColors.textSecondary),
+                        onPressed: () => AddEditCustomerScreen.open(context, existing: customer),
+                      ),
+                      IconButton(
+                        tooltip: 'Archive',
+                        icon: const Icon(Icons.archive_outlined, color: AppColors.textSecondary),
+                        onPressed: () => _archive(context, ref),
+                      ),
+                    ],
                     IconButton(
                       tooltip: 'Close',
                       icon: const Icon(Icons.close, color: AppColors.textSecondary),
@@ -190,7 +231,7 @@ class CustomerProfileScreen extends ConsumerWidget {
                   children: [
                     _details(),
                     const SizedBox(height: AppSpacing.xl),
-                    _logVisitButton(context),
+                    _mainAction(context, ref),
                   ],
                 ),
               ),
@@ -210,16 +251,18 @@ class CustomerProfileScreen extends ConsumerWidget {
             tooltip: 'History',
             onPressed: () => _showHistory(context),
           ),
-          IconButton(
-            icon: const Icon(Icons.edit_outlined),
-            tooltip: 'Edit',
-            onPressed: () => AddEditCustomerScreen.open(context, existing: customer),
-          ),
-          IconButton(
-            icon: const Icon(Icons.archive_outlined),
-            tooltip: 'Archive',
-            onPressed: () => _archive(context, ref),
-          ),
+          if (!customer.isArchived) ...[
+            IconButton(
+              icon: const Icon(Icons.edit_outlined),
+              tooltip: 'Edit',
+              onPressed: () => AddEditCustomerScreen.open(context, existing: customer),
+            ),
+            IconButton(
+              icon: const Icon(Icons.archive_outlined),
+              tooltip: 'Archive',
+              onPressed: () => _archive(context, ref),
+            ),
+          ],
         ],
       ),
       body: SingleChildScrollView(
@@ -234,7 +277,7 @@ class CustomerProfileScreen extends ConsumerWidget {
                 child: _details(),
               ),
               const SizedBox(height: AppSpacing.lg),
-              _logVisitButton(context),
+              _mainAction(context, ref),
             ],
           ),
         ),
@@ -259,7 +302,7 @@ class _DetailRow extends StatelessWidget {
         children: [
           Icon(icon, size: 18, color: AppColors.textSecondary),
           const SizedBox(width: AppSpacing.md),
-          SizedBox(width: 76, child: Text(label, style: AppTextStyles.caption)),
+          SizedBox(width: 84, child: Text(label, style: AppTextStyles.caption)),
           Expanded(child: SelectableText(value.isEmpty ? '—' : value, style: AppTextStyles.body)),
         ],
       ),

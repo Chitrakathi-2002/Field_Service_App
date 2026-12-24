@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/api_endpoints.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/json.dart';
+import '../../../core/network/paging.dart';
 import '../../../core/providers/core_providers.dart';
 
 class NotificationItem {
@@ -40,14 +41,6 @@ class NotificationItem {
   );
 }
 
-class NotificationPage {
-  final List<NotificationItem> items;
-  final int unreadCount;
-  final int total;
-
-  const NotificationPage({required this.items, required this.unreadCount, required this.total});
-}
-
 /// Categories a person can mute (push only; the inbox always keeps everything).
 const notificationCategoryLabels = {
   'follow_ups': 'Follow-up reminders',
@@ -66,15 +59,11 @@ class NotificationRepository {
 
   NotificationRepository({required this.apiClient});
 
-  Future<NotificationPage> inbox({bool unreadOnly = false, int pageSize = 50}) async {
-    final res = await apiClient.get(
-      ApiEndpoints.notifications,
-      queryParameters: {'unread_only': unreadOnly, 'page_size': pageSize},
-    );
-    return NotificationPage(
-      items: asMapList(res['data']).map(NotificationItem.fromJson).toList(),
-      unreadCount: asInt(res['unread_count']),
-      total: asInt(res['total']),
+  Future<PagedList<NotificationItem>> inbox(PageQuery query) async {
+    final res = await apiClient.get(ApiEndpoints.notifications, queryParameters: query.params);
+    return PagedList(
+      asMapList(res['data']).map(NotificationItem.fromJson).toList(),
+      asInt(res['total']),
     );
   }
 
@@ -92,16 +81,12 @@ class NotificationRepository {
 
   Future<Map<String, bool>> preferences() async {
     final res = await apiClient.get(ApiEndpoints.notificationPreferences);
-    return {
-      for (final p in asMapList(res['data'])) p['category'].toString(): p['muted'] == true,
-    };
+    return {for (final p in asMapList(res['data'])) p['category'].toString(): p['muted'] == true};
   }
 
   Future<Map<String, bool>> setMuted(Map<String, bool> muted) async {
     final res = await apiClient.put(ApiEndpoints.notificationPreferences, data: {'muted': muted});
-    return {
-      for (final p in asMapList(res['data'])) p['category'].toString(): p['muted'] == true,
-    };
+    return {for (final p in asMapList(res['data'])) p['category'].toString(): p['muted'] == true};
   }
 }
 
@@ -109,9 +94,10 @@ final notificationRepositoryProvider = Provider<NotificationRepository>(
   (ref) => NotificationRepository(apiClient: ref.watch(apiClientProvider)),
 );
 
-final notificationInboxProvider = FutureProvider.autoDispose<NotificationPage>(
-  (ref) => ref.read(notificationRepositoryProvider).inbox(),
-);
+final notificationInboxProvider = FutureProvider.autoDispose
+    .family<PagedList<NotificationItem>, PageQuery>(
+      (ref, query) => ref.read(notificationRepositoryProvider).inbox(query),
+    );
 
 /// Badge count. The bell refreshes it on a timer and after the inbox changes.
 final unreadNotificationCountProvider = FutureProvider.autoDispose<int>(

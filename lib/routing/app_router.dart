@@ -105,7 +105,13 @@ String? resolveRedirect({
 
   final user = auth.value;
   if (user == null) {
-    if (loc == AppRoutes.splash) return AppRoutes.welcome;
+    if (loc == AppRoutes.splash) {
+      // Keep links that work signed out, above all the password-reset link from an email.
+      final from = Uri.tryParse(uri.queryParameters['from'] ?? '');
+      return from != null && !from.hasAuthority && AppRoutes.public.contains(from.path)
+          ? from.toString()
+          : AppRoutes.welcome;
+    }
     return AppRoutes.public.contains(loc) ? null : AppRoutes.login;
   }
 
@@ -153,32 +159,40 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/users', builder: (_, _) => const UsersManagementScreen()),
       GoRoute(path: '/teams', builder: (_, _) => const TeamsManagementScreen()),
       GoRoute(path: '/my-team', builder: (_, _) => const MyTeamScreen()),
-      GoRoute(path: '/customers', builder: (_, _) => const CustomersScreen()),
-      // Must precede '/customers/:id'.
-      GoRoute(path: '/customers/new', builder: (_, _) => const AddEditCustomerScreen()),
+      // Reminders sent before 23 Dec 2026 link to the old address.
+      GoRoute(path: '/team', redirect: (_, _) => '/my-team'),
       GoRoute(
-        path: '/customers/:id',
-        builder: (_, state) => CustomerLoader(
-          id: state.pathParameters['id']!,
-          initial: state.extra is CustomerModel ? state.extra! as CustomerModel : null,
-          builder: (c) => CustomerProfileScreen(customer: c),
-        ),
+        path: '/customers',
+        builder: (_, _) => const CustomersScreen(),
+        // Nested, so a page opened from a link or a browser refresh has the list to go back to.
         routes: [
+          // Must precede ':id'.
+          GoRoute(path: 'new', builder: (_, _) => const AddEditCustomerScreen()),
           GoRoute(
-            path: 'edit',
+            path: ':id',
             builder: (_, state) => CustomerLoader(
               id: state.pathParameters['id']!,
               initial: state.extra is CustomerModel ? state.extra! as CustomerModel : null,
-              builder: (c) => AddEditCustomerScreen(existing: c),
+              builder: (c) => CustomerProfileScreen(customer: c),
             ),
-          ),
-          GoRoute(
-            path: 'visit',
-            builder: (_, state) => CustomerLoader(
-              id: state.pathParameters['id']!,
-              initial: state.extra is CustomerModel ? state.extra! as CustomerModel : null,
-              builder: (c) => LogVisitScreen(customer: c),
-            ),
+            routes: [
+              GoRoute(
+                path: 'edit',
+                builder: (_, state) => CustomerLoader(
+                  id: state.pathParameters['id']!,
+                  initial: state.extra is CustomerModel ? state.extra! as CustomerModel : null,
+                  builder: (c) => AddEditCustomerScreen(existing: c),
+                ),
+              ),
+              GoRoute(
+                path: 'visit',
+                builder: (_, state) => CustomerLoader(
+                  id: state.pathParameters['id']!,
+                  initial: state.extra is CustomerModel ? state.extra! as CustomerModel : null,
+                  builder: (c) => LogVisitScreen(customer: c),
+                ),
+              ),
+            ],
           ),
         ],
       ),

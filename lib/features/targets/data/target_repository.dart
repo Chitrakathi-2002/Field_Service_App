@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/api_endpoints.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/json.dart';
+import '../../../core/network/paging.dart';
 import '../../../core/providers/core_providers.dart';
 
 const targetMetricLabels = {
@@ -87,13 +88,8 @@ class TargetRepository {
 
   TargetRepository({required this.apiClient});
 
-  Future<List<SalesTarget>> list(String periodType, DateTime periodStart) async {
-    final res = await apiClient.get(
-      ApiEndpoints.targets,
-      queryParameters: {'period_type': periodType, 'period_start': isoDate(periodStart)},
-    );
-    return asMapList(res['data']).map(SalesTarget.fromJson).toList();
-  }
+  Future<PagedList<SalesTarget>> list(PageQuery query) =>
+      fetchPage(apiClient, ApiEndpoints.targets, SalesTarget.fromJson, query);
 
   Future<void> create({
     required String periodType,
@@ -135,9 +131,7 @@ class TargetRepository {
         data: {
           'method': method,
           if (allocations != null)
-            'allocations': {
-              for (final e in allocations.entries) e.key: e.value.toStringAsFixed(2),
-            },
+            'allocations': {for (final e in allocations.entries) e.key: e.value.toStringAsFixed(2)},
         },
       );
 
@@ -154,15 +148,16 @@ final targetRepositoryProvider = Provider<TargetRepository>(
   (ref) => TargetRepository(apiClient: ref.watch(apiClientProvider)),
 );
 
-final targetsProvider = FutureProvider.autoDispose
-    .family<List<SalesTarget>, (String, DateTime)>(
-      (ref, k) => ref.read(targetRepositoryProvider).list(k.$1, k.$2),
-    );
+final targetsProvider = FutureProvider.autoDispose.family<PagedList<SalesTarget>, PageQuery>(
+  (ref, query) => ref.read(targetRepositoryProvider).list(query),
+);
 
 /// First day of the week (Monday) or month containing [day].
 DateTime periodStartFor(String periodType, DateTime day) {
   final d = DateTime(day.year, day.month, day.day);
-  return periodType == 'week' ? d.subtract(Duration(days: d.weekday - 1)) : DateTime(d.year, d.month);
+  return periodType == 'week'
+      ? d.subtract(Duration(days: d.weekday - 1))
+      : DateTime(d.year, d.month);
 }
 
 DateTime shiftPeriod(String periodType, DateTime start, int by) => periodType == 'week'
@@ -176,10 +171,8 @@ final targetTeamsProvider = FutureProvider.autoDispose.family<List<(String, Stri
   isAdmin,
 ) async {
   final api = ref.read(apiClientProvider);
-  final res = isAdmin
-      ? await api.get(ApiEndpoints.teams, queryParameters: {'page_size': 100})
-      : await api.get(ApiEndpoints.myTeams);
-  return [
-    for (final t in asMapList(res['data'])) (t['id'].toString(), t['name']?.toString() ?? ''),
-  ];
+  final teams = isAdmin
+      ? await fetchAllPages(api, ApiEndpoints.teams, (json) => json)
+      : asMapList((await api.get(ApiEndpoints.myTeams))['data']);
+  return [for (final t in teams) (t['id'].toString(), t['name']?.toString() ?? '')];
 });

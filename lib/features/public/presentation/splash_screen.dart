@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/app_config.dart';
@@ -57,46 +58,50 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
     final shortest = MediaQuery.sizeOf(context).shortestSide;
     final logoHeight = (shortest * 0.38).clamp(130.0, 200.0);
 
-    return Scaffold(
-      backgroundColor: AppColors.primaryDark,
-      body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment(0, -0.25),
-            radius: 1.15,
-            colors: [AppColors.splashGlow, AppColors.primary, AppColors.primaryDark],
-            stops: [0, 0.45, 1],
+    // White clock and battery icons on the dark background.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: AppColors.primaryDark,
+        body: DecoratedBox(
+          decoration: const BoxDecoration(
+            gradient: RadialGradient(
+              center: Alignment(0, -0.25),
+              radius: 1.15,
+              colors: [AppColors.splashGlow, AppColors.primary, AppColors.primaryDark],
+              stops: [0, 0.45, 1],
+            ),
           ),
-        ),
-        child: SizedBox.expand(
-          child: AnimatedBuilder(
-            animation: _controller,
-            builder: (context, _) {
-              final t = _reduced ? 1.0 : _controller.value;
-              final fade = _reduced ? _controller.value : 1.0;
-              return Opacity(
-                opacity: fade,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    _Stage(t: t, logoHeight: logoHeight),
-                    SizedBox(height: logoHeight * 0.18),
-                    _Title(t: t),
-                    const SizedBox(height: AppSpacing.xxxl + 4),
-                    SizedBox(
-                      height: 3,
-                      width: 120,
-                      child: done && restoring
-                          ? const LinearProgressIndicator(
-                              color: AppColors.accentBright,
-                              backgroundColor: AppColors.trackOnDark,
-                            )
-                          : null,
-                    ),
-                  ],
-                ),
-              );
-            },
+          child: SizedBox.expand(
+            child: AnimatedBuilder(
+              animation: _controller,
+              builder: (context, _) {
+                final t = _reduced ? 1.0 : _controller.value;
+                final fade = _reduced ? _controller.value : 1.0;
+                return Opacity(
+                  opacity: fade,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _Stage(t: t, logoHeight: logoHeight),
+                      SizedBox(height: logoHeight * 0.18),
+                      _Title(t: t),
+                      const SizedBox(height: AppSpacing.xxxl + 4),
+                      SizedBox(
+                        height: 3,
+                        width: 120,
+                        child: done && restoring
+                            ? const LinearProgressIndicator(
+                                color: AppColors.accentBright,
+                                backgroundColor: AppColors.trackOnDark,
+                              )
+                            : null,
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
           ),
         ),
       ),

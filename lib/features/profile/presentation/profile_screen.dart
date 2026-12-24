@@ -6,6 +6,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/widgets/fs_form_layout.dart';
 import '../../../core/widgets/fs_avatar.dart';
 import '../../../core/widgets/fs_badges.dart';
 import '../../../core/widgets/fs_button.dart';
@@ -173,6 +174,7 @@ class ProfileScreen extends ConsumerWidget {
           title: const Text('Edit Profile'),
           content: Form(
             key: formKey,
+            autovalidateMode: fsAutovalidate,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -241,6 +243,7 @@ class ProfileScreen extends ConsumerWidget {
           title: const Text('Change Password'),
           content: Form(
             key: formKey,
+            autovalidateMode: fsAutovalidate,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [

@@ -204,11 +204,6 @@ final memberActivityProvider = FutureProvider.autoDispose
       (ref, r) => ref.read(analyticsRepositoryProvider).members(r),
     );
 
-/// The people a supervisor (or administrator) can look at, for pickers.
-final teamMembersProvider = FutureProvider.autoDispose<List<MemberRow>>(
-  (ref) => ref.read(analyticsRepositoryProvider).members(AnalyticsRange.thisMonth),
-);
-
 final funnelProvider = FutureProvider.autoDispose<Map<String, dynamic>>(
   (ref) => ref.read(analyticsRepositoryProvider).funnel(),
 );

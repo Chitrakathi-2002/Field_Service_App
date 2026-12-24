@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:field_service_app/core/network/paging.dart';
 import 'package:field_service_app/app.dart';
 import 'package:field_service_app/core/providers/core_providers.dart';
 import 'package:field_service_app/features/admin/application/admin_providers.dart';
@@ -41,8 +42,10 @@ class _FakeAdminRepository implements AdminRepository {
   _FakeAdminRepository(this.pending);
 
   @override
-  Future<List<UserProfile>> listUsers({UserRole? role, String? search, UserStatus? status}) async =>
-      status == UserStatus.pending ? pending : const [_admin];
+  Future<PagedList<UserProfile>> usersPage(PageQuery query, {required UserStatus status}) async =>
+      status == UserStatus.pending
+      ? PagedList(pending, pending.length)
+      : const PagedList([_admin], 1);
 
   @override
   Future<List<TeamSummary>> listTeams() async => const [

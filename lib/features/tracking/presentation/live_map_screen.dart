@@ -13,6 +13,7 @@ import '../../../core/widgets/fs_badges.dart';
 import '../../../core/widgets/fs_list_card.dart';
 import '../../../core/widgets/fs_map.dart';
 import '../../../core/widgets/fs_page_parts.dart';
+import '../../../core/widgets/fs_pager.dart';
 import '../../../core/widgets/fs_state_views.dart';
 import '../../../core/widgets/main_shell_layout.dart';
 import '../data/tracking_repository.dart';
@@ -116,22 +117,32 @@ class _LiveMapScreenState extends ConsumerState<LiveMapScreen> {
               ),
               const SizedBox(height: AppSpacing.lg),
               FsSectionHeader('On duty (${people.length})'),
-              for (final p in people)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                  child: FsListCard(
-                    onTap: () => context.push('/location-history?user_id=${p.userId}'),
-                    leading: FsIconBadge(icon: Icons.person_outline, tone: _freshness(p.recordedAt)),
-                    title: p.name,
-                    subtitle: p.point == null
-                        ? 'Checked in, no location yet'
-                        : 'Last seen ${time.format(p.recordedAt!)}'
-                              '${p.accuracyM != null ? ' (±${p.accuracyM!.round()} m)' : ''}',
-                    trailing: p.batteryPct == null
-                        ? null
-                        : Text('${p.batteryPct}%', style: AppTextStyles.caption),
-                  ),
+              FsLocalPages<LivePosition>(
+                items: people,
+                builder: (_, shown) => Column(
+                  children: [
+                    for (final p in shown)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                        child: FsListCard(
+                          onTap: () => context.push('/location-history?user_id=${p.userId}'),
+                          leading: FsIconBadge(
+                            icon: Icons.person_outline,
+                            tone: _freshness(p.recordedAt),
+                          ),
+                          title: p.name,
+                          subtitle: p.point == null
+                              ? 'Checked in, no location yet'
+                              : 'Last seen ${time.format(p.recordedAt!)}'
+                                    '${p.accuracyM != null ? ' (±${p.accuracyM!.round()} m)' : ''}',
+                          trailing: p.batteryPct == null
+                              ? null
+                              : Text('${p.batteryPct}%', style: AppTextStyles.caption),
+                        ),
+                      ),
+                  ],
                 ),
+              ),
             ],
           );
         },

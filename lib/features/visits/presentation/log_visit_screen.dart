@@ -1,17 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/layout/breakpoints.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/fs_button.dart';
-import '../../../core/widgets/fs_feedback.dart';
 import '../../../core/widgets/fs_dropdown_field.dart';
+import '../../../core/widgets/fs_feedback.dart';
 import '../../../core/widgets/fs_form_layout.dart';
 import '../../../core/widgets/fs_text_field.dart';
 import '../../../routing/app_router.dart';
 import '../../customers/data/customer_models.dart';
+import '../../tracking/application/location_tracker.dart';
+import '../../tracking/data/tracking_repository.dart';
 import '../data/visit_repository.dart';
 
 class LogVisitScreen extends ConsumerStatefulWidget {
@@ -62,7 +65,14 @@ class _LogVisitScreenState extends ConsumerState<LogVisitScreen> {
         '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}:00';
 
     try {
+      final position = await _dutyPosition();
       await ref.read(visitRepositoryProvider).createVisit({
+        if (position != null) ...{
+          'location_lat': position.latitude,
+          'location_lng': position.longitude,
+          'location_accuracy_m': position.accuracy,
+          'is_mocked': position.isMocked,
+        },
         'customer_id': widget.customer.id,
         'visit_date': dateStr,
         'visit_time': timeStr,
@@ -74,11 +84,24 @@ class _LogVisitScreenState extends ConsumerState<LogVisitScreen> {
         'status': 'completed',
       });
       ref.invalidate(visitsListProvider);
-      if (mounted) Navigator.pop(context, true);
+      if (!mounted) return;
+      showFsSnackBar(context, 'Visit saved', kind: FsSnackKind.success);
+      Navigator.pop(context, true);
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
       showFsError(context, e);
+    }
+  }
+
+  /// Where the visit is logged, so it can be verified against the customer's premises. Only
+  /// for people who agreed to share their location; a visit without it is still saved.
+  Future<Position?> _dutyPosition() async {
+    try {
+      final status = await ref.read(trackingStatusProvider.future);
+      return status.consentGranted ? await currentPositionOrNull() : null;
+    } catch (_) {
+      return null;
     }
   }
 

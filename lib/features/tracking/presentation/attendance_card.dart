@@ -1,8 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/formatting/dates.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/fs_badges.dart';
@@ -39,7 +41,7 @@ class _AttendanceCardState extends ConsumerState<AttendanceCard> {
     final running = ref.read(locationTrackerProvider).running;
     if (status.trackingAllowed && !running) {
       await tracker.start(status);
-    } else if (!status.trackingAllowed && running) {
+    } else if (!status.trackingAllowed && tracker.isActive) {
       await tracker.stop();
     }
   }
@@ -70,19 +72,25 @@ class _AttendanceCardState extends ConsumerState<AttendanceCard> {
       if (share && !status.consentGranted) {
         await _repo.setConsent(granted: true, policyVersion: status.policyVersion);
       }
-      final pos = await currentPositionOrNull();
+      final allowed = share && await ref.read(locationTrackerProvider.notifier).askPermissions();
+      // Without consent no location is read or sent, not even once for the check-in.
+      final pos = allowed ? await currentPositionOrNull() : null;
       await _repo.checkIn(lat: pos?.latitude, lng: pos?.longitude, accuracyM: pos?.accuracy);
       if (mounted) {
         showFsSnackBar(
           context,
-          share ? 'Checked in. Location sharing is on.' : 'Checked in without location sharing.',
+          allowed
+              ? 'Checked in. Location sharing is on.'
+              : share
+              ? 'Checked in, but your location is not shared yet.'
+              : 'Checked in without location sharing.',
           kind: FsSnackKind.success,
         );
       }
     });
   }
 
-  Future<void> _checkOut() async {
+  Future<void> _checkOut(TrackingStatus status) async {
     final ok = await confirmFsAction(
       context,
       title: 'Check out?',
@@ -92,7 +100,7 @@ class _AttendanceCardState extends ConsumerState<AttendanceCard> {
     if (!ok) return;
     await _run(() async {
       await ref.read(locationTrackerProvider.notifier).stop();
-      final pos = await currentPositionOrNull();
+      final pos = status.consentGranted ? await currentPositionOrNull() : null;
       await _repo.checkOut(lat: pos?.latitude, lng: pos?.longitude);
     });
   }
@@ -180,7 +188,7 @@ class _AttendanceCardState extends ConsumerState<AttendanceCard> {
                 'On duty since ${time.format(a.checkInAt!)}',
                 null,
                 trailing: a.lateMinutes > 0
-                    ? FsStatusBadge(label: '${a.lateMinutes} min late', tone: FsTone.warning)
+                    ? FsStatusBadge(label: '${formatMinutes(a.lateMinutes)} late', tone: FsTone.warning)
                     : null,
               ),
               const SizedBox(height: AppSpacing.sm),
@@ -203,7 +211,7 @@ class _AttendanceCardState extends ConsumerState<AttendanceCard> {
                     width: 150,
                     type: FsButtonType.secondary,
                     isLoading: _busy,
-                    onPressed: _checkOut,
+                    onPressed: () => _checkOut(status),
                   ),
                 ],
               ),
@@ -278,10 +286,16 @@ class _AttendanceCardState extends ConsumerState<AttendanceCard> {
         ),
         const SizedBox(width: AppSpacing.xs),
         Expanded(child: Text(text, style: AppTextStyles.bodySecondary)),
-        TextButton(
-          onPressed: _busy ? null : () => _withdraw(status),
-          child: const Text('Stop sharing'),
-        ),
+        if (tracker.needsPermission && !kIsWeb)
+          TextButton(
+            onPressed: ref.read(locationTrackerProvider.notifier).allowLocation,
+            child: const Text('Allow'),
+          )
+        else
+          TextButton(
+            onPressed: _busy ? null : () => _withdraw(status),
+            child: const Text('Stop sharing'),
+          ),
       ],
     );
   }

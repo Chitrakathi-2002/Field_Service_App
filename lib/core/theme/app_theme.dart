@@ -73,6 +73,18 @@ abstract final class AppTheme {
         contentTextStyle: AppTextStyles.body,
         insetPadding: const EdgeInsets.all(AppSpacing.xxl),
       ),
+      datePickerTheme: const DatePickerThemeData(
+        backgroundColor: AppColors.surface,
+        surfaceTintColor: AppColors.transparent,
+        headerBackgroundColor: AppColors.primary,
+        headerForegroundColor: AppColors.white,
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.lgAll),
+      ),
+      timePickerTheme: const TimePickerThemeData(
+        backgroundColor: AppColors.surface,
+        dialBackgroundColor: AppColors.surfaceAlt,
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.lgAll),
+      ),
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: AppColors.surface,
         surfaceTintColor: AppColors.transparent,

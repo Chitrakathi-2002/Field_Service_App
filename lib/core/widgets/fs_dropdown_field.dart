@@ -34,6 +34,7 @@ class FsDropdownField<T> extends StatelessWidget {
         DropdownButtonFormField<T>(
           initialValue: value,
           isExpanded: true,
+          hint: const Text('Choose…', style: AppTextStyles.inputHint),
           items: items,
           onChanged: onChanged,
           validator: validator,

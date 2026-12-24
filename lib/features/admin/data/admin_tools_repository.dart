@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/api_endpoints.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/json.dart';
+import '../../../core/network/paging.dart';
 import '../../../core/providers/core_providers.dart';
 
 class AuditEntry {
@@ -48,31 +49,17 @@ class AuditEntry {
   );
 }
 
-class AuditFilter {
-  final String? action;
-  final String? entityType;
-  final DateTime? from;
-  final DateTime? to;
+/// Customers that look like the same business, and why.
+class DuplicateGroup {
+  final String reason;
+  final List<Map<String, dynamic>> customers;
 
-  const AuditFilter({this.action, this.entityType, this.from, this.to});
+  const DuplicateGroup({required this.reason, required this.customers});
 
-  Map<String, dynamic> get query => {
-    'action': ?action,
-    'entity_type': ?entityType,
-    if (from != null) 'from': isoDate(from!),
-    if (to != null) 'to': isoDate(to!),
-  };
-
-  @override
-  bool operator ==(Object other) =>
-      other is AuditFilter &&
-      other.action == action &&
-      other.entityType == entityType &&
-      other.from == from &&
-      other.to == to;
-
-  @override
-  int get hashCode => Object.hash(action, entityType, from, to);
+  factory DuplicateGroup.fromJson(Map<String, dynamic> json) => DuplicateGroup(
+    reason: json['reason']?.toString() ?? '',
+    customers: asMapList(json['customers']),
+  );
 }
 
 class SettingItem {
@@ -113,24 +100,16 @@ class AdminToolsRepository {
 
   AdminToolsRepository({required this.apiClient});
 
-  Future<(List<AuditEntry>, int)> audit(AuditFilter f, {int page = 1}) async {
-    final res = await apiClient.get(
-      ApiEndpoints.audit,
-      queryParameters: {...f.query, 'page': page, 'page_size': 50},
-    );
-    return (
-      asMapList(res['data']).map(AuditEntry.fromJson).toList(),
-      asInt(asMap(res['meta'])['total']),
-    );
-  }
+  Future<PagedList<AuditEntry>> audit(PageQuery query) =>
+      fetchPage(apiClient, ApiEndpoints.audit, AuditEntry.fromJson, query);
 
   Future<List<String>> auditActions() async {
     final res = await apiClient.get(ApiEndpoints.auditActions);
     return [for (final a in (res['data'] as List? ?? const [])) a.toString()];
   }
 
-  Future<String> exportAudit(AuditFilter f) =>
-      apiClient.getText(ApiEndpoints.auditExport, queryParameters: f.query);
+  Future<String> exportAudit(Map<String, String> filters) =>
+      apiClient.getText(ApiEndpoints.auditExport, queryParameters: filters);
 
   Future<List<AuditEntry>> entityHistory(String type, String id) async {
     final res = await apiClient.get(ApiEndpoints.entityHistory(type, id));
@@ -150,10 +129,8 @@ class AdminToolsRepository {
     return asMapList(res['data']);
   }
 
-  Future<void> addHoliday(DateTime day, String name) => apiClient.post(
-    ApiEndpoints.holidays,
-    data: {'holiday_date': isoDate(day), 'name': name},
-  );
+  Future<void> addHoliday(DateTime day, String name) =>
+      apiClient.post(ApiEndpoints.holidays, data: {'holiday_date': isoDate(day), 'name': name});
 
   Future<void> deleteHoliday(String id) => apiClient.delete(ApiEndpoints.holidayById(id));
 
@@ -169,13 +146,8 @@ class AdminToolsRepository {
     return asMap(asMap(res['data'])['result']);
   }
 
-  Future<List<(String, List<Map<String, dynamic>>)>> duplicateGroups() async {
-    final res = await apiClient.get(ApiEndpoints.duplicateGroups);
-    return [
-      for (final g in asMapList(res['data']))
-        (g['reason']?.toString() ?? '', asMapList(g['customers'])),
-    ];
-  }
+  Future<PagedList<DuplicateGroup>> duplicateGroups(PageQuery query) =>
+      fetchPage(apiClient, ApiEndpoints.duplicateGroups, DuplicateGroup.fromJson, query);
 
   Future<void> merge(String sourceId, String targetId) =>
       apiClient.post(ApiEndpoints.mergeCustomer(sourceId, targetId));
@@ -212,15 +184,13 @@ final auditActionsProvider = FutureProvider.autoDispose<List<String>>(
   (ref) => ref.read(adminToolsRepositoryProvider).auditActions(),
 );
 
-final auditPageProvider = FutureProvider.autoDispose
-    .family<(List<AuditEntry>, int), (AuditFilter, int)>(
-      (ref, k) => ref.read(adminToolsRepositoryProvider).audit(k.$1, page: k.$2),
-    );
+final auditPageProvider = FutureProvider.autoDispose.family<PagedList<AuditEntry>, PageQuery>(
+  (ref, query) => ref.read(adminToolsRepositoryProvider).audit(query),
+);
 
-final entityHistoryProvider = FutureProvider.autoDispose
-    .family<List<AuditEntry>, (String, String)>(
-      (ref, k) => ref.read(adminToolsRepositoryProvider).entityHistory(k.$1, k.$2),
-    );
+final entityHistoryProvider = FutureProvider.autoDispose.family<List<AuditEntry>, (String, String)>(
+  (ref, k) => ref.read(adminToolsRepositoryProvider).entityHistory(k.$1, k.$2),
+);
 
 final settingsProvider = FutureProvider.autoDispose<List<SettingItem>>(
   (ref) => ref.read(adminToolsRepositoryProvider).settings(),
@@ -234,7 +204,7 @@ final automationTasksProvider = FutureProvider.autoDispose<List<(String, String)
   (ref) => ref.read(adminToolsRepositoryProvider).automationTasks(),
 );
 
-final duplicateGroupsProvider =
-    FutureProvider.autoDispose<List<(String, List<Map<String, dynamic>>)>>(
-      (ref) => ref.read(adminToolsRepositoryProvider).duplicateGroups(),
+final duplicateGroupsProvider = FutureProvider.autoDispose
+    .family<PagedList<DuplicateGroup>, PageQuery>(
+      (ref, query) => ref.read(adminToolsRepositoryProvider).duplicateGroups(query),
     );

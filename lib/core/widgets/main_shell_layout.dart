@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -29,6 +30,9 @@ class MainShellLayout extends ConsumerWidget {
   /// Kept for compatibility; the selected item is derived from the current route.
   final int currentNavIndex;
   final Widget? floatingActionButton;
+
+  /// Keeps the floating button clear of a bar at the bottom of [body] (the page numbers).
+  final double fabLift;
   final double maxContentWidth;
   final List<Widget>? actions;
 
@@ -38,6 +42,7 @@ class MainShellLayout extends ConsumerWidget {
     this.title = AppConfig.appName,
     this.currentNavIndex = 0,
     this.floatingActionButton,
+    this.fabLift = 0,
     this.maxContentWidth = ContentWidth.list,
     this.actions,
   });
@@ -61,52 +66,118 @@ class MainShellLayout extends ConsumerWidget {
     final size = ScreenSize.of(context);
 
     final content = MaxWidth(maxWidth: maxContentWidth, child: body);
+    final fab = floatingActionButton == null
+        ? null
+        : Padding(
+            padding: EdgeInsets.only(bottom: fabLift),
+            child: floatingActionButton,
+          );
 
     if (size.isCompact) {
       final primary = items.where((i) => i.primary).toList();
       final selected = primary.indexWhere((i) => i.matches(path));
-      return Scaffold(
-        appBar: _CompactAppBar(title: title, user: user, actions: actions),
-        drawer: _NavDrawer(items: items, path: path, user: user),
-        body: content,
-        floatingActionButton: floatingActionButton,
-        bottomNavigationBar: NavigationBar(
-          height: 64,
-          // No item highlighted when the page is not one of the primary destinations.
-          selectedIndex: selected < 0 ? 0 : selected,
-          indicatorColor: selected < 0 ? AppColors.transparent : null,
-          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-          onDestinationSelected: (i) => context.go(primary[i].route),
-          destinations: [
-            for (final item in primary)
-              NavigationDestination(
-                icon: Icon(item.icon),
-                selectedIcon: Icon(selected < 0 ? item.icon : item.selectedIcon),
-                label: item.shortLabel,
+      return _BackToHome(
+        isHome: path == '/dashboard',
+        builder: (scaffoldKey, onDrawerChanged) => Scaffold(
+          key: scaffoldKey,
+          onDrawerChanged: onDrawerChanged,
+          appBar: _CompactAppBar(title: title, user: user, actions: actions),
+          drawer: _NavDrawer(items: items, path: path, user: user),
+          body: content,
+          floatingActionButton: fab,
+          bottomNavigationBar: NavigationBarTheme(
+            // NavigationBar always marks one item. On a page that is not a primary destination
+            // the marked item is drawn like the others, so "Home" does not look selected.
+            data: selected >= 0
+                ? NavigationBarTheme.of(context)
+                : NavigationBarTheme.of(context).copyWith(
+                    indicatorColor: AppColors.transparent,
+                    labelTextStyle: WidgetStatePropertyAll(
+                      AppTextStyles.caption.copyWith(fontWeight: FontWeight.w500),
+                    ),
+                    iconTheme: const WidgetStatePropertyAll(
+                      IconThemeData(color: AppColors.textSecondary),
+                    ),
+                  ),
+            // Five labels share the width of the phone: with very large letters "Customers"
+            // would break in two, so the bar grows only a little.
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.1,
+              child: NavigationBar(
+                height: 64,
+                selectedIndex: selected < 0 ? 0 : selected,
+                labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+                onDestinationSelected: (i) => context.go(primary[i].route),
+                destinations: [
+                  for (final item in primary)
+                    NavigationDestination(
+                      icon: Icon(item.icon),
+                      selectedIcon: Icon(selected < 0 ? item.icon : item.selectedIcon),
+                      label: item.shortLabel,
+                    ),
+                ],
               ),
-          ],
+            ),
+          ),
         ),
       );
     }
 
-    return Scaffold(
-      floatingActionButton: floatingActionButton,
-      body: Row(
-        children: [
-          if (size.isExpanded)
-            _Sidebar(items: items, path: path, user: user)
-          else
-            _Rail(items: items, path: path, user: user),
-          Expanded(
-            child: Column(
-              children: [
-                _WideTopBar(title: title, user: user, actions: actions),
-                Expanded(child: content),
-              ],
+    return _BackToHome(
+      isHome: path == '/dashboard',
+      builder: (_, _) => Scaffold(
+        floatingActionButton: fab,
+        body: Row(
+          children: [
+            if (size.isExpanded)
+              _Sidebar(items: items, path: path, user: user)
+            else
+              _Rail(items: items, path: path, user: user),
+            Expanded(
+              child: Column(
+                children: [
+                  _WideTopBar(title: title, user: user, actions: actions),
+                  Expanded(child: SafeArea(left: false, top: false, child: content)),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
+    );
+  }
+}
+
+/// The phone's Back button: closes the open menu, then returns to the dashboard, and leaves
+/// the app only from there. A page opened on top of another one simply goes back to it.
+class _BackToHome extends StatefulWidget {
+  final bool isHome;
+  final Widget Function(GlobalKey<ScaffoldState> key, ValueChanged<bool> onDrawerChanged) builder;
+
+  const _BackToHome({required this.isHome, required this.builder});
+
+  @override
+  State<_BackToHome> createState() => _BackToHomeState();
+}
+
+class _BackToHomeState extends State<_BackToHome> {
+  final _scaffold = GlobalKey<ScaffoldState>();
+  bool _menuOpen = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomPage = ModalRoute.of(context)?.isFirst ?? true;
+    return PopScope(
+      canPop: !_menuOpen && (widget.isHome || !bottomPage),
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (_menuOpen) {
+          _scaffold.currentState?.closeDrawer();
+        } else {
+          context.go('/dashboard');
+        }
+      },
+      child: widget.builder(_scaffold, (open) => setState(() => _menuOpen = open)),
     );
   }
 }
@@ -274,7 +345,8 @@ class _Sidebar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Container(
-      width: 256,
+      // The camera cut-out of a sideways phone is added to the width, not taken from it.
+      width: 256 + MediaQuery.paddingOf(context).left,
       color: AppColors.primaryDark,
       child: SafeArea(
         right: false,
@@ -499,7 +571,8 @@ class _Rail extends StatelessWidget {
   Widget build(BuildContext context) {
     final listed = items.where((i) => i.route != '/profile').toList();
     return Container(
-      width: 76,
+      // The camera cut-out of a sideways phone is added to the width, not taken from it.
+      width: 76 + MediaQuery.paddingOf(context).left,
       color: AppColors.primaryDark,
       child: SafeArea(
         right: false,
@@ -577,31 +650,47 @@ class _WideTopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final size = ScreenSize.of(context);
-    return Material(
-      color: AppColors.surface,
-      elevation: 0,
-      child: Container(
-        height: 64,
-        padding: EdgeInsets.symmetric(horizontal: size.pagePadding),
-        decoration: const BoxDecoration(
-          border: Border(bottom: BorderSide(color: AppColors.borderLight)),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                title == AppConfig.appName ? 'Dashboard' : title,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.pageTitle,
-              ),
+    final insets = MediaQuery.paddingOf(context);
+    // On a sideways phone the clock sits over the dark menu and the battery over this bar, so
+    // the strip behind them is dark all the way across.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Material(
+        color: AppColors.surface,
+        elevation: 0,
+        child: Container(
+          padding: EdgeInsets.only(right: insets.right),
+          decoration: BoxDecoration(
+            border: insets.top > 0
+                ? Border(
+                    top: BorderSide(color: AppColors.primaryDark, width: insets.top),
+                  )
+                : null,
+          ),
+          child: Container(
+            height: 64,
+            padding: EdgeInsets.symmetric(horizontal: size.pagePadding),
+            decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: AppColors.borderLight)),
             ),
-            ...?actions,
-            if (user != null) ...[
-              const NotificationBell(),
-              const SizedBox(width: AppSpacing.sm),
-              _UserMenuButton(user: user!),
-            ],
-          ],
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title == AppConfig.appName ? 'Dashboard' : title,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.pageTitle,
+                  ),
+                ),
+                ...?actions,
+                if (user != null) ...[
+                  const NotificationBell(),
+                  const SizedBox(width: AppSpacing.sm),
+                  _UserMenuButton(user: user!),
+                ],
+              ],
+            ),
+          ),
         ),
       ),
     );

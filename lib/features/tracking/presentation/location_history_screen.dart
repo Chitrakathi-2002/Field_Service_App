@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../../core/formatting/dates.dart';
 import '../../../core/layout/breakpoints.dart';
 import '../../../core/network/json.dart';
 import '../../../core/theme/app_colors.dart';
@@ -16,9 +17,9 @@ import '../../../core/widgets/fs_page_parts.dart';
 import '../../../core/widgets/fs_stat_tile.dart';
 import '../../../core/widgets/fs_state_views.dart';
 import '../../../core/widgets/main_shell_layout.dart';
-import '../../analytics/data/analytics_repository.dart';
 import '../../auth/application/auth_notifier.dart';
 import '../../auth/data/auth_models.dart';
+import '../../team/data/team_repository.dart';
 import '../data/tracking_repository.dart';
 
 /// A person's duty day on a map: route, stops, visits and customer stays, plus gaps where no
@@ -119,11 +120,10 @@ class _PersonPicker extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final members = ref.watch(teamMembersProvider).value ?? const [];
-    final options = {myId: 'Me', for (final m in members) m.userId: m.name};
-    return DropdownButton<String>(
+    final people = ref.watch(peopleProvider).value ?? const [];
+    final options = {for (final p in people) p.id: p.name, myId: 'Me'};
+    return FsFilterDropdown<String>(
       value: options.containsKey(selected) ? selected : myId,
-      underline: const SizedBox.shrink(),
       items: [
         for (final e in options.entries) DropdownMenuItem(value: e.key, child: Text(e.value)),
       ],
@@ -224,13 +224,14 @@ class _DayContent extends StatelessWidget {
         ),
       for (final v in h.visits)
         (
-          null,
+          // The visit's own clock time, so it sits between the stops of the day.
+          asDateTime('${isoDate(h.date)}T${v['visit_time']}'),
           _TimelineRow(
             icon: Icons.assignment_turned_in_outlined,
             tone: v['verification_status'] == 'verified' ? FsTone.success : FsTone.warning,
             title: 'Visit: ${v['customer_name'] ?? ''}',
             subtitle:
-                '${v['visit_time'] ?? ''} • '
+                '${formatApiTime('${v['visit_time'] ?? ''}')} • '
                 '${FsStatusBadge.humanize(v['verification_status']?.toString() ?? 'not checked')}',
           ),
         ),

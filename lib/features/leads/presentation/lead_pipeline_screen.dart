@@ -5,20 +5,26 @@ import 'package:intl/intl.dart';
 
 import '../../../core/formatting/money.dart';
 import '../../../core/network/json.dart';
+import '../../../core/network/paging.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/fs_badges.dart';
 import '../../../core/widgets/fs_button.dart';
+import '../../../core/widgets/fs_dropdown_field.dart';
 import '../../../core/widgets/fs_feedback.dart';
+import '../../../core/widgets/fs_form_layout.dart';
 import '../../../core/widgets/fs_list_card.dart';
 import '../../../core/widgets/fs_page_parts.dart';
+import '../../../core/widgets/fs_paged_list.dart';
+import '../../../core/widgets/fs_pager.dart';
 import '../../../core/widgets/fs_state_views.dart';
-import '../../../core/widgets/fs_dropdown_field.dart';
-import '../../../core/widgets/fs_form_layout.dart';
 import '../../../core/widgets/fs_text_field.dart';
 import '../../../core/widgets/main_shell_layout.dart';
+import '../../auth/application/auth_notifier.dart';
+import '../../auth/data/auth_models.dart';
+import '../../team/presentation/assignee_field.dart';
 import '../data/lead_repository.dart';
 
 const _sources = {
@@ -48,9 +54,7 @@ class LeadPipelineScreen extends ConsumerStatefulWidget {
 }
 
 class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
-  String _stageFilter = 'all';
-  String? _band;
-  String _sort = 'score';
+  PageQuery _query = const PageQuery(filters: {'sort': 'score'});
 
   // Current API stages. M3 replaces them with the approved 7-stage pipeline.
   static const _stages = ['new', 'sample_given', 'trial_running', 'converted', 'lost'];
@@ -62,31 +66,29 @@ class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
     _ => FsTone.warning,
   };
 
-  LeadQuery get _query => (band: _band, sort: _sort);
+  void _show(PageQuery query) => setState(() => _query = query);
 
-  void _refreshAll() {
-    ref.invalidate(leadsQueryProvider);
-    ref.invalidate(leadsListProvider);
-  }
+  void _refresh() => ref.invalidate(leadsListProvider);
 
   @override
   Widget build(BuildContext context) {
-    final leadsAsync = ref.watch(leadsQueryProvider(_query));
-
+    final sort = _query.filters['sort']!;
+    final me = ref.watch(authProvider).value;
     return MainShellLayout(
       title: 'Lead Pipeline',
       actions: [
         PopupMenuButton<String>(
           tooltip: 'Sort',
           icon: const Icon(Icons.sort),
-          initialValue: _sort,
-          onSelected: (v) => setState(() => _sort = v),
+          initialValue: sort,
+          onSelected: (v) => _show(_query.withFilters({'sort': v})),
           itemBuilder: (_) => const [
             PopupMenuItem(value: 'score', child: Text('Best leads first (score)')),
             PopupMenuItem(value: 'created', child: Text('Newest first')),
           ],
         ),
       ],
+      fabLift: FsPager.height,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showLeadDialog(context),
         icon: const Icon(Icons.add),
@@ -95,88 +97,71 @@ class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
       body: Column(
         children: [
           FsListToolbar(
+            search: FsSearchField(
+              hint: 'Search company, contact, phone...',
+              value: _query.search,
+              onChanged: (text) => _show(_query.withSearch(text)),
+            ),
             filters: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                FsFilterChips<String>(
+                FsFilterChips<String?>(
                   options: [
-                    ('all', 'All'),
+                    (null, 'All'),
                     for (final st in _stages) (st, FsStatusBadge.humanize(st)),
                   ],
-                  selected: _stageFilter,
-                  onSelected: (st) => setState(() => _stageFilter = st),
+                  selected: _query.filters['status'],
+                  onSelected: (stage) => _show(_query.withFilters({'status': stage})),
                 ),
                 const SizedBox(height: AppSpacing.sm),
-                FsFilterChips<String>(
+                FsFilterChips<String?>(
                   options: const [
-                    ('any', 'Any score'),
+                    (null, 'Any score'),
                     ('hot', 'Hot'),
                     ('warm', 'Warm'),
                     ('cold', 'Cold'),
                   ],
-                  selected: _band ?? 'any',
-                  onSelected: (b) => setState(() => _band = b == 'any' ? null : b),
+                  selected: _query.filters['band'],
+                  onSelected: (band) => _show(_query.withFilters({'band': band})),
                 ),
               ],
             ),
           ),
           Expanded(
-            child: RefreshIndicator(
-              onRefresh: () async {
-                _refreshAll();
-                await ref.read(leadsQueryProvider(_query).future);
-              },
-              child: FsAsyncView<List<LeadModel>>(
-                value: leadsAsync,
-                what: 'leads',
-                onRetry: () => ref.invalidate(leadsQueryProvider(_query)),
-                data: (leads) {
-                  final filtered = _stageFilter == 'all'
-                      ? leads
-                      : leads.where((l) => l.status == _stageFilter).toList();
-                  if (filtered.isEmpty) {
-                    return FsScrollableFill(
-                      child: _stageFilter == 'all' && _band == null
-                          ? const FsEmptyState(
-                              icon: Icons.filter_alt_outlined,
-                              title: 'No leads yet',
-                              message: 'Use "Add Lead" to start tracking a prospect.',
-                            )
-                          : const FsEmptyState(
-                              icon: Icons.filter_alt_off_outlined,
-                              title: 'No leads match',
-                              message: 'Nothing matches these filters right now.',
-                            ),
-                    );
-                  }
-                  return ListView.separated(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: fsListPadding(context, hasFab: true),
-                    itemCount: filtered.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
-                    itemBuilder: (context, index) {
-                      final lead = filtered[index];
-                      final value = lead.dealValue;
-                      return FsListCard(
-                        onTap: () => _showLeadSheet(context, lead),
-                        leading: lead.score == null
-                            ? FsIconBadge(icon: Icons.trending_up, tone: _tone(lead.status))
-                            : _ScoreBadge(score: lead.score!, band: lead.scoreBand),
-                        title: lead.companyName,
-                        subtitle: [
-                          lead.contactPerson,
-                          lead.phone,
-                          if (value != null && value > 0) formatInr(value),
-                        ].join(' • '),
-                        trailing: FsStatusBadge(
-                          label: FsStatusBadge.humanize(lead.status),
-                          tone: _tone(lead.status),
-                        ),
-                      );
-                    },
-                  );
-                },
+            child: FsPagedList<LeadModel>(
+              provider: leadsListProvider,
+              query: _query,
+              onQuery: _show,
+              unfiltered: PageQuery(filters: {'sort': sort}),
+              what: 'leads',
+              hasFab: true,
+              empty: const FsEmptyState(
+                icon: Icons.filter_alt_outlined,
+                title: 'No leads yet',
+                message: 'Use "Add Lead" to start tracking a prospect.',
               ),
+              itemBuilder: (lead) {
+                final value = lead.dealValue;
+                return FsListCard(
+                  onTap: () => _showLeadSheet(context, lead),
+                  leading: lead.score == null
+                      ? FsIconBadge(icon: Icons.trending_up, tone: _tone(lead.status))
+                      : _ScoreBadge(score: lead.score!, band: lead.scoreBand),
+                  title: lead.companyName,
+                  subtitle: [
+                    lead.contactPerson,
+                    lead.phone,
+                    if (value != null && value > 0) formatInr(value),
+                  ].join(' • '),
+                  detail: lead.userId != me?.id && lead.userName != null
+                      ? 'Assigned to ${lead.userName}'
+                      : null,
+                  trailing: FsStatusBadge(
+                    label: FsStatusBadge.humanize(lead.status),
+                    tone: _tone(lead.status),
+                  ),
+                );
+              },
             ),
           ),
         ],
@@ -198,6 +183,7 @@ class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
               Text(lead.companyName, style: AppTextStyles.titleMedium),
               Text(
                 [
+                  if (lead.userName != null) 'Assigned to ${lead.userName}',
                   if (lead.source != null) 'Source: ${_sources[lead.source] ?? lead.source}',
                   if (lead.expectedCloseDate != null)
                     'Expected close ${_dateFmt.format(lead.expectedCloseDate!)}',
@@ -252,7 +238,7 @@ class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
                         Navigator.pop(ctx);
                         try {
                           await ref.read(leadRepositoryProvider).updateStage(lead.id, stage);
-                          _refreshAll();
+                          _refresh();
                         } catch (e) {
                           if (context.mounted) showFsError(context, e);
                         }
@@ -263,6 +249,7 @@ class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
               const SizedBox(height: AppSpacing.lg),
               Wrap(
                 spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
                 children: [
                   OutlinedButton.icon(
                     onPressed: () {
@@ -336,7 +323,9 @@ class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
     );
     if (ok != true) return;
     try {
-      await ref.read(leadRepositoryProvider).scheduleFollowUp(
+      await ref
+          .read(leadRepositoryProvider)
+          .scheduleFollowUp(
             leadId: lead.id,
             type: type,
             when: DateTime(day.year, day.month, day.day, time.hour, time.minute),
@@ -344,7 +333,7 @@ class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
                 ? objectiveCtrl.text.trim()
                 : 'Follow up',
           );
-      _refreshAll();
+      _refresh();
       if (context.mounted) {
         showFsSnackBar(context, 'Follow-up scheduled', kind: FsSnackKind.success);
       }
@@ -366,6 +355,10 @@ class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
     var segment = existing?.segment ?? 'garment';
     var source = existing?.source;
     var closeDate = existing?.expectedCloseDate;
+    final me = ref.read(authProvider).value;
+    final isManager = me != null && me.role != UserRole.fieldSalesExecutive;
+    // As for customers: an administrator must choose someone.
+    var assigneeId = existing?.userId ?? (me?.role == UserRole.salesSupervisor ? me?.id : null);
     var saving = false;
 
     await showDialog<void>(
@@ -411,6 +404,14 @@ class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
                       DropdownMenuItem(value: 'd2c', child: Text('D2C')),
                     ],
                     onChanged: (v) => setState(() => segment = v ?? 'garment'),
+                  ),
+                ],
+                if (isManager) ...[
+                  const SizedBox(height: AppSpacing.sm + 2),
+                  AssigneeField(
+                    value: assigneeId,
+                    currentName: existing?.userName,
+                    onChanged: (id) => setState(() => assigneeId = id),
                   ),
                 ],
                 const SizedBox(height: AppSpacing.sm + 2),
@@ -487,6 +488,7 @@ class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
                     'source': source,
                     'expected_close_date': closeDate == null ? null : isoDate(closeDate!),
                     'notes': notes.isEmpty ? null : notes,
+                    if (isManager && assigneeId != existing?.userId) 'assigned_user_id': assigneeId,
                   };
                   try {
                     final repo = ref.read(leadRepositoryProvider);
@@ -496,8 +498,14 @@ class _LeadPipelineScreenState extends ConsumerState<LeadPipelineScreen> {
                     } else {
                       await repo.updateLead(existing.id, payload);
                     }
-                    _refreshAll();
-                    if (ctx.mounted) Navigator.pop(ctx);
+                    _refresh();
+                    if (!ctx.mounted) return;
+                    showFsSnackBar(
+                      ctx,
+                      existing == null ? 'Lead added' : 'Lead updated',
+                      kind: FsSnackKind.success,
+                    );
+                    Navigator.pop(ctx);
                   } catch (e) {
                     setState(() => saving = false);
                     if (ctx.mounted) showFsError(ctx, e);

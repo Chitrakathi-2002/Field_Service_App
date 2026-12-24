@@ -72,6 +72,8 @@ class _FsTextFieldState extends State<FsTextField> {
           decoration: InputDecoration(
             hintText: widget.hint.isEmpty ? null : widget.hint,
             helperText: widget.helperText,
+            helperMaxLines: 3,
+            errorMaxLines: 3,
             prefixIcon: widget.prefixIcon != null ? Icon(widget.prefixIcon, size: 20) : null,
             suffixIcon: widget.isPassword
                 ? IconButton(

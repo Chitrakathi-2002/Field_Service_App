@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/errors/api_exception.dart';
 import '../../../core/validation/validators.dart';
+import '../../../core/widgets/fs_form_layout.dart';
 import '../../../core/widgets/fs_button.dart';
 import '../../../core/widgets/fs_text_field.dart';
 import '../../../routing/app_router.dart';
@@ -60,6 +61,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       ],
       child: Form(
         key: _formKey,
+        autovalidateMode: fsAutovalidate,
         child: AutofillGroup(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

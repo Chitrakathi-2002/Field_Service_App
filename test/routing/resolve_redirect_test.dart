@@ -41,6 +41,15 @@ void main() {
 
   group('signed out', () {
     test('splash goes to welcome', () => expect(_go(signedOut, '/splash'), '/welcome'));
+    test('splash keeps a password-reset link and its token', () {
+      final parked = _go(loading, '/reset-password?token=abc123')!;
+      expect(_go(signedOut, parked), '/reset-password?token=abc123');
+    });
+    test('splash does not remember protected or external targets', () {
+      expect(_go(signedOut, '/splash?from=%2Fcustomers%2F42'), '/welcome');
+      expect(_go(signedOut, '/splash?from=%2F%2Fevil.example%2Flogin'), '/welcome');
+      expect(_go(signedOut, '/splash?from=https%3A%2F%2Fevil.example%2Flogin'), '/welcome');
+    });
     for (final p in ['/welcome', '/login', '/register', '/forgot-password', '/reset-password']) {
       test('$p is public', () => expect(_go(signedOut, p), isNull));
     }

@@ -20,6 +20,7 @@ class FsStatusBadge extends StatelessWidget {
   static String humanize(String raw) {
     final text = raw.replaceAll('_', ' ').trim();
     if (text.isEmpty) return text;
+    if (text.toLowerCase() == 'd2c') return 'D2C';
     return text[0].toUpperCase() + text.substring(1).toLowerCase();
   }
 

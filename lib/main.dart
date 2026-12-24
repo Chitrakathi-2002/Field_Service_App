@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
 import 'core/config/app_config.dart';
+import 'core/network/retry.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -19,5 +20,5 @@ Future<void> main() async {
     }
   }
 
-  runApp(const ProviderScope(child: FieldServiceApp()));
+  runApp(const ProviderScope(retry: retryRequest, child: FieldServiceApp()));
 }

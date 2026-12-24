@@ -13,6 +13,7 @@ import '../../../core/time/clock.dart';
 import '../../../core/widgets/fs_avatar.dart';
 import '../../../core/widgets/fs_badges.dart';
 import '../../../core/widgets/fs_card.dart';
+import '../../../core/widgets/fs_live_refresh.dart';
 import '../../../core/widgets/fs_page_parts.dart';
 import '../../../core/widgets/fs_stat_tile.dart';
 import '../../../core/widgets/fs_state_views.dart';
@@ -38,43 +39,46 @@ class DashboardScreen extends ConsumerWidget {
 
     return MainShellLayout(
       maxContentWidth: ContentWidth.dashboard,
-      body: RefreshIndicator(
-        onRefresh: () => ref.refresh(dashboardDataProvider.future),
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.all(size.pagePadding),
-          children: [
-            _WelcomeBanner(user: user, scopeLabel: dashAsync.value?.scopeLabel),
-            const SizedBox(height: AppSpacing.xl),
-            if (user.role != UserRole.salesAdministrator) ...[
-              const AttendanceCard(),
+      body: FsLiveRefresh(
+        onRefresh: () => ref.invalidate(dashboardDataProvider),
+        child: RefreshIndicator(
+          onRefresh: () => ref.refresh(dashboardDataProvider.future),
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.all(size.pagePadding),
+            children: [
+              _WelcomeBanner(user: user, scopeLabel: dashAsync.value?.scopeLabel),
               const SizedBox(height: AppSpacing.xl),
-            ],
-            const FsSectionHeader('Overview'),
-            dashAsync.when(
-              skipLoadingOnRefresh: true,
-              loading: () => const _MetricsGrid.loading(),
-              error: (err, _) => FsCard(
-                child: FsErrorState(
-                  title: "Couldn't load live metrics",
-                  message: describeError(err),
-                  onRetry: () => ref.invalidate(dashboardDataProvider),
+              if (user.role != UserRole.salesAdministrator) ...[
+                const AttendanceCard(),
+                const SizedBox(height: AppSpacing.xl),
+              ],
+              const FsSectionHeader('Overview'),
+              dashAsync.when(
+                skipLoadingOnRefresh: true,
+                loading: () => const _MetricsGrid.loading(),
+                error: (err, _) => FsCard(
+                  child: FsErrorState(
+                    title: "Couldn't load live metrics",
+                    message: describeError(err),
+                    onRetry: () => ref.invalidate(dashboardDataProvider),
+                  ),
                 ),
+                data: (data) => data.metrics.isEmpty
+                    ? const FsCard(
+                        child: FsEmptyState(
+                          icon: Icons.insights_outlined,
+                          title: 'No metrics yet',
+                          message: 'Figures appear here once your team starts recording activity.',
+                        ),
+                      )
+                    : _MetricsGrid(metrics: data.metrics),
               ),
-              data: (data) => data.metrics.isEmpty
-                  ? const FsCard(
-                      child: FsEmptyState(
-                        icon: Icons.insights_outlined,
-                        title: 'No metrics yet',
-                        message: 'Figures appear here once your team starts recording activity.',
-                      ),
-                    )
-                  : _MetricsGrid(metrics: data.metrics),
-            ),
-            const SizedBox(height: AppSpacing.xxl),
-            const FsSectionHeader('Quick actions'),
-            _QuickActionsSection(role: user.role),
-          ],
+              const SizedBox(height: AppSpacing.xxl),
+              const FsSectionHeader('Quick actions'),
+              _QuickActionsSection(role: user.role),
+            ],
+          ),
         ),
       ),
     );

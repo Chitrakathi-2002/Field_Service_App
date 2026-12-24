@@ -12,6 +12,7 @@ import '../../../core/widgets/fs_badges.dart';
 import '../../../core/widgets/fs_card.dart';
 import '../../../core/widgets/fs_charts.dart';
 import '../../../core/widgets/fs_page_parts.dart';
+import '../../../core/widgets/fs_pager.dart';
 import '../../../core/widgets/fs_state_views.dart';
 import '../../../core/widgets/main_shell_layout.dart';
 import '../../auth/application/auth_notifier.dart';
@@ -20,7 +21,7 @@ import '../data/analytics_repository.dart';
 
 final _compactInr = NumberFormat.compactCurrency(locale: 'en_IN', symbol: '₹', decimalDigits: 1);
 
-String inrShort(double v) => _compactInr.format(v);
+String inrShort(double v) => v.abs() < 1000 ? '₹${v.round()}' : _compactInr.format(v);
 
 /// One screen, three audiences: an executive sees their own numbers and rank, a supervisor
 /// their team (and each member), an administrator the company and every team.
@@ -63,6 +64,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
             FsFilterChips<AnalyticsRange>(
               options: [for (final r in AnalyticsRange.values) (r, r.label)],
               selected: _range,
+              padded: false,
               onSelected: (r) => setState(() => _range = r),
             ),
             const SizedBox(height: AppSpacing.lg),
@@ -74,14 +76,8 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
             const _TrendChart(metric: 'revenue_invoiced'),
             const SizedBox(height: AppSpacing.xl),
             _Leaderboard(range: _range, isExec: isExec),
-            if (!isExec) ...[
-              const SizedBox(height: AppSpacing.xl),
-              _Members(range: _range),
-            ],
-            if (isAdmin) ...[
-              const SizedBox(height: AppSpacing.xl),
-              _Teams(range: _range),
-            ],
+            if (!isExec) ...[const SizedBox(height: AppSpacing.xl), _Members(range: _range)],
+            if (isAdmin) ...[const SizedBox(height: AppSpacing.xl), _Teams(range: _range)],
             const SizedBox(height: AppSpacing.xl),
             const _Funnel(),
             const SizedBox(height: AppSpacing.xl),
@@ -107,7 +103,12 @@ class _KpiGrid extends ConsumerWidget {
     ('new_customers', 'New customers', Icons.person_add_alt, (v) => v.round().toString()),
     ('leads_won', 'Leads won', Icons.emoji_events_outlined, (v) => v.round().toString()),
     ('pipeline_value', 'Open pipeline', Icons.filter_alt_outlined, inrShort),
-    ('followups_overdue', 'Overdue follow-ups', Icons.event_busy_outlined, (v) => v.round().toString()),
+    (
+      'followups_overdue',
+      'Overdue follow-ups',
+      Icons.event_busy_outlined,
+      (v) => v.round().toString(),
+    ),
   ];
 
   @override
@@ -118,13 +119,16 @@ class _KpiGrid extends ConsumerWidget {
       value: async,
       what: 'figures',
       onRetry: () => ref.invalidate(kpisProvider(range)),
-      data: (k) => GridView.count(
-        crossAxisCount: cols,
+      data: (k) => GridView(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: AppSpacing.md,
-        crossAxisSpacing: AppSpacing.md,
-        childAspectRatio: cols == 2 ? 1.55 : 2.0,
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: cols,
+          mainAxisSpacing: AppSpacing.md,
+          crossAxisSpacing: AppSpacing.md,
+          // Room for a two-line label at any tile width, growing with the system text size.
+          mainAxisExtent: AppSpacing.xxl + MediaQuery.textScalerOf(context).scale(92),
+        ),
         children: [
           for (final (key, label, icon, fmt) in _defs)
             _KpiTile(
@@ -461,42 +465,46 @@ class _Members extends ConsumerWidget {
           what: 'team members',
           onRetry: () => ref.invalidate(memberActivityProvider(range)),
           loading: const FsSkeletonBox(height: 120),
-          data: (rows) => FsCard(
-            padding: EdgeInsets.zero,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: DataTable(
-                columns: const [
-                  DataColumn(label: Text('Name')),
-                  DataColumn(label: Text('Visits'), numeric: true),
-                  DataColumn(label: Text('Verified'), numeric: true),
-                  DataColumn(label: Text('Revenue'), numeric: true),
-                  DataColumn(label: Text('Collected'), numeric: true),
-                  DataColumn(label: Text('Overdue'), numeric: true),
-                  DataColumn(label: Text('Alerts'), numeric: true),
-                ],
-                rows: [
-                  for (final m in rows)
-                    DataRow(
-                      onSelectChanged: (_) => context.push('/location-history?user_id=${m.userId}'),
-                      cells: [
-                        DataCell(Text(m.name)),
-                        DataCell(Text(m['visits'].round().toString())),
-                        DataCell(Text('${m['verified_pct'].round()}%')),
-                        DataCell(Text(inrShort(m['revenue_invoiced']))),
-                        DataCell(Text(inrShort(m['collections']))),
-                        DataCell(Text(m['followups_overdue'].round().toString())),
-                        DataCell(
-                          m['open_alerts'] > 0
-                              ? FsStatusBadge(
-                                  label: m['open_alerts'].round().toString(),
-                                  tone: FsTone.danger,
-                                )
-                              : const Text('0'),
-                        ),
-                      ],
-                    ),
-                ],
+          data: (all) => FsLocalPages<MemberRow>(
+            items: all,
+            builder: (_, rows) => FsCard(
+              padding: EdgeInsets.zero,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: DataTable(
+                  columns: const [
+                    DataColumn(label: Text('Name')),
+                    DataColumn(label: Text('Visits'), numeric: true),
+                    DataColumn(label: Text('Verified'), numeric: true),
+                    DataColumn(label: Text('Revenue'), numeric: true),
+                    DataColumn(label: Text('Collected'), numeric: true),
+                    DataColumn(label: Text('Overdue'), numeric: true),
+                    DataColumn(label: Text('Alerts'), numeric: true),
+                  ],
+                  rows: [
+                    for (final m in rows)
+                      DataRow(
+                        onSelectChanged: (_) =>
+                            context.push('/location-history?user_id=${m.userId}'),
+                        cells: [
+                          DataCell(Text(m.name)),
+                          DataCell(Text(m['visits'].round().toString())),
+                          DataCell(Text('${m['verified_pct'].round()}%')),
+                          DataCell(Text(inrShort(m['revenue_invoiced']))),
+                          DataCell(Text(inrShort(m['collections']))),
+                          DataCell(Text(m['followups_overdue'].round().toString())),
+                          DataCell(
+                            m['open_alerts'] > 0
+                                ? FsStatusBadge(
+                                    label: m['open_alerts'].round().toString(),
+                                    tone: FsTone.danger,
+                                  )
+                                : const Text('0'),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
               ),
             ),
           ),

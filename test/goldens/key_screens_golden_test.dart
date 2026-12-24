@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:field_service_app/app.dart';
+import 'package:field_service_app/core/network/paging.dart';
 import 'package:field_service_app/core/time/clock.dart';
 import 'package:field_service_app/features/admin/application/admin_providers.dart';
 import 'package:field_service_app/features/auth/application/auth_notifier.dart';
@@ -198,13 +199,16 @@ Future<void> _pumpScreen(
         dashboardDataProvider.overrideWith(
           (ref) async => _dashboardFor(user?.role ?? UserRole.fieldSalesExecutive),
         ),
-        customersListProvider.overrideWith((ref) async => customers),
-        leadsListProvider.overrideWith((ref) async => _leads),
-        leadsQueryProvider.overrideWith((ref, _) async => _leads),
+        customersListProvider.overrideWith(
+          (ref, _) async => PagedList(customers, customers.length),
+        ),
+        leadsListProvider.overrideWith((ref, _) async => PagedList(_leads, _leads.length)),
         unreadNotificationCountProvider.overrideWith((ref) async => 2),
         trackingStatusProvider.overrideWith((ref) async => _offDuty),
-        adminUsersProvider.overrideWith((ref) async => [_admin, _supervisor, _executive]),
-        adminPendingUsersProvider.overrideWith((ref) async => const []),
+        adminUsersPageProvider.overrideWith(
+          (ref, _) async => PagedList([_admin, _supervisor, _executive], 48),
+        ),
+        adminPendingUsersProvider.overrideWith((ref, _) async => const PagedList([], 0)),
       ],
       child: const FieldServiceApp(),
     ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/network/paging.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -13,6 +14,8 @@ import '../../../core/widgets/fs_dropdown_field.dart';
 import '../../../core/widgets/fs_feedback.dart';
 import '../../../core/widgets/fs_form_layout.dart';
 import '../../../core/widgets/fs_page_parts.dart';
+import '../../../core/widgets/fs_paged_list.dart';
+import '../../../core/widgets/fs_pager.dart';
 import '../../../core/widgets/fs_state_views.dart';
 import '../../../core/widgets/fs_text_field.dart';
 import '../../../core/widgets/main_shell_layout.dart';
@@ -20,18 +23,27 @@ import '../../auth/data/auth_models.dart';
 import '../application/admin_providers.dart';
 import 'pending_registrations_view.dart';
 
-class UsersManagementScreen extends ConsumerWidget {
+class UsersManagementScreen extends ConsumerStatefulWidget {
   const UsersManagementScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final usersAsync = ref.watch(adminUsersProvider);
-    final pendingCount = ref.watch(adminPendingUsersProvider).value?.length ?? 0;
+  ConsumerState<UsersManagementScreen> createState() => _UsersManagementScreenState();
+}
+
+class _UsersManagementScreenState extends ConsumerState<UsersManagementScreen> {
+  PageQuery _query = const PageQuery();
+
+  void _show(PageQuery query) => setState(() => _query = query);
+
+  @override
+  Widget build(BuildContext context) {
+    final pendingCount = ref.watch(adminPendingUsersProvider(const PageQuery())).value?.total ?? 0;
 
     return MainShellLayout(
       title: 'User Management',
+      fabLift: FsPager.height,
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showCreateUserDialog(context, ref),
+        onPressed: _createUser,
         icon: const Icon(Icons.person_add_alt_1),
         label: const Text('Add User'),
       ),
@@ -52,41 +64,51 @@ class UsersManagementScreen extends ConsumerWidget {
                 ],
               ),
             ),
-            Expanded(
-              child: TabBarView(
-                children: [
-                  RefreshIndicator(
-                    onRefresh: () => ref.refresh(adminUsersProvider.future),
-                    child: FsAsyncView<List<UserProfile>>(
-                      value: usersAsync,
-                      what: 'users',
-                      onRetry: () => ref.invalidate(adminUsersProvider),
-                      isEmpty: (u) => u.isEmpty,
-                      empty: const FsEmptyState(
-                        icon: Icons.people_outline,
-                        title: 'No users yet',
-                        message: 'Approve access requests or add users directly.',
-                      ),
-                      data: (users) => ListView.separated(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        padding: fsListPadding(context, hasFab: true),
-                        itemCount: users.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
-                        itemBuilder: (context, index) => _UserTile(user: users[index]),
-                      ),
-                    ),
-                  ),
-                  const PendingRegistrationsView(),
-                ],
-              ),
-            ),
+            Expanded(child: TabBarView(children: [_users(), const PendingRegistrationsView()])),
           ],
         ),
       ),
     );
   }
 
-  Future<void> _showCreateUserDialog(BuildContext context, WidgetRef ref) async {
+  Widget _users() {
+    return Column(
+      children: [
+        FsListToolbar(
+          search: FsSearchField(
+            hint: 'Search name, email, mobile...',
+            value: _query.search,
+            onChanged: (text) => _show(_query.withSearch(text)),
+          ),
+          filters: FsFilterChips<String?>(
+            options: [
+              (null, 'All roles'),
+              for (final role in UserRole.values) (role.apiValue, role.displayName),
+            ],
+            selected: _query.filters['role'],
+            onSelected: (role) => _show(_query.withFilters({'role': role})),
+          ),
+        ),
+        Expanded(
+          child: FsPagedList<UserProfile>(
+            provider: adminUsersPageProvider,
+            query: _query,
+            onQuery: _show,
+            what: 'users',
+            hasFab: true,
+            empty: const FsEmptyState(
+              icon: Icons.people_outline,
+              title: 'No users yet',
+              message: 'Approve access requests or add users directly.',
+            ),
+            itemBuilder: (user) => _UserTile(key: ValueKey(user.id), user: user),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _createUser() async {
     final formKey = GlobalKey<FormState>();
     final nameCtrl = TextEditingController();
     final emailCtrl = TextEditingController();
@@ -169,8 +191,12 @@ class UsersManagementScreen extends ConsumerWidget {
                           password: passwordCtrl.text,
                           role: selectedRole,
                         );
-                    ref.invalidate(adminUsersProvider);
-                    if (ctx.mounted) Navigator.pop(ctx);
+                    refreshUsersAndTeams(ref);
+                    // Newest first: the new account is on the first page.
+                    if (mounted) _show(_query.toPage(1));
+                    if (!ctx.mounted) return;
+                    showFsSnackBar(ctx, 'User created', kind: FsSnackKind.success);
+                    Navigator.pop(ctx);
                   } catch (e) {
                     setState(() => saving = false);
                     if (ctx.mounted) showFsError(ctx, e);
@@ -188,7 +214,7 @@ class UsersManagementScreen extends ConsumerWidget {
 class _UserTile extends ConsumerStatefulWidget {
   final UserProfile user;
 
-  const _UserTile({required this.user});
+  const _UserTile({super.key, required this.user});
 
   @override
   ConsumerState<_UserTile> createState() => _UserTileState();
@@ -198,10 +224,22 @@ class _UserTileState extends ConsumerState<_UserTile> {
   bool _saving = false;
 
   Future<void> _toggle(bool active) async {
+    if (!active) {
+      final ok = await confirmFsAction(
+        context,
+        title: 'Deactivate account',
+        message:
+            '${widget.user.name} will be signed out and cannot sign in until you activate '
+            'the account again. Records are kept.',
+        confirmLabel: 'Deactivate',
+        destructive: true,
+      );
+      if (!ok || !mounted) return;
+    }
     setState(() => _saving = true);
     try {
       await ref.read(adminRepositoryProvider).toggleUserActive(widget.user.id, active);
-      ref.invalidate(adminUsersProvider);
+      refreshUsersAndTeams(ref);
     } catch (e) {
       if (mounted) showFsError(context, e);
     } finally {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/config/app_config.dart';
@@ -33,73 +34,77 @@ class WelcomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: DecoratedBox(
-        decoration: const BoxDecoration(gradient: AppColors.primaryGradient),
-        child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(AppSpacing.xxl),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 520),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 92,
-                        height: 92,
-                        padding: const EdgeInsets.all(AppSpacing.lg),
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceOnDark,
-                          borderRadius: AppRadius.xlAll,
-                          border: Border.all(color: AppColors.borderOnDark),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.accent.withValues(alpha: 0.18),
-                              blurRadius: 24,
-                              offset: const Offset(0, 8),
+    // White clock and battery icons on the dark background.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        body: DecoratedBox(
+          decoration: const BoxDecoration(gradient: AppColors.primaryGradient),
+          child: SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(AppSpacing.xxl),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 520),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 92,
+                          height: 92,
+                          padding: const EdgeInsets.all(AppSpacing.lg),
+                          decoration: BoxDecoration(
+                            color: AppColors.surfaceOnDark,
+                            borderRadius: AppRadius.xlAll,
+                            border: Border.all(color: AppColors.borderOnDark),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppColors.accent.withValues(alpha: 0.18),
+                                blurRadius: 24,
+                                offset: const Offset(0, 8),
+                              ),
+                            ],
+                          ),
+                          child: Image.asset(
+                            'assets/images/logo_mark.png',
+                            fit: BoxFit.contain,
+                            semanticLabel: '${AppConfig.appName} logo',
+                            errorBuilder: (_, _, _) => const Icon(
+                              Icons.location_on_rounded,
+                              size: 56,
+                              color: AppColors.accentBright,
                             ),
-                          ],
-                        ),
-                        child: Image.asset(
-                          'assets/images/logo_mark.png',
-                          fit: BoxFit.contain,
-                          semanticLabel: '${AppConfig.appName} logo',
-                          errorBuilder: (_, _, _) => const Icon(
-                            Icons.location_on_rounded,
-                            size: 56,
-                            color: AppColors.accentBright,
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    const Text(
-                      AppConfig.appName,
-                      style: AppTextStyles.brandTitle,
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Text(
-                      'Field sales and workforce management for teams on the move.',
-                      style: AppTextStyles.body.copyWith(color: AppColors.textOnDarkMuted),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: AppSpacing.xxl + 4),
-                    for (final b in _benefits) ...[
-                      _BenefitTile(icon: b.icon, title: b.title, body: b.body),
+                      const SizedBox(height: AppSpacing.lg),
+                      const Text(
+                        AppConfig.appName,
+                        style: AppTextStyles.brandTitle,
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      Text(
+                        'Field sales and workforce management for teams on the move.',
+                        style: AppTextStyles.body.copyWith(color: AppColors.textOnDarkMuted),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: AppSpacing.xxl + 4),
+                      for (final b in _benefits) ...[
+                        _BenefitTile(icon: b.icon, title: b.title, body: b.body),
+                        const SizedBox(height: AppSpacing.md),
+                      ],
+                      const SizedBox(height: AppSpacing.lg),
+                      FsButton(text: 'SIGN IN', onPressed: () => context.go(AppRoutes.login)),
                       const SizedBox(height: AppSpacing.md),
+                      FsButton(
+                        text: 'REQUEST ACCESS',
+                        type: FsButtonType.onDark,
+                        onPressed: () => context.push(AppRoutes.register),
+                      ),
                     ],
-                    const SizedBox(height: AppSpacing.lg),
-                    FsButton(text: 'SIGN IN', onPressed: () => context.go(AppRoutes.login)),
-                    const SizedBox(height: AppSpacing.md),
-                    FsButton(
-                      text: 'REQUEST ACCESS',
-                      type: FsButtonType.onDark,
-                      onPressed: () => context.push(AppRoutes.register),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),

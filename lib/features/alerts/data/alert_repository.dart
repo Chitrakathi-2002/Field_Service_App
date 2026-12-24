@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/api_endpoints.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/json.dart';
+import '../../../core/network/paging.dart';
 import '../../../core/providers/core_providers.dart';
 
 const alertRuleLabels = {
@@ -66,13 +67,8 @@ class AlertRepository {
 
   AlertRepository({required this.apiClient});
 
-  Future<List<PerformanceAlert>> list({required bool activeOnly}) async {
-    final res = await apiClient.get(
-      ApiEndpoints.alerts,
-      queryParameters: {'status': activeOnly ? 'active' : 'all', 'page_size': 100},
-    );
-    return asMapList(res['data']).map(PerformanceAlert.fromJson).toList();
-  }
+  Future<PagedList<PerformanceAlert>> list(PageQuery query) =>
+      fetchPage(apiClient, ApiEndpoints.alerts, PerformanceAlert.fromJson, query);
 
   Future<void> acknowledge(String id, String? note) => apiClient.post(
     ApiEndpoints.acknowledgeAlert(id),
@@ -84,6 +80,6 @@ final alertRepositoryProvider = Provider<AlertRepository>(
   (ref) => AlertRepository(apiClient: ref.watch(apiClientProvider)),
 );
 
-final alertsProvider = FutureProvider.autoDispose.family<List<PerformanceAlert>, bool>(
-  (ref, activeOnly) => ref.read(alertRepositoryProvider).list(activeOnly: activeOnly),
+final alertsProvider = FutureProvider.autoDispose.family<PagedList<PerformanceAlert>, PageQuery>(
+  (ref, query) => ref.read(alertRepositoryProvider).list(query),
 );

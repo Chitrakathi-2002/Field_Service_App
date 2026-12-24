@@ -23,6 +23,15 @@ class AuthInterceptor extends QueuedInterceptor {
       path.contains(ApiEndpoints.forgotPassword) ||
       path.contains(ApiEndpoints.resetPassword);
 
+  /// An administrator deactivated the account while this person was signed in.
+  static bool _isAccountClosed(Response<dynamic>? response) {
+    final body = response?.data;
+    final error = body is Map ? body['error'] : null;
+    final code = error is Map ? error['code'] : null;
+    return response?.statusCode == 403 &&
+        (code == 'ACCOUNT_INACTIVE' || code == 'ACCOUNT_NOT_ACTIVE');
+  }
+
   @override
   Future<void> onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
     if (!_isPublicAuthPath(options.path)) {
@@ -37,6 +46,10 @@ class AuthInterceptor extends QueuedInterceptor {
   @override
   Future<void> onError(DioException err, ErrorInterceptorHandler handler) async {
     final request = err.requestOptions;
+    if (!_isPublicAuthPath(request.path) && _isAccountClosed(err.response)) {
+      await _expire();
+      return handler.next(err);
+    }
     final eligible =
         err.response?.statusCode == 401 &&
         !_isPublicAuthPath(request.path) &&

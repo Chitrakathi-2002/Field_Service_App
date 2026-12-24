@@ -1,6 +1,8 @@
 import '../../../core/constants/api_endpoints.dart';
 import '../../../core/network/api_client.dart';
+import '../../../core/network/paging.dart';
 import '../../auth/data/auth_models.dart';
+import '../../team/data/team_repository.dart';
 
 class TeamSummary {
   final String id;
@@ -36,19 +38,22 @@ class AdminRepository {
 
   AdminRepository({required this.apiClient});
 
-  Future<List<UserProfile>> listUsers({UserRole? role, String? search, UserStatus? status}) async {
-    final res = await apiClient.get(
-      ApiEndpoints.users,
-      queryParameters: {
-        'page_size': 100,
-        if (role != null) 'role': role.apiValue,
-        if (status != null) 'status': status.apiValue,
-        if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
-      },
-    );
-    final raw = res['data'] as List<dynamic>? ?? const [];
-    return raw.map((u) => UserProfile.fromJson(u as Map<String, dynamic>)).toList();
-  }
+  /// Every approved account, for dropdowns.
+  Future<List<UserProfile>> listUsers() => fetchAllPages(
+    apiClient,
+    ApiEndpoints.users,
+    UserProfile.fromJson,
+    query: {'status': UserStatus.active.apiValue},
+  );
+
+  Future<PagedList<UserProfile>> usersPage(PageQuery query, {required UserStatus status}) =>
+      fetchPage(
+        apiClient,
+        ApiEndpoints.users,
+        UserProfile.fromJson,
+        query,
+        fixed: {'status': status.apiValue},
+      );
 
   Future<UserProfile> createUser({
     required String name,
@@ -79,11 +84,27 @@ class AdminRepository {
     return UserProfile.fromJson(res['data'] as Map<String, dynamic>);
   }
 
-  Future<List<TeamSummary>> listTeams() async {
-    final res = await apiClient.get(ApiEndpoints.teams, queryParameters: {'page_size': 100});
-    final raw = res['data'] as List<dynamic>? ?? const [];
-    return raw.map((t) => TeamSummary.fromJson(t as Map<String, dynamic>)).toList();
+  /// Every team, for dropdowns.
+  Future<List<TeamSummary>> listTeams() =>
+      fetchAllPages(apiClient, ApiEndpoints.teams, TeamSummary.fromJson);
+
+  Future<PagedList<TeamSummary>> teamsPage(PageQuery query) =>
+      fetchPage(apiClient, ApiEndpoints.teams, TeamSummary.fromJson, query);
+
+  Future<TeamDetail> getTeam(String id) async {
+    final res = await apiClient.get(ApiEndpoints.teamById(id));
+    return TeamDetail.fromJson(res['data'] as Map<String, dynamic>);
   }
+
+  Future<void> updateTeam(
+    String id, {
+    required String name,
+    required String? supervisorId,
+    required bool isActive,
+  }) => apiClient.patch(
+    ApiEndpoints.teamById(id),
+    data: {'name': name.trim(), 'supervisor_id': supervisorId, 'is_active': isActive},
+  );
 
   Future<TeamSummary> createTeam({required String name, String? supervisorId}) async {
     final res = await apiClient.post(

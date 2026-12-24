@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/api_endpoints.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/json.dart';
+import '../../../core/network/paging.dart';
 import '../../../core/providers/core_providers.dart';
 
 /// One reason a lead scored the way it did ("+20 Deal value ≥ ₹5L").
@@ -40,6 +41,10 @@ class LeadModel {
   final List<ScoreFactor> scoreFactors;
   final DateTime? lastActivityAt;
 
+  /// Who works on the lead.
+  final String? userId;
+  final String? userName;
+
   const LeadModel({
     required this.id,
     required this.companyName,
@@ -55,6 +60,8 @@ class LeadModel {
     this.scoreBand,
     this.scoreFactors = const [],
     this.lastActivityAt,
+    this.userId,
+    this.userName,
   });
 
   factory LeadModel.fromJson(Map<String, dynamic> json) {
@@ -73,26 +80,19 @@ class LeadModel {
       scoreBand: asStringOrNull(json['score_band']),
       scoreFactors: asMapList(json['score_factors']).map(ScoreFactor.fromJson).toList(),
       lastActivityAt: asDateTime(json['last_activity_at']),
+      userId: asStringOrNull(json['user_id']),
+      userName: asStringOrNull(json['user_name']),
     );
   }
 }
-
-/// Filter and order of the lead list.
-typedef LeadQuery = ({String? band, String sort});
 
 class LeadRepository {
   final ApiClient apiClient;
 
   LeadRepository({required this.apiClient});
 
-  Future<List<LeadModel>> listLeads({String? band, String sort = 'created'}) async {
-    final res = await apiClient.get(
-      ApiEndpoints.leads,
-      queryParameters: {'page_size': 100, 'sort': sort, 'band': ?band},
-    );
-    final raw = res['data'] as List<dynamic>? ?? const [];
-    return raw.map((l) => LeadModel.fromJson(l as Map<String, dynamic>)).toList();
-  }
+  Future<PagedList<LeadModel>> listLeads(PageQuery query) =>
+      fetchPage(apiClient, ApiEndpoints.leads, LeadModel.fromJson, query);
 
   Future<LeadModel> createLead(Map<String, dynamic> payload) async {
     final res = await apiClient.post(ApiEndpoints.leads, data: payload);
@@ -134,12 +134,6 @@ final leadRepositoryProvider = Provider<LeadRepository>(
   (ref) => LeadRepository(apiClient: ref.watch(apiClientProvider)),
 );
 
-/// All leads, newest first (used by other screens).
-final leadsListProvider = FutureProvider.autoDispose<List<LeadModel>>((ref) async {
-  return ref.read(leadRepositoryProvider).listLeads();
-});
-
-/// Leads for the pipeline screen with its band filter and sort order.
-final leadsQueryProvider = FutureProvider.autoDispose.family<List<LeadModel>, LeadQuery>(
-  (ref, q) => ref.read(leadRepositoryProvider).listLeads(band: q.band, sort: q.sort),
+final leadsListProvider = FutureProvider.autoDispose.family<PagedList<LeadModel>, PageQuery>(
+  (ref, query) => ref.read(leadRepositoryProvider).listLeads(query),
 );
