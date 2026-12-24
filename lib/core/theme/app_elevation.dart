@@ -7,15 +7,15 @@ import 'app_colors.dart';
 abstract final class AppShadows {
   static const List<BoxShadow> none = [];
 
-  static const List<BoxShadow> low = [
+  static List<BoxShadow> get low => [
     BoxShadow(color: AppColors.shadow, blurRadius: 6, offset: Offset(0, 2)),
   ];
 
-  static const List<BoxShadow> medium = [
+  static List<BoxShadow> get medium => [
     BoxShadow(color: AppColors.shadow, blurRadius: 12, offset: Offset(0, 4)),
   ];
 
-  static const List<BoxShadow> high = [
+  static List<BoxShadow> get high => [
     BoxShadow(color: AppColors.shadowStrong, blurRadius: 24, offset: Offset(0, 8)),
   ];
 }

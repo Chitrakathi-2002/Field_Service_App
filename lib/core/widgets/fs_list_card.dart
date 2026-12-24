@@ -72,7 +72,7 @@ class FsListCard extends StatelessWidget {
               ),
               if (trailing != null) ...[const SizedBox(width: AppSpacing.md), trailing!],
               if (onTap != null && trailing == null)
-                const Icon(Icons.chevron_right, color: AppColors.textHint, size: AppIconSize.md),
+                Icon(Icons.chevron_right, color: AppColors.textHint, size: AppIconSize.md),
             ],
           ),
           if (footer != null) ...[const SizedBox(height: AppSpacing.md), footer!],

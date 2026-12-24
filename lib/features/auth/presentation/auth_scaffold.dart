@@ -33,7 +33,7 @@ class AuthScaffold extends StatelessWidget {
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
         body: DecoratedBox(
-          decoration: const BoxDecoration(gradient: AppColors.primaryGradient),
+          decoration: BoxDecoration(gradient: AppColors.primaryGradient),
           child: SafeArea(
             child: Stack(
               children: [
@@ -47,7 +47,7 @@ class AuthScaffold extends StatelessWidget {
                         children: [
                           Container(
                             padding: const EdgeInsets.all(AppSpacing.mdPlus),
-                            decoration: const BoxDecoration(
+                            decoration: BoxDecoration(
                               color: AppColors.surface,
                               borderRadius: AppRadius.xlAll,
                               boxShadow: AppShadows.high,
@@ -58,7 +58,7 @@ class AuthScaffold extends StatelessWidget {
                               height: 60,
                               width: 50,
                               semanticLabel: '${AppConfig.appName} logo',
-                              errorBuilder: (_, _, _) => const Icon(
+                              errorBuilder: (_, _, _) => Icon(
                                 Icons.location_on_rounded,
                                 size: 48,
                                 color: AppColors.accent,
@@ -66,7 +66,7 @@ class AuthScaffold extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: AppSpacing.mdPlus),
-                          const Text(AppConfig.appName, style: AppTextStyles.brandTitle),
+                          Text(AppConfig.appName, style: AppTextStyles.brandTitle),
                           const SizedBox(height: AppSpacing.xsPlus),
                           Text(
                             subtitle,
@@ -79,7 +79,7 @@ class AuthScaffold extends StatelessWidget {
                           FsCard(
                             padding: const EdgeInsets.all(AppSpacing.xxl),
                             shadow: AppShadows.high,
-                            border: null,
+                            border: const Border(),
                             child: child,
                           ),
                           if (footer.isNotEmpty) ...[
@@ -96,7 +96,7 @@ class AuthScaffold extends StatelessWidget {
                     left: AppSpacing.xs,
                     top: AppSpacing.xs,
                     child: IconButton(
-                      icon: const Icon(Icons.arrow_back, color: AppColors.textLight),
+                      icon: Icon(Icons.arrow_back, color: AppColors.textLight),
                       tooltip: 'Back',
                       onPressed: () => Navigator.of(context).maybePop(),
                     ),

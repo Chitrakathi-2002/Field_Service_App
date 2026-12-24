@@ -15,7 +15,7 @@ class _Rule {
 }
 
 final _rules = [
-  _Rule('raw colour literal', RegExp(r'Color\(0x'), 'add it to AppColors'),
+  _Rule('raw colour literal', RegExp(r'Color\(0x'), 'add it to AppPalette'),
   _Rule('Material Colors.*', RegExp(r'(^|[^A-Za-z_])Colors\.'), 'use an AppColors token'),
   _Rule(
     'numeric corner radius',
@@ -60,6 +60,14 @@ void main() {
       expect(hits, isEmpty, reason: '${rule.name} found; ${rule.fix}:\n${hits.join('\n')}');
     });
   }
+
+  test('colour values are written only in the palettes', () {
+    final hits = [
+      for (final file in Directory('lib/core/theme').listSync().whereType<File>())
+        if (RegExp(r'Color\(0x|Color\.from').hasMatch(file.readAsStringSync())) _norm(file.path),
+    ];
+    expect(hits, isEmpty, reason: 'put the value in lib/core/theme/palettes/');
+  });
 
   test('the guard actually scans the app', () {
     expect(_dartFilesOutsideTheme().length, greaterThan(30));

@@ -294,10 +294,9 @@ class _ComplaintDialogState extends ConsumerState<ComplaintDialog> {
               onChanged: (v) => setState(() => _escalated = v),
             ),
             const Divider(height: AppSpacing.xxl),
-            const Text('Comments', style: AppTextStyles.titleSmall),
+            Text('Comments', style: AppTextStyles.titleSmall),
             const SizedBox(height: AppSpacing.sm),
-            if (_comments.isEmpty)
-              const Text('No comments yet.', style: AppTextStyles.bodySecondary),
+            if (_comments.isEmpty) Text('No comments yet.', style: AppTextStyles.bodySecondary),
             for (final comment in _comments)
               Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.md),

@@ -103,7 +103,7 @@ class MainShellLayout extends ConsumerWidget {
                     labelTextStyle: WidgetStatePropertyAll(
                       AppTextStyles.caption.copyWith(fontWeight: FontWeight.w500),
                     ),
-                    iconTheme: const WidgetStatePropertyAll(
+                    iconTheme: WidgetStatePropertyAll(
                       IconThemeData(color: AppColors.textSecondary),
                     ),
                   ),
@@ -255,7 +255,7 @@ class _UserMenuButton extends ConsumerWidget {
             title: Text('My profile'),
           ),
         ),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'logout',
           child: ListTile(
             dense: true,
@@ -471,7 +471,7 @@ class _SidebarContents extends StatelessWidget {
             child: Material(
               color: AppColors.surfaceOnDark,
               clipBehavior: Clip.antiAlias,
-              shape: const RoundedRectangleBorder(
+              shape: RoundedRectangleBorder(
                 borderRadius: AppRadius.mdAll,
                 side: BorderSide(color: AppColors.borderOnDark),
               ),
@@ -497,15 +497,11 @@ class _SidebarContents extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const Divider(height: 1, color: AppColors.borderOnDark),
+                  Divider(height: 1, color: AppColors.borderOnDark),
                   ListTile(
                     onTap: onSignOut,
                     dense: true,
-                    leading: const Icon(
-                      Icons.logout,
-                      size: AppIconSize.md,
-                      color: AppColors.errorOnDark,
-                    ),
+                    leading: Icon(Icons.logout, size: AppIconSize.md, color: AppColors.errorOnDark),
                     title: const Text('Sign out'),
                     textColor: AppColors.errorOnDark,
                   ),
@@ -540,7 +536,7 @@ class _SidebarTile extends StatelessWidget {
             height: 42,
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
             decoration: selected
-                ? const BoxDecoration(
+                ? BoxDecoration(
                     border: Border(left: BorderSide(color: AppColors.accentBright, width: 3)),
                   )
                 : null,
@@ -682,7 +678,7 @@ class _WideTopBar extends StatelessWidget {
           child: Container(
             height: 64,
             padding: EdgeInsets.symmetric(horizontal: size.pagePadding),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               border: Border(bottom: BorderSide(color: AppColors.borderLight)),
             ),
             child: Row(

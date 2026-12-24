@@ -199,24 +199,24 @@ class _CustomerProfile extends ConsumerWidget {
                     ),
                     IconButton(
                       tooltip: 'History',
-                      icon: const Icon(Icons.history, color: AppColors.textSecondary),
+                      icon: Icon(Icons.history, color: AppColors.textSecondary),
                       onPressed: () => _showHistory(context),
                     ),
                     if (!customer.isArchived) ...[
                       IconButton(
                         tooltip: 'Edit',
-                        icon: const Icon(Icons.edit_outlined, color: AppColors.textSecondary),
+                        icon: Icon(Icons.edit_outlined, color: AppColors.textSecondary),
                         onPressed: () => AddEditCustomerScreen.open(context, existing: customer),
                       ),
                       IconButton(
                         tooltip: 'Archive',
-                        icon: const Icon(Icons.archive_outlined, color: AppColors.textSecondary),
+                        icon: Icon(Icons.archive_outlined, color: AppColors.textSecondary),
                         onPressed: () => _archive(context, ref),
                       ),
                     ],
                     IconButton(
                       tooltip: 'Close',
-                      icon: const Icon(Icons.close, color: AppColors.textSecondary),
+                      icon: Icon(Icons.close, color: AppColors.textSecondary),
                       onPressed: () => Navigator.of(context).pop(),
                     ),
                   ],

@@ -61,7 +61,10 @@ Field_Service_App/
 │   │   ├── storage/
 │   │   │   └── secure_storage.dart          # [Phase 1] Encrypted JWT access/refresh token storage
 │   │   ├── theme/
-│   │   │   ├── app_colors.dart              # [Phase 1] Navy & Gold brand palette + status colors
+│   │   │   ├── palettes/                    # Colour values, one file per theme version (V1 locked)
+│   │   │   ├── theme_version.dart           # The versions and the APP_THEME flag
+│   │   │   ├── theme_controller.dart        # Changes the theme while the app runs
+│   │   │   ├── app_colors.dart              # Colour names; values come from the theme in use
 │   │   │   ├── app_text_styles.dart         # [Phase 1] Reusable typography scale
 │   │   │   └── app_theme.dart               # [Phase 1] Material 3 ThemeData
 │   │   └── widgets/                         # [Reusable] Shared UI components (Fs* design system)
@@ -134,3 +137,40 @@ When adding a new feature (e.g., `customers`):
 4. **Presentation (`presentation/`):** Build screens using `FsCard`, `FsButton`, `FsTextField`, and `AppColors` from `lib/core/`. Never call `ApiClient` directly from a widget.
 5. **Routing (`lib/routing/app_router.dart`):** Register the new `GoRoute` with appropriate UX role checks.
 6. **Tests (`test/`):** Add widget tests overriding the feature's Riverpod provider with fake data, and verify `flutter analyze` passes with zero issues.
+
+---
+
+## 5. Colour Themes (V1, V2, V3...)
+
+Colour values are written only in `lib/core/theme/palettes/`. Screens use `AppColors`, `AppTextStyles`, `AppShadows` and `FsTone`, and never know which version is on.
+
+**Choosing the theme**
+
+| Where | How |
+|---|---|
+| Release | `AppThemeVersion.standard` in `theme_version.dart` |
+| Your PC | `APP_THEME=v2` in the workspace `.env`, then `tool/run_flutter.ps1` |
+| One build | `--dart-define=APP_THEME=v2` |
+| Compare while running | Profile > Theme, only when `APP_ENV` is `development` |
+
+The backend reads the same `APP_THEME` for its PDF and Excel files (`app/reports/palette.py`).
+
+**Rules**
+
+1. Never edit a released version. V1 is locked by `test/design_system/theme_versions_test.dart`; lock V2 the same way when it is released.
+2. To change a colour, name it in the newest `palette_v*.dart`. Everything else stays as in the version it is based on.
+3. A new version needs its palette file, a name in `AppThemeVersion`, and its line in `palette`.
+4. A colour that does not exist yet becomes a `required` field of `AppPalette`. In V1 give it the colour that place shows today.
+5. No `if (theme == v2)` in a widget: the difference belongs in the palette. Layout, fonts and shapes are shared by all versions.
+6. Colours are not `const`. Read them in `build`; do not keep one in a field.
+
+**Change these together**
+
+| Changed | Look at these too |
+|---|---|
+| `primary` | `primaryDark`, `textPrimary`, `shadow`, `shadowStrong` |
+| `accent` | `accentBright`, `accentDark`, `accentLight` |
+| `teal` | `tealLight` |
+| `primary`, `primaryDark` or `teal` | `splashGlow`, `extrusionNear`, `extrusionFar` |
+
+**Outside Flutter, to be changed by hand when another version is released:** the launch screens (`launch_background.xml` in `drawable` and `drawable-v21`, `LaunchScreen.storyboard`), `web/index.html`, `web/manifest.json`, the logo and the app icon.

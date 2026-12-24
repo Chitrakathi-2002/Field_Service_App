@@ -55,10 +55,7 @@ class AssigneeField extends ConsumerWidget {
           validator: Validators.chosen('Choose who looks after this'),
         ),
         const SizedBox(height: AppSpacing.xs),
-        const Text(
-          'It moves to their list, and they get a notification.',
-          style: AppTextStyles.caption,
-        ),
+        Text('It moves to their list, and they get a notification.', style: AppTextStyles.caption),
       ],
     );
   }

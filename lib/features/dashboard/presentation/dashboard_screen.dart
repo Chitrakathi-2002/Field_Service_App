@@ -111,7 +111,7 @@ class _WelcomeBanner extends ConsumerWidget {
         horizontal: wide ? AppSpacing.xxl - 2 : AppSpacing.lg,
         vertical: wide ? AppSpacing.lg + 2 : AppSpacing.mdPlus,
       ),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: AppColors.growthGradient,
         borderRadius: AppRadius.lgAll,
         boxShadow: AppShadows.medium,
@@ -120,7 +120,7 @@ class _WelcomeBanner extends ConsumerWidget {
         children: [
           Container(
             padding: const EdgeInsets.all(AppSpacing.xxs),
-            decoration: const BoxDecoration(color: AppColors.ringOnDark, shape: BoxShape.circle),
+            decoration: BoxDecoration(color: AppColors.ringOnDark, shape: BoxShape.circle),
             child: FsAvatar(name: user.name, radius: wide ? 24 : 21),
           ),
           const SizedBox(width: AppSpacing.mdPlus),
@@ -441,7 +441,7 @@ class _QuickActionsSection extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right, color: AppColors.textHint, size: AppIconSize.md),
+                Icon(Icons.chevron_right, color: AppColors.textHint, size: AppIconSize.md),
               ],
             ),
           ),

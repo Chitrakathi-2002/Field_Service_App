@@ -39,7 +39,7 @@ void showFsError(BuildContext context, Object error) {
   showDialog<void>(
     context: context,
     builder: (ctx) => AlertDialog(
-      icon: const Icon(Icons.error_outline, color: AppColors.error),
+      icon: Icon(Icons.error_outline, color: AppColors.error),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 440),
         child: Text(message, textAlign: TextAlign.center),

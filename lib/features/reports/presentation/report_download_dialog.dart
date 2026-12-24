@@ -198,7 +198,7 @@ class _ReportDialogState extends ConsumerState<_ReportDialog> {
     mainAxisSize: MainAxisSize.min,
     children: [
       Text(report.description, style: AppTextStyles.bodySecondary),
-      _gap(const Text('Format', style: AppTextStyles.inputLabel)),
+      _gap(Text('Format', style: AppTextStyles.inputLabel)),
       const SizedBox(height: AppSpacing.xs),
       _Choices<String>(
         options: const [('pdf', 'PDF'), ('xlsx', 'Excel')],
@@ -206,7 +206,7 @@ class _ReportDialogState extends ConsumerState<_ReportDialog> {
         onSelected: (format) => setState(() => _format = format),
       ),
       if (report.hasPeriod) ...[
-        _gap(const Text('Period', style: AppTextStyles.inputLabel)),
+        _gap(Text('Period', style: AppTextStyles.inputLabel)),
         const SizedBox(height: AppSpacing.xs),
         _Choices<_Period>(
           options: const [

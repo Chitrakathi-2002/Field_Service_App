@@ -150,7 +150,7 @@ class _FsPagedListState<T> extends ConsumerState<FsPagedList<T>> {
               horizontal: widget.padding?.left ?? pad,
               vertical: AppSpacing.sm,
             ),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppColors.surface,
               border: Border(top: BorderSide(color: AppColors.borderLight)),
             ),

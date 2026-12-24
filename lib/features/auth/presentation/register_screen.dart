@@ -148,7 +148,7 @@ class _Submitted extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(Icons.mark_email_read_outlined, size: AppIconSize.hero, color: AppColors.accent),
+        Icon(Icons.mark_email_read_outlined, size: AppIconSize.hero, color: AppColors.accent),
         const SizedBox(height: AppSpacing.md),
         Text(message, style: AppTextStyles.body, textAlign: TextAlign.center),
         const SizedBox(height: AppSpacing.xl),

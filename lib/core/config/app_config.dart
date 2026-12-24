@@ -14,6 +14,9 @@ class AppConfig {
 
   static const String appEnv = String.fromEnvironment('APP_ENV', defaultValue: 'development');
 
+  /// The colour theme (v1, v2...). Empty means the standard one; see AppThemeVersion.
+  static const String appTheme = String.fromEnvironment('APP_THEME');
+
   static const String appName = 'FIELD SERVICE';
 
   /// Map tiles. Production uses the self-hosted OSM tile server (MAP_TILE_URL); the public
