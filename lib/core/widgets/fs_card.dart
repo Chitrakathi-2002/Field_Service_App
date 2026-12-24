@@ -12,7 +12,11 @@ class FsCard extends StatelessWidget {
   final EdgeInsetsGeometry? padding;
   final Color? backgroundColor;
   final BorderRadius borderRadius;
-  final List<BoxShadow> shadow;
+
+  /// Null means the standard shadow of the card.
+  final List<BoxShadow>? shadow;
+
+  /// Null means the standard hairline. For no border pass `const Border()`.
   final Border? border;
   final VoidCallback? onTap;
 
@@ -22,8 +26,8 @@ class FsCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(AppSpacing.lg),
     this.backgroundColor,
     this.borderRadius = AppRadius.lgAll,
-    this.shadow = AppShadows.low,
-    this.border = const Border.fromBorderSide(BorderSide(color: AppColors.borderLight)),
+    this.shadow,
+    this.border,
     this.onTap,
   });
 
@@ -34,7 +38,7 @@ class FsCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(AppSpacing.lg),
     this.backgroundColor,
     this.borderRadius = AppRadius.lgAll,
-    this.border = const Border.fromBorderSide(BorderSide(color: AppColors.borderLight)),
+    this.border,
     this.onTap,
   }) : shadow = AppShadows.none;
 
@@ -45,8 +49,8 @@ class FsCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: backgroundColor ?? AppColors.surface,
         borderRadius: borderRadius,
-        border: border,
-        boxShadow: shadow,
+        border: border ?? Border.fromBorderSide(BorderSide(color: AppColors.borderLight)),
+        boxShadow: shadow ?? AppShadows.low,
       ),
       child: onTap == null
           ? content

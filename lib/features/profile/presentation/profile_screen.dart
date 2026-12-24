@@ -7,6 +7,8 @@ import '../../../core/theme/app_icon_size.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/theme/theme_controller.dart';
+import '../../../core/theme/theme_version.dart';
 import '../../../core/widgets/fs_dialog.dart';
 import '../../../core/widgets/fs_form_layout.dart';
 import '../../../core/widgets/fs_avatar.dart';
@@ -38,7 +40,7 @@ class ProfileScreen extends ConsumerWidget {
       required IconData icon,
       required String title,
       String? subtitle,
-      Color color = AppColors.primary,
+      Color? color,
       VoidCallback? onTap,
     }) => Material(
       type: MaterialType.transparency,
@@ -49,17 +51,12 @@ class ProfileScreen extends ConsumerWidget {
           width: 36,
           height: 36,
           decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.08),
+            color: (color ?? AppColors.primary).withValues(alpha: 0.08),
             borderRadius: AppRadius.smAll,
           ),
-          child: Icon(icon, color: color, size: AppIconSize.md),
+          child: Icon(icon, color: color ?? AppColors.primary, size: AppIconSize.md),
         ),
-        title: Text(
-          title,
-          style: AppTextStyles.titleSmall.copyWith(
-            color: color == AppColors.primary ? null : color,
-          ),
-        ),
+        title: Text(title, style: AppTextStyles.titleSmall.copyWith(color: color)),
         subtitle: subtitle == null ? null : Text(subtitle, style: AppTextStyles.bodySecondary),
         trailing: onTap == null ? null : const Icon(Icons.chevron_right, size: AppIconSize.md),
         onTap: onTap,
@@ -158,6 +155,26 @@ class ProfileScreen extends ConsumerWidget {
               ],
             ),
           ),
+          if (ref.watch(themeChoiceProvider)) ...[
+            const SizedBox(height: AppSpacing.lg),
+            Padding(
+              padding: const EdgeInsets.only(left: AppSpacing.xs, bottom: AppSpacing.sm),
+              child: Text('Theme (development only)', style: AppTextStyles.bodySecondary),
+            ),
+            FsCard(
+              child: Wrap(
+                spacing: AppSpacing.sm,
+                children: [
+                  for (final version in AppThemeVersion.values)
+                    ChoiceChip(
+                      label: Text(version.name.toUpperCase()),
+                      selected: ref.watch(themeControllerProvider) == version,
+                      onSelected: (_) => ref.read(themeControllerProvider.notifier).select(version),
+                    ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );

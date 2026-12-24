@@ -35,14 +35,14 @@ class FsDropdownField<T> extends StatelessWidget {
         DropdownButtonFormField<T>(
           initialValue: value,
           isExpanded: true,
-          hint: const Text('Choose…', style: AppTextStyles.inputHint),
+          hint: Text('Choose…', style: AppTextStyles.inputHint),
           items: items,
           onChanged: onChanged,
           validator: validator,
           style: AppTextStyles.inputText,
           dropdownColor: AppColors.surface,
           borderRadius: AppRadius.mdAll,
-          icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.textSecondary),
+          icon: Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.textSecondary),
           decoration: InputDecoration(
             prefixIcon: prefixIcon != null ? Icon(prefixIcon, size: AppIconSize.md) : null,
           ),

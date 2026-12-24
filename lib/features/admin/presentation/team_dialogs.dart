@@ -247,7 +247,7 @@ class _TeamMembersDialogState extends ConsumerState<TeamMembersDialog> {
                 const Divider(height: AppSpacing.xxl),
                 Text('Executives (${executives.length})', style: AppTextStyles.titleSmall),
                 if (executives.isEmpty)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.symmetric(vertical: AppSpacing.md),
                     child: Text('No executives yet.', style: AppTextStyles.bodySecondary),
                   ),

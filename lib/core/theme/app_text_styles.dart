@@ -14,7 +14,7 @@ abstract final class AppTextStyles {
   static const List<FontFeature> _tabular = [FontFeature.tabularFigures()];
 
   // Brand and page level
-  static const TextStyle brandTitle = TextStyle(
+  static TextStyle get brandTitle => TextStyle(
     fontFamily: fontFamily,
     color: AppColors.textLight,
     fontSize: 26,
@@ -23,14 +23,14 @@ abstract final class AppTextStyles {
     letterSpacing: 0.5,
   );
 
-  static const TextStyle pageTitle = TextStyle(
+  static TextStyle get pageTitle => TextStyle(
     fontFamily: fontFamily,
     color: AppColors.textPrimary,
     fontSize: 19,
     fontWeight: FontWeight.w700,
   );
 
-  static const TextStyle appBarTitle = TextStyle(
+  static TextStyle get appBarTitle => TextStyle(
     fontFamily: fontFamily,
     color: AppColors.textLight,
     fontSize: 17,
@@ -39,21 +39,21 @@ abstract final class AppTextStyles {
   );
 
   // Titles
-  static const TextStyle titleLarge = TextStyle(
+  static TextStyle get titleLarge => TextStyle(
     fontFamily: fontFamily,
     color: AppColors.textPrimary,
     fontSize: 20,
     fontWeight: FontWeight.w700,
   );
 
-  static const TextStyle titleMedium = TextStyle(
+  static TextStyle get titleMedium => TextStyle(
     fontFamily: fontFamily,
     color: AppColors.textPrimary,
     fontSize: 16,
     fontWeight: FontWeight.w600,
   );
 
-  static const TextStyle titleSmall = TextStyle(
+  static TextStyle get titleSmall => TextStyle(
     fontFamily: fontFamily,
     color: AppColors.textPrimary,
     fontSize: 14,
@@ -61,35 +61,24 @@ abstract final class AppTextStyles {
   );
 
   // Body
-  static const TextStyle body = TextStyle(
-    fontFamily: fontFamily,
-    fontSize: 14,
-    color: AppColors.textDark,
-    height: 1.4,
-  );
+  static TextStyle get body =>
+      TextStyle(fontFamily: fontFamily, fontSize: 14, color: AppColors.textDark, height: 1.4);
 
-  static const TextStyle bodySecondary = TextStyle(
-    fontFamily: fontFamily,
-    fontSize: 13,
-    color: AppColors.textSecondary,
-    height: 1.4,
-  );
+  static TextStyle get bodySecondary =>
+      TextStyle(fontFamily: fontFamily, fontSize: 13, color: AppColors.textSecondary, height: 1.4);
 
-  static const TextStyle caption = TextStyle(
-    fontFamily: fontFamily,
-    fontSize: 12,
-    color: AppColors.textSecondary,
-  );
+  static TextStyle get caption =>
+      TextStyle(fontFamily: fontFamily, fontSize: 12, color: AppColors.textSecondary);
 
   // Labels
-  static const TextStyle label = TextStyle(
+  static TextStyle get label => TextStyle(
     fontFamily: fontFamily,
     fontSize: 12,
     fontWeight: FontWeight.w600,
     color: AppColors.textDark,
   );
 
-  static const TextStyle badge = TextStyle(
+  static TextStyle get badge => TextStyle(
     fontFamily: fontFamily,
     fontSize: 11.5,
     fontWeight: FontWeight.w600,
@@ -97,7 +86,7 @@ abstract final class AppTextStyles {
   );
 
   /// Small capitals-style section heading, e.g. navigation groups.
-  static const TextStyle overline = TextStyle(
+  static TextStyle get overline => TextStyle(
     fontFamily: fontFamily,
     fontSize: 10.5,
     fontWeight: FontWeight.w700,
@@ -105,14 +94,11 @@ abstract final class AppTextStyles {
     color: AppColors.textSecondary,
   );
 
-  static const TextStyle navLabel = TextStyle(
-    fontFamily: fontFamily,
-    fontSize: 13.5,
-    fontWeight: FontWeight.w500,
-  );
+  static TextStyle get navLabel =>
+      TextStyle(fontFamily: fontFamily, fontSize: 13.5, fontWeight: FontWeight.w500);
 
   // Numbers
-  static const TextStyle metric = TextStyle(
+  static TextStyle get metric => TextStyle(
     fontFamily: fontFamily,
     color: AppColors.textPrimary,
     fontSize: 22,
@@ -121,7 +107,7 @@ abstract final class AppTextStyles {
     fontFeatures: _tabular,
   );
 
-  static const TextStyle amount = TextStyle(
+  static TextStyle get amount => TextStyle(
     fontFamily: fontFamily,
     color: AppColors.textPrimary,
     fontSize: 16,
@@ -130,26 +116,20 @@ abstract final class AppTextStyles {
   );
 
   // Forms
-  static const TextStyle inputLabel = TextStyle(
+  static TextStyle get inputLabel => TextStyle(
     fontFamily: fontFamily,
     fontSize: 14,
     fontWeight: FontWeight.w500,
     color: AppColors.textDark,
   );
 
-  static const TextStyle inputHint = TextStyle(
-    fontFamily: fontFamily,
-    color: AppColors.textHint,
-    fontSize: 13,
-  );
+  static TextStyle get inputHint =>
+      TextStyle(fontFamily: fontFamily, color: AppColors.textHint, fontSize: 13);
 
-  static const TextStyle inputText = TextStyle(
-    fontFamily: fontFamily,
-    fontSize: 14,
-    color: AppColors.textPrimary,
-  );
+  static TextStyle get inputText =>
+      TextStyle(fontFamily: fontFamily, fontSize: 14, color: AppColors.textPrimary);
 
-  static const TextStyle buttonText = TextStyle(
+  static TextStyle get buttonText => TextStyle(
     fontFamily: fontFamily,
     fontSize: 14,
     fontWeight: FontWeight.w700,
@@ -157,7 +137,7 @@ abstract final class AppTextStyles {
     letterSpacing: 0.3,
   );
 
-  static const TextStyle linkText = TextStyle(
+  static TextStyle get linkText => TextStyle(
     fontFamily: fontFamily,
     fontSize: 13,
     color: AppColors.accent,

@@ -40,7 +40,7 @@ class WelcomeScreen extends StatelessWidget {
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
         body: DecoratedBox(
-          decoration: const BoxDecoration(gradient: AppColors.primaryGradient),
+          decoration: BoxDecoration(gradient: AppColors.primaryGradient),
           child: SafeArea(
             child: Center(
               child: SingleChildScrollView(
@@ -71,7 +71,7 @@ class WelcomeScreen extends StatelessWidget {
                             AppAssets.logoMark,
                             fit: BoxFit.contain,
                             semanticLabel: '${AppConfig.appName} logo',
-                            errorBuilder: (_, _, _) => const Icon(
+                            errorBuilder: (_, _, _) => Icon(
                               Icons.location_on_rounded,
                               size: 56,
                               color: AppColors.accentBright,
@@ -80,7 +80,7 @@ class WelcomeScreen extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: AppSpacing.lg),
-                      const Text(
+                      Text(
                         AppConfig.appName,
                         style: AppTextStyles.brandTitle,
                         textAlign: TextAlign.center,

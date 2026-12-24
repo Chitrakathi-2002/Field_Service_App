@@ -59,7 +59,7 @@ class FsPager extends StatelessWidget {
               n == null
                   ? SizedBox(
                       width: width,
-                      child: const Text(
+                      child: Text(
                         '…',
                         textAlign: TextAlign.center,
                         style: AppTextStyles.bodySecondary,
@@ -129,7 +129,7 @@ class _PageButton extends StatelessWidget {
               height: 34,
               alignment: Alignment.center,
               decoration: selected
-                  ? const BoxDecoration(color: AppColors.primary, borderRadius: AppRadius.smAll)
+                  ? BoxDecoration(color: AppColors.primary, borderRadius: AppRadius.smAll)
                   : null,
               child: FittedBox(
                 fit: BoxFit.scaleDown,

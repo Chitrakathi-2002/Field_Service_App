@@ -14,6 +14,7 @@ import 'package:field_service_app/core/files/api_file.dart';
 import 'package:field_service_app/core/files/file_delivery.dart';
 import 'package:field_service_app/core/network/api_client.dart';
 import 'package:field_service_app/core/providers/core_providers.dart';
+import 'package:field_service_app/core/theme/theme_controller.dart';
 import 'package:field_service_app/core/time/clock.dart';
 import 'package:field_service_app/features/auth/application/auth_notifier.dart';
 import 'package:field_service_app/features/auth/data/auth_models.dart';
@@ -711,6 +712,7 @@ Future<FakeApi> openApp(
   String? route,
   Map<String, Object?> answers = const {},
   FileDelivery? delivery,
+  bool themeChoice = false,
 }) async {
   final loaded = _tolerateKnownIssues();
   tester.view.physicalSize = size;
@@ -725,6 +727,7 @@ Future<FakeApi> openApp(
         fileDeliveryProvider.overrideWithValue(delivery ?? FakeDelivery()),
         authProvider.overrideWith(() => _Auth(user)),
         splashDoneProvider.overrideWith(_SplashDone.new),
+        themeChoiceProvider.overrideWithValue(themeChoice),
         clockProvider.overrideWithValue(() => DateTime(2026, 12, 22, 9, 30)),
       ],
       child: const FieldServiceApp(),

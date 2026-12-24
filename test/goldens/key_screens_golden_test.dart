@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:field_service_app/app.dart';
 import 'package:field_service_app/core/network/paging.dart';
+import 'package:field_service_app/core/theme/theme_controller.dart';
 import 'package:field_service_app/core/time/clock.dart';
 import 'package:field_service_app/features/admin/application/admin_providers.dart';
 import 'package:field_service_app/features/auth/application/auth_notifier.dart';
@@ -196,6 +197,7 @@ Future<void> _pumpScreen(
       overrides: [
         authProvider.overrideWith(() => _Auth(user)),
         clockProvider.overrideWithValue(() => DateTime(2026, 12, 22, 9, 30)),
+        themeChoiceProvider.overrideWithValue(false),
         dashboardDataProvider.overrideWith(
           (ref) async => _dashboardFor(user?.role ?? UserRole.fieldSalesExecutive),
         ),

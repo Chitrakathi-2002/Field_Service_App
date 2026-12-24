@@ -53,7 +53,7 @@ class ReportsScreen extends ConsumerWidget {
               ),
               title: report.title,
               detail: report.description,
-              trailing: const Icon(Icons.download, color: AppColors.textSecondary),
+              trailing: Icon(Icons.download, color: AppColors.textSecondary),
             );
           },
         ),

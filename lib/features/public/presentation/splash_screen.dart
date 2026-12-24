@@ -65,7 +65,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
       child: Scaffold(
         backgroundColor: AppColors.primaryDark,
         body: DecoratedBox(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             gradient: RadialGradient(
               center: Alignment(0, -0.25),
               radius: 1.15,
@@ -92,7 +92,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
                         height: 3,
                         width: 120,
                         child: done && restoring
-                            ? const LinearProgressIndicator(
+                            ? LinearProgressIndicator(
                                 color: AppColors.accentBright,
                                 backgroundColor: AppColors.trackOnDark,
                               )
@@ -225,7 +225,7 @@ class _LightSweep extends StatelessWidget {
       shaderCallback: (rect) => LinearGradient(
         begin: const Alignment(-1, -0.6),
         end: const Alignment(1, 0.6),
-        colors: const [AppColors.highlightClear, AppColors.highlight, AppColors.highlightClear],
+        colors: [AppColors.highlightClear, AppColors.highlight, AppColors.highlightClear],
         stops: [s(c - 0.14), s(c), s(c + 0.14)],
       ).createShader(rect),
       child: child,
@@ -353,9 +353,8 @@ class _Title extends StatelessWidget {
             offset: Offset(0, 14 * (1 - title)),
             child: ShaderMask(
               blendMode: BlendMode.srcIn,
-              shaderCallback: (rect) => const LinearGradient(
-                colors: [AppColors.white, AppColors.mint],
-              ).createShader(rect),
+              shaderCallback: (rect) =>
+                  LinearGradient(colors: [AppColors.white, AppColors.mint]).createShader(rect),
               child: Text(
                 AppConfig.appName,
                 style: AppTextStyles.brandTitle.copyWith(

@@ -23,6 +23,8 @@ class FieldServiceApp extends ConsumerWidget {
       title: AppConfig.appName,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
+      // A fade would leave some icons in the old colour after a theme change.
+      themeAnimationStyle: AnimationStyle.noAnimation,
       routerConfig: router,
     );
   }

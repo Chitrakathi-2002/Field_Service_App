@@ -8,7 +8,7 @@ import 'app_text_styles.dart';
 /// Wires the design tokens into every Material component the app uses, so a plain
 /// `TextFormField`, `AlertDialog` or `Chip` already looks like the rest of the product.
 ///
-/// Light theme only for v1: field staff work outdoors, where a light, high-contrast UI reads
+/// Light themes only: field staff work outdoors, where a light, high-contrast UI reads
 /// better. Every colour goes through [AppColors], so a dark theme can be added later.
 abstract final class AppTheme {
   static OutlineInputBorder _inputBorder(Color color, [double width = 1]) => OutlineInputBorder(
@@ -47,7 +47,7 @@ abstract final class AppTheme {
         bodyColor: AppColors.textDark,
         displayColor: AppColors.textPrimary,
       ),
-      appBarTheme: const AppBarTheme(
+      appBarTheme: AppBarTheme(
         backgroundColor: AppColors.primaryDark,
         foregroundColor: AppColors.textLight,
         elevation: 0,
@@ -55,7 +55,7 @@ abstract final class AppTheme {
         centerTitle: true,
         titleTextStyle: AppTextStyles.appBarTitle,
       ),
-      cardTheme: const CardThemeData(
+      cardTheme: CardThemeData(
         color: AppColors.surface,
         surfaceTintColor: AppColors.transparent,
         elevation: 0,
@@ -73,19 +73,19 @@ abstract final class AppTheme {
         contentTextStyle: AppTextStyles.body,
         insetPadding: const EdgeInsets.all(AppSpacing.xxl),
       ),
-      datePickerTheme: const DatePickerThemeData(
+      datePickerTheme: DatePickerThemeData(
         backgroundColor: AppColors.surface,
         surfaceTintColor: AppColors.transparent,
         headerBackgroundColor: AppColors.primary,
         headerForegroundColor: AppColors.white,
         shape: RoundedRectangleBorder(borderRadius: AppRadius.lgAll),
       ),
-      timePickerTheme: const TimePickerThemeData(
+      timePickerTheme: TimePickerThemeData(
         backgroundColor: AppColors.surface,
         dialBackgroundColor: AppColors.surfaceAlt,
         shape: RoundedRectangleBorder(borderRadius: AppRadius.lgAll),
       ),
-      bottomSheetTheme: const BottomSheetThemeData(
+      bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: AppColors.surface,
         surfaceTintColor: AppColors.transparent,
         modalBackgroundColor: AppColors.surface,
@@ -144,7 +144,7 @@ abstract final class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.primary,
-          side: const BorderSide(color: AppColors.border),
+          side: BorderSide(color: AppColors.border),
           minimumSize: buttonMinSize,
           shape: buttonShape,
           textStyle: AppTextStyles.buttonText,
@@ -158,7 +158,7 @@ abstract final class AppTheme {
         ),
       ),
       iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(shape: buttonShape)),
-      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: AppColors.accent,
         foregroundColor: AppColors.white,
         elevation: 2,
@@ -171,7 +171,7 @@ abstract final class AppTheme {
         selectedColor: AppColors.accentLight,
         checkmarkColor: AppColors.accentDark,
         labelStyle: AppTextStyles.label,
-        side: const BorderSide(color: AppColors.borderLight),
+        side: BorderSide(color: AppColors.borderLight),
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.pillAll),
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
       ),
@@ -204,8 +204,8 @@ abstract final class AppTheme {
         labelStyle: AppTextStyles.titleSmall,
         unselectedLabelStyle: AppTextStyles.titleSmall.copyWith(fontWeight: FontWeight.w500),
       ),
-      dividerTheme: const DividerThemeData(color: AppColors.borderLight, thickness: 1, space: 1),
-      listTileTheme: const ListTileThemeData(
+      dividerTheme: DividerThemeData(color: AppColors.borderLight, thickness: 1, space: 1),
+      listTileTheme: ListTileThemeData(
         iconColor: AppColors.textSecondary,
         shape: RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
       ),
@@ -216,21 +216,18 @@ abstract final class AppTheme {
         ),
         trackOutlineColor: WidgetStateProperty.all(AppColors.transparent),
       ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(
+      progressIndicatorTheme: ProgressIndicatorThemeData(
         color: AppColors.accent,
         linearTrackColor: AppColors.borderLight,
       ),
-      popupMenuTheme: const PopupMenuThemeData(
+      popupMenuTheme: PopupMenuThemeData(
         color: AppColors.surface,
         surfaceTintColor: AppColors.transparent,
         elevation: 4,
         shape: RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
       ),
       tooltipTheme: TooltipThemeData(
-        decoration: const BoxDecoration(
-          color: AppColors.primaryDark,
-          borderRadius: AppRadius.smAll,
-        ),
+        decoration: BoxDecoration(color: AppColors.primaryDark, borderRadius: AppRadius.smAll),
         textStyle: AppTextStyles.caption.copyWith(color: AppColors.textLight),
       ),
     );

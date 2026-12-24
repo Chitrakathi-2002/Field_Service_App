@@ -24,7 +24,7 @@ class CustomerPickerField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Customer', style: AppTextStyles.inputLabel),
+        Text('Customer', style: AppTextStyles.inputLabel),
         const SizedBox(height: AppSpacing.sm),
         FormField<CustomerModel>(
           initialValue: value,
@@ -45,7 +45,7 @@ class CustomerPickerField extends StatelessWidget {
               child: InputDecorator(
                 decoration: InputDecoration(
                   errorText: field.errorText,
-                  suffixIcon: const Icon(Icons.search, color: AppColors.textSecondary),
+                  suffixIcon: Icon(Icons.search, color: AppColors.textSecondary),
                 ),
                 child: Text(
                   field.value?.companyName ?? 'Choose a customer',

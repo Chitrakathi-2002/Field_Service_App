@@ -12,7 +12,7 @@ class FsInfoRow extends StatelessWidget {
   final double iconSize;
   final String title;
   final String? subtitle;
-  final TextStyle subtitleStyle;
+  final TextStyle? subtitleStyle;
 
   /// Space between the title and the subtitle.
   final double gap;
@@ -28,7 +28,7 @@ class FsInfoRow extends StatelessWidget {
     this.iconSize = 40,
     required this.title,
     this.subtitle,
-    this.subtitleStyle = AppTextStyles.bodySecondary,
+    this.subtitleStyle,
     this.gap = 0,
     this.alignTop = false,
     this.trailing,
@@ -48,7 +48,7 @@ class FsInfoRow extends StatelessWidget {
               Text(title, style: AppTextStyles.titleSmall),
               if (subtitle != null) ...[
                 if (gap > 0) SizedBox(height: gap),
-                Text(subtitle!, style: subtitleStyle),
+                Text(subtitle!, style: subtitleStyle ?? AppTextStyles.bodySecondary),
               ],
             ],
           ),

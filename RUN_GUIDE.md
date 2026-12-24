@@ -51,7 +51,7 @@ You will see the **FIELD SERVICE** login screen on the emulator.
 ---
 
 ### B. Google Chrome (Web)
-The shared `.env` supplies `API_BASE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `APP_ENV`:
+The shared `.env` supplies `API_BASE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `APP_ENV`. An optional `APP_THEME` (`v1`, `v2`) picks the colour theme:
 
 ```powershell
 .\tool\run_flutter.ps1 run -d chrome --web-port 8080

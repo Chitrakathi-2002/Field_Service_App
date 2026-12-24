@@ -80,7 +80,7 @@ class FsMapPin extends StatelessWidget {
         color: tone.foreground,
         shape: BoxShape.circle,
         border: Border.all(color: AppColors.white, width: 2),
-        boxShadow: const [BoxShadow(color: AppColors.shadowStrong, blurRadius: 4)],
+        boxShadow: [BoxShadow(color: AppColors.shadowStrong, blurRadius: 4)],
       ),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.xs),

@@ -66,7 +66,7 @@ Future<void> showInvoiceDetails(BuildContext context, InvoiceModel invoice) {
             const Divider(height: AppSpacing.lg),
             Row(
               children: [
-                const Expanded(child: Text('Total', style: AppTextStyles.titleSmall)),
+                Expanded(child: Text('Total', style: AppTextStyles.titleSmall)),
                 Text(formatInr(invoice.totalAmount), style: AppTextStyles.amount),
               ],
             ),
@@ -224,7 +224,7 @@ class _NewInvoiceDialogState extends ConsumerState<NewInvoiceDialog> {
           children: [
             CustomerPickerField(value: _customer, onChanged: (c) => setState(() => _customer = c)),
             const SizedBox(height: AppSpacing.md),
-            const Text('Invoice date', style: AppTextStyles.inputLabel),
+            Text('Invoice date', style: AppTextStyles.inputLabel),
             const SizedBox(height: AppSpacing.sm),
             Align(
               alignment: Alignment.centerLeft,
@@ -239,7 +239,7 @@ class _NewInvoiceDialogState extends ConsumerState<NewInvoiceDialog> {
               skipLoadingOnRefresh: true,
               loading: () => const [FsLoader()],
               error: (_, _) => [
-                const Text("Couldn't load products.", style: AppTextStyles.bodySecondary),
+                Text("Couldn't load products.", style: AppTextStyles.bodySecondary),
                 TextButton(
                   onPressed: () => ref.invalidate(productsProvider),
                   child: const Text('Try again'),
@@ -260,15 +260,12 @@ class _NewInvoiceDialogState extends ConsumerState<NewInvoiceDialog> {
             const Divider(height: AppSpacing.xxl),
             Row(
               children: [
-                const Expanded(child: Text('Total', style: AppTextStyles.titleSmall)),
+                Expanded(child: Text('Total', style: AppTextStyles.titleSmall)),
                 Text(formatInr(total), style: AppTextStyles.amount),
               ],
             ),
             const SizedBox(height: AppSpacing.xs),
-            const Text(
-              'Payment is due 30 days after the invoice date.',
-              style: AppTextStyles.caption,
-            ),
+            Text('Payment is due 30 days after the invoice date.', style: AppTextStyles.caption),
           ],
         ),
       ),

@@ -189,7 +189,7 @@ class FsFilterDropdown<T> extends StatelessWidget {
           style: AppTextStyles.inputText,
           dropdownColor: AppColors.surface,
           borderRadius: AppRadius.mdAll,
-          icon: const Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.textSecondary),
+          icon: Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.textSecondary),
         ),
       ),
     );
