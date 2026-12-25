@@ -1,0 +1,83 @@
+# Bring back an earlier version of the web app in production. Only by hand: Actions > Rollback.
+# It publishes the files that were saved with that release; nothing is built again. The approval
+# of the production environment is still needed.
+#
+# An installed Android app cannot be rolled back: Android refuses an older version number. Undo
+# the change on main and release a new version instead.
+name: Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Earlier version, for example v1.1.0
+        type: string
+        required: true
+      reason:
+        description: Why? Shown in the report
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash               # also stops when a command inside a pipe fails
+
+# A group of its own: a release that still waits for its approval must not hold up a rollback.
+concurrency:
+  group: rollback
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    name: Web app back to ${{ inputs.version }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: ${{ vars.WEB_URL }}
+    permissions:
+      contents: read
+      id-token: write         # to sign in to Google without a stored key
+    env:
+      VERSION: ${{ inputs.version }}
+      REASON: ${{ inputs.reason }}
+      WEB_URL: ${{ vars.WEB_URL }}
+      FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+    steps:
+      - name: The request makes sense
+        run: |
+          [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::Start this workflow from the main branch."; exit 1; }
+          [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Give a version like v1.1.0."; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Get the files of that release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$VERSION" --repo "$GITHUB_REPOSITORY" --pattern web.tar.gz
+          mkdir -p build/web
+          tar -xzf web.tar.gz -C build/web
+          test -f build/web/index.html
+      - uses: ./.github/actions/setup-firebase
+        with:
+          identity_provider: ${{ vars.GCP_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+      - name: Publish them again
+        run: firebase deploy --only hosting --project "$FIREBASE_PROJECT_ID" --message "Rollback to $VERSION" --non-interactive
+      - name: Check the web app from outside
+        run: bash tool/ci/verify_web.sh "$WEB_URL" build/web
+      - name: Report
+        if: always()
+        env:
+          RESULT: ${{ job.status }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          {
+            echo "### Rollback of the web app to $VERSION: $RESULT"
+            echo "- Reason: $REASON"
+            echo "- Started by: $ACTOR"
+          } >> "$GITHUB_STEP_SUMMARY"

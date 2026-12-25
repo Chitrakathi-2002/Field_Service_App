@@ -1,0 +1,122 @@
+# Builds the web app and the signed APK for one environment. staging.yml and production.yml call it.
+#
+# Flutter writes the settings (--dart-define) into the program while building. That is why every
+# environment needs a build of its own, and why nothing secret may be passed here: anyone can
+# read these values in the finished app.
+name: Build
+
+on:
+  workflow_call:
+    inputs:
+      app_env:
+        description: staging or production
+        type: string
+        required: true
+      ref:
+        description: Commit to build
+        type: string
+        required: true
+      version:
+        description: Version name without v, for example 1.2.0 (empty = the one in pubspec.yaml)
+        type: string
+        default: ""
+      api_base_url:
+        description: Public address of the API, for example https://api.example.com/api/v1
+        type: string
+        required: true
+      map_tile_url:
+        type: string
+        default: ""
+      google_services_json:
+        description: Content of google-services.json (Firebase calls this configuration, not a secret)
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash               # also stops when a command inside a pipe fails
+
+env:
+  APP_ENV: ${{ inputs.app_env }}
+  API_BASE_URL: ${{ inputs.api_base_url }}
+  MAP_TILE_URL: ${{ inputs.map_tile_url }}
+  VERSION: ${{ inputs.version }}
+
+jobs:
+  web:
+    name: Web app
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0      # the build number is the number of commits
+          persist-credentials: false
+      - uses: ./.github/actions/setup-flutter
+      - name: Build
+        run: bash tool/ci/build.sh web
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-${{ inputs.app_env }}
+          path: build/web
+          if-no-files-found: error
+          retention-days: 30
+
+  apk:
+    name: Signed APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    environment: android-signing      # holds the signing key; allows only the main branch
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup-flutter
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+      - name: Signing key and Firebase configuration
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          GOOGLE_SERVICES_JSON: ${{ inputs.google_services_json }}
+        run: |
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            [ -n "${!name}" ] || { echo "::error::Secret ANDROID_$name is missing (Settings > Environments > android-signing)"; exit 1; }
+          done
+          umask 077
+          base64 -d <<< "$KEYSTORE_BASE64" > "$RUNNER_TEMP/release.jks"
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+            "$RUNNER_TEMP/release.jks" "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > android/key.properties
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            jq -e .project_info <<< "$GOOGLE_SERVICES_JSON" > /dev/null
+            printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+          else
+            echo "::warning::No google-services.json for $APP_ENV: push notifications stay off in this APK."
+          fi
+      - name: Build
+        run: bash tool/ci/build.sh apk
+      - name: It is signed with the release key
+        run: |
+          apksigner="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)"
+          "$apksigner" verify --print-certs build/app/outputs/flutter-apk/app-release.apk | tee certificate.txt
+          ! grep -q 'CN=Android Debug' certificate.txt || { echo "::error::The APK is signed with the debug key"; exit 1; }
+      - name: Remove the signing key
+        if: always()
+        run: rm -f android/key.properties "$RUNNER_TEMP/release.jks"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apk-${{ inputs.app_env }}
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 30

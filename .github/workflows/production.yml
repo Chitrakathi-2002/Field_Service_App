@@ -1,0 +1,127 @@
+# Release to production. Only by hand: Actions > Production > Run workflow.
+# Order: checks > production builds > a person approves > web app and APK are published > tag.
+# The files that wait for the approval are exactly the files that are published after it.
+name: Production
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: New version, for example v1.2.0
+        type: string
+        required: true
+      commit:
+        description: Full commit id that passed staging (empty = the newest commit of main)
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash               # also stops when a command inside a pipe fails
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    name: May this be released?
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      deployments: read
+    outputs:
+      commit: ${{ steps.check.outputs.commit }}
+      number: ${{ steps.check.outputs.number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          COMMIT: ${{ inputs.commit || github.sha }}
+        run: |
+          stop() { echo "::error::$1"; exit 1; }
+          api="repos/$GITHUB_REPOSITORY"
+
+          [ "$GITHUB_REF" = refs/heads/main ] || stop "Start this workflow from the main branch."
+          [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || stop "The version must look like v1.2.0."
+          ! git rev-parse -q --verify "refs/tags/$VERSION" > /dev/null || stop "$VERSION was already released."
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || stop "Give the full commit id (40 characters)."
+          git merge-base --is-ancestor "$COMMIT" HEAD || stop "This commit is not on main."
+
+          # GitHub creates an unknown environment by itself, without any protection. Without this
+          # check, a forgotten setting would turn into a release that nobody approved.
+          reviewers="$(gh api "$api/environments/production" --jq '[.protection_rules[]? | select(.type == "required_reviewers") | .reviewers[]] | length' 2> /dev/null || echo 0)"
+          [ "$reviewers" -gt 0 ] 2> /dev/null || stop "The environment 'production' has no required reviewer (Settings > Environments)."
+
+          # The commit must have gone through staging completely.
+          runs="$(gh api "$api/actions/workflows/staging.yml/runs?head_sha=$COMMIT&status=success" --jq .total_count)"
+          [ "$runs" -gt 0 ] || stop "Staging has not finished successfully for $COMMIT."
+          deployments="$(gh api "$api/deployments?environment=staging&sha=$COMMIT" --jq length)"
+          [ "$deployments" -gt 0 ] || stop "$COMMIT was never installed on staging."
+
+          echo "commit=$COMMIT" >> "$GITHUB_OUTPUT"
+          echo "number=${VERSION#v}" >> "$GITHUB_OUTPUT"
+          last="$(git describe --tags --abbrev=0 --match 'v*' "$COMMIT" 2> /dev/null || true)"
+          {
+            echo "### $VERSION, waiting for approval"
+            echo "Commit \`$COMMIT\`. Changes since ${last:-the beginning}:"
+            echo
+            git log --no-merges -n 50 --format='- %s (%h)' "${last:+$last..}$COMMIT"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    name: Build
+    needs: preflight
+    uses: ./.github/workflows/build.yml
+    secrets: inherit          # lets the called workflow read the secrets of "android-signing"
+    with:
+      app_env: production
+      ref: ${{ needs.preflight.outputs.commit }}
+      version: ${{ needs.preflight.outputs.number }}
+      api_base_url: ${{ vars.PRODUCTION_API_BASE_URL }}
+      map_tile_url: ${{ vars.MAP_TILE_URL }}
+      google_services_json: ${{ vars.PRODUCTION_GOOGLE_SERVICES_JSON }}
+
+  deploy:
+    name: Production
+    needs: [preflight, build]
+    uses: ./.github/workflows/deploy.yml
+    permissions:
+      contents: read
+      id-token: write
+    with:
+      environment: production
+      ref: ${{ needs.preflight.outputs.commit }}
+      notes: Version ${{ inputs.version }}
+
+  release:
+    name: Version tag and release notes
+    needs: [preflight, deploy]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web-production
+          path: web
+      - name: Create the release, with the web build for a later rollback
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          COMMIT: ${{ needs.preflight.outputs.commit }}
+        run: |
+          tar -czf web.tar.gz -C web .
+          gh release create "$VERSION" web.tar.gz --repo "$GITHUB_REPOSITORY" --target "$COMMIT" \
+            --title "$VERSION" --generate-notes

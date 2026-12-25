@@ -1,0 +1,91 @@
+# Publishes a finished build: the web app to Firebase Hosting and the APK to Firebase App
+# Distribution. Not started by itself: staging.yml and production.yml call it.
+name: Deploy
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: staging or production; also the name of the build (web-..., apk-...)
+        type: string
+        required: true
+      ref:
+        description: Commit that was built
+        type: string
+        required: true
+      notes:
+        description: Release notes for the testers
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash               # also stops when a command inside a pipe fails
+
+jobs:
+  deploy:
+    name: Publish on ${{ inputs.environment }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # With required reviewers on the environment, the job waits here for the approval. Its
+    # variables, and the Google account that trusts this environment, are out of reach until then.
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ vars.WEB_URL }}
+    permissions:
+      contents: read
+      id-token: write         # to sign in to Google without a stored key
+    env:
+      ENVIRONMENT: ${{ inputs.environment }}
+      NOTES: ${{ inputs.notes }}
+      WEB_URL: ${{ vars.WEB_URL }}
+      FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+      FIREBASE_ANDROID_APP_ID: ${{ vars.FIREBASE_ANDROID_APP_ID }}
+      TESTER_GROUPS: ${{ vars.TESTER_GROUPS }}
+      GCP_IDENTITY_PROVIDER: ${{ vars.GCP_IDENTITY_PROVIDER }}
+      GCP_SERVICE_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT }}
+    steps:
+      - name: Settings are complete
+        run: |
+          for name in WEB_URL FIREBASE_PROJECT_ID FIREBASE_ANDROID_APP_ID TESTER_GROUPS GCP_IDENTITY_PROVIDER GCP_SERVICE_ACCOUNT; do
+            [ -n "${!name}" ] || { echo "::error::Variable $name is missing (Settings > Environments > $ENVIRONMENT)"; exit 1; }
+          done
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web-${{ inputs.environment }}
+          path: build/web
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: apk-${{ inputs.environment }}
+          path: build/apk
+      - uses: ./.github/actions/setup-firebase
+        with:
+          identity_provider: ${{ vars.GCP_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+      - name: Web app to Firebase Hosting
+        run: firebase deploy --only hosting --project "$FIREBASE_PROJECT_ID" --message "$NOTES" --non-interactive
+      - name: Check the web app from outside
+        run: bash tool/ci/verify_web.sh "$WEB_URL" build/web
+      - name: APK to the testers
+        run: |
+          firebase appdistribution:distribute build/apk/app-release.apk --project "$FIREBASE_PROJECT_ID" \
+            --app "$FIREBASE_ANDROID_APP_ID" --groups "$TESTER_GROUPS" --release-notes "$NOTES" --non-interactive
+      - name: Report
+        if: always()
+        env:
+          RESULT: ${{ job.status }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          {
+            echo "### Publishing on $ENVIRONMENT: $RESULT"
+            echo "- Web app: $WEB_URL"
+            echo "- APK: Firebase App Distribution, groups \`$TESTER_GROUPS\`"
+            echo "- Started by: $ACTOR"
+          } >> "$GITHUB_STEP_SUMMARY"

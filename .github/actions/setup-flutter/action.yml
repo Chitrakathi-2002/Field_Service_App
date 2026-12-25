@@ -1,0 +1,16 @@
+# Flutter with the packages of pubspec.lock. The one place that says which Flutter version CI uses.
+name: Set up Flutter
+description: Install the pinned Flutter version and the locked packages
+
+runs:
+  using: composite
+  steps:
+    - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+      with:
+        channel: stable
+        flutter-version: 3.44.1     # change it together with the version on the developers' PCs
+        cache: true
+        pub-cache: true
+    - name: Packages, exactly as in pubspec.lock
+      shell: bash
+      run: flutter pub get --enforce-lockfile

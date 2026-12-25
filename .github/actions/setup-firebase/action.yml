@@ -1,0 +1,28 @@
+# The Firebase command line tool, signed in with a short-lived Google identity. No key is stored
+# anywhere: Google trusts this repository and environment (Workload Identity Federation).
+# The job needs "permissions: id-token: write" and a checkout before this step.
+name: Set up Firebase
+description: Install the pinned Firebase CLI and sign in without a key
+
+inputs:
+  identity_provider:
+    description: projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>
+    required: true
+  service_account:
+    description: Address of the Google service account that may publish
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: "24"
+    - name: Firebase CLI
+      shell: bash
+      run: npm install --global --no-fund --no-audit firebase-tools@16.0.1
+    - name: Sign in to Google
+      uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+      with:
+        workload_identity_provider: ${{ inputs.identity_provider }}
+        service_account: ${{ inputs.service_account }}

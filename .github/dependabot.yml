@@ -1,0 +1,16 @@
+# Weekly update proposals as pull requests. Each one goes through CI like any other change.
+version: 2
+updates:
+  # Keeps the pinned commit ids of the actions, and the version in the comment, up to date.
+  - package-ecosystem: github-actions
+    directories: ["/", "/.github/actions/*"]
+    schedule: { interval: weekly, day: monday }
+    groups:
+      actions: { patterns: ["*"] }
+
+  - package-ecosystem: pub
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 5
+    groups:
+      packages: { patterns: ["*"], update-types: [minor, patch] }

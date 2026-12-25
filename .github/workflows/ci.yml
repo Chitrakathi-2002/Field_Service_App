@@ -1,0 +1,136 @@
+# Checks every pull request. staging.yml runs the same checks again on main before it deploys.
+# Needs no secrets, so it is safe for pull requests from forks.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:          # by hand, for a branch that has no pull request yet
+  workflow_call:              # from staging.yml, which builds the web app and the APK itself
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash               # also stops when a command inside a pipe fails
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  analyze:
+    name: Format and analyze
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      android: ${{ steps.changed.outputs.android }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2      # HEAD^1 is main: the difference is what this pull request changes
+          persist-credentials: false
+      - uses: ./.github/actions/setup-flutter
+      - id: changed
+        name: What changed
+        run: |
+          if git diff --name-only HEAD^1 | grep -qE '^(android/|pubspec\.|\.github/)'; then
+            echo "android=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Format of the changed Dart files (100 characters per line)
+        # Some older files do not follow the format yet, so only files that are touched are checked.
+        run: |
+          mapfile -t files < <(git diff --name-only --diff-filter=ACMR HEAD^1 -- '*.dart')
+          [ "${#files[@]}" -eq 0 ] || dart format --line-length 100 --output none --set-exit-if-changed "${files[@]}" || {
+            echo "::error::Run: dart format -l 100 <the files above>"
+            exit 1
+          }
+      - run: flutter analyze --no-pub
+
+  test:
+    name: Unit and widget tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-flutter
+      - name: All tests except the screenshots
+        run: |
+          mapfile -t files < <(find test -name '*_test.dart' -not -path 'test/goldens/*' | sort)
+          flutter test --no-pub --coverage "${files[@]}"
+      - name: Coverage
+        run: |
+          awk -F: '/^LF:/ {total += $2} /^LH:/ {hit += $2} END {printf "### Tests\nLine coverage: %.1f %% (%d of %d)\n", 100 * hit / total, hit, total}' \
+            coverage/lcov.info >> "$GITHUB_STEP_SUMMARY"
+
+  screenshots:
+    name: Screenshots (information only)
+    # The reference pictures in test/goldens were made on Windows, and fonts are drawn a little
+    # differently on every system. That is why this job runs on Windows, and does not block.
+    runs-on: windows-2025
+    timeout-minutes: 25
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-flutter
+      - run: flutter test --no-pub test/goldens
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: screenshot-differences
+          path: test/goldens/failures/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  web:
+    name: Web build
+    if: github.event_name != 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-flutter
+      - run: flutter build web --release --no-pub --dart-define=APP_ENV=ci --dart-define=API_BASE_URL=https://api.invalid/api/v1
+
+  apk:
+    name: Android build
+    # About ten minutes, so on a pull request only when it changes the Android side.
+    needs: analyze
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && needs.analyze.outputs.android == 'true')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-flutter
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+      - name: Release build, signed with the debug key (only to see that it builds)
+        run: flutter build apk --release --no-pub --dart-define=APP_ENV=ci --dart-define=API_BASE_URL=https://api.invalid/api/v1
+
+  # The one check that branch protection asks for. Jobs can be added above without changing it.
+  ci-ok:
+    name: ci-ok
+    if: always()
+    needs: [analyze, test, web, apk]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Every required job must have succeeded (the builds may be skipped)
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$RESULTS"
+          jq -e '.analyze.result == "success" and .test.result == "success"
+                 and all(.[]; .result == "success" or .result == "skipped")' <<< "$RESULTS" > /dev/null

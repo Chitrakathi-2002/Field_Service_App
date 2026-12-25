@@ -1,0 +1,46 @@
+# After every merge to main: all checks, builds for staging, web app to Firebase Hosting, APK to
+# the testers. Building and publishing start only when the repository variable STAGING_ENABLED is
+# "true", so main stays green until Firebase is set up.
+name: Staging
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging
+  cancel-in-progress: false   # never stop a deployment halfway; the newest merge waits its turn
+
+jobs:
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    name: Build
+    needs: ci
+    if: vars.STAGING_ENABLED == 'true' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/build.yml
+    secrets: inherit          # lets the called workflow read the secrets of "android-signing"
+    with:
+      app_env: staging
+      ref: ${{ github.sha }}
+      api_base_url: ${{ vars.STAGING_API_BASE_URL }}
+      map_tile_url: ${{ vars.MAP_TILE_URL }}
+      google_services_json: ${{ vars.STAGING_GOOGLE_SERVICES_JSON }}
+
+  deploy:
+    name: Staging
+    needs: build
+    uses: ./.github/workflows/deploy.yml
+    permissions:
+      contents: read
+      id-token: write
+    with:
+      environment: staging
+      ref: ${{ github.sha }}
+      notes: Staging, commit ${{ github.sha }}
