@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
@@ -12,6 +13,8 @@ import '../../../core/widgets/fs_page_parts.dart';
 import '../../../core/widgets/fs_pager.dart';
 import '../../../core/widgets/fs_state_views.dart';
 import '../../../core/widgets/main_shell_layout.dart';
+import '../../../routing/app_routes.dart';
+import '../../auth/application/auth_notifier.dart';
 import '../../auth/data/auth_models.dart';
 import '../data/team_repository.dart';
 
@@ -54,13 +57,15 @@ class MyTeamScreen extends ConsumerWidget {
   }
 }
 
-class _Team extends StatelessWidget {
+class _Team extends ConsumerWidget {
   final TeamDetail team;
 
   const _Team({required this.team});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final role = ref.watch(authProvider).value?.role ?? UserRole.fieldSalesExecutive;
+    final manages = role != UserRole.fieldSalesExecutive;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -111,6 +116,10 @@ class _Team extends StatelessWidget {
                   trailing: member.isActive
                       ? null
                       : const FsStatusBadge(label: 'Inactive', tone: FsTone.danger),
+                  // Work reports are about executives, and only managers see other people's.
+                  onTap: manages && member.role == UserRole.fieldSalesExecutive
+                      ? () => context.push(AppRoutes.workReportsFor(userId: member.id))
+                      : null,
                 ),
                 const SizedBox(height: AppSpacing.smPlus),
               ],

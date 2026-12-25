@@ -175,6 +175,161 @@ Map<String, dynamic> _target(String id, String metric, String owner, Map<String,
   ...more,
 };
 
+/// A saved work report of 21 Dec; [more] changes it.
+Map<String, dynamic> workReportJson([Map<String, dynamic> more = const {}]) => {
+  'id': 'w1',
+  'user_id': 'u-exec',
+  'user_name': 'Vikram Patil',
+  'team_id': 't1',
+  'team_name': 'Alpha',
+  'period_type': 'day',
+  'period_start': '2026-12-21',
+  'period_end': '2026-12-21',
+  'day_status': 'no_checkout',
+  'rating': 'needs_attention',
+  'reasons': [
+    {'code': 'no_check_out', 'text': 'Did not check out', 'serious': true},
+    {'code': 'follow_ups', 'text': '1 of 2 follow-ups not done', 'serious': false},
+  ],
+  'metrics': {
+    'working_day': true,
+    'check_in_at': '2026-12-21T09:28:00',
+    'check_out_at': null,
+    'note': null,
+    'duty_minutes': null,
+    'location_shared': true,
+    'distance_km': 42.6,
+    'visits': 3,
+    'expected_visits': 3,
+    'followups_due': 2,
+    'followups_due_done': 1,
+    'revenue_invoiced': 82500.0,
+    'collections': 45000.0,
+  },
+  'summary':
+      '3 visits (1 GPS verified), 1 new lead, ₹82,500 invoiced, ₹45,000 collected. '
+      '1 follow-up not done.',
+  'saved': true,
+  'live': false,
+  'locked': false,
+  'revision': 1,
+  'changed_at': '2026-12-22T01:45:00',
+  'reviewed_at': null,
+  'reviewed_by_name': null,
+  'review_note': null,
+  'changed_after_review': false,
+  ...more,
+};
+
+const _workReportDetails = {
+  'visits': [
+    {
+      'time': '10:05',
+      'customer': 'Apex Garments Pvt Ltd',
+      'purpose': 'Order follow-up',
+      'status': 'completed',
+      'gps': 'verified',
+      'distance_m': 20,
+      'minutes': 25,
+    },
+    {
+      'time': '11:20',
+      'customer': 'Sai Exports',
+      'purpose': 'Payment',
+      'status': 'completed',
+      'gps': 'outside_radius',
+      'distance_m': 1420,
+      'minutes': null,
+    },
+    {
+      'time': '15:00',
+      'customer': 'Metro Apparels',
+      'purpose': 'New shade card',
+      'status': 'pending',
+      'gps': 'customer_unlocated',
+      'distance_m': null,
+      'minutes': null,
+    },
+  ],
+  'customers': <Object>[],
+  'leads': [
+    {'company': 'Urban Threads', 'event': 'new', 'value': 250000.0},
+  ],
+  'invoices': [
+    {'number': 'INV-0001', 'customer': 'Apex Garments Pvt Ltd', 'amount': 82500.0},
+  ],
+  'payments': [
+    {
+      'time': '16:10',
+      'customer': 'Apex Garments Pvt Ltd',
+      'invoice': 'INV-0001',
+      'amount': 45000.0,
+      'counted': true,
+      'other_person': null,
+    },
+    {
+      'time': '16:30',
+      'customer': 'Sai Exports',
+      'invoice': 'INV-0002',
+      'amount': 5000.0,
+      'counted': false,
+      'other_person': 'Neha Pawar',
+    },
+  ],
+  'follow_ups': [
+    {
+      'due': '2026-12-21',
+      'time': '12:00',
+      'type': 'call',
+      'with': 'Apex Garments Pvt Ltd',
+      'objective': 'Confirm the order',
+      'done': true,
+    },
+    {
+      'due': '2026-12-21',
+      'time': '17:00',
+      'type': 'payment',
+      'with': 'Metro Apparels',
+      'objective': 'Collect the balance',
+      'done': false,
+    },
+  ],
+  'complaints': <Object>[],
+  'expenses': [
+    {'category': 'fuel', 'description': 'Petrol', 'amount': 300.0},
+  ],
+};
+
+/// The same person's report of today: live, not saved, no rating.
+final _workReportToday = workReportJson({
+  'id': null,
+  'period_start': '2026-12-22',
+  'period_end': '2026-12-22',
+  'day_status': 'on_duty',
+  'rating': null,
+  'reasons': <Object>[],
+  'metrics': {
+    'check_in_at': '2026-12-22T09:20:00',
+    'duty_minutes': 10,
+    'location_shared': true,
+    'distance_km': null,
+    'visits': 1,
+    'expected_visits': 3,
+    'followups_due': 0,
+    'followups_due_done': 0,
+    'revenue_invoiced': 0.0,
+    'collections': 0.0,
+  },
+  'summary': '1 visit (1 GPS verified).',
+  'saved': false,
+  'live': true,
+  'revision': 0,
+  'changed_at': null,
+  'details': {
+    'visits': [(_workReportDetails['visits']! as List).first],
+  },
+});
+
 /// Fixed answers per path. A list becomes a page with its total.
 final Map<String, Object?> _answers = {
   '/dashboard': {
@@ -496,6 +651,45 @@ final Map<String, Object?> _answers = {
   '/notifications/preferences': [
     {'category': 'leads', 'muted': true},
   ],
+  '/work-reports': [
+    workReportJson(),
+    workReportJson(const {
+      'id': 'w2',
+      'user_id': 'u-free',
+      'user_name': 'Neha Pawar',
+      'team_id': null,
+      'team_name': null,
+      'day_status': 'present',
+      'rating': 'good',
+      'reasons': <Object>[],
+      'metrics': {'check_in_at': '2026-12-21T09:20:00', 'check_out_at': '2026-12-21T18:41:00'},
+      'summary': '6 visits (6 GPS verified).',
+      'reviewed_at': '2026-12-22T09:00:00',
+    }),
+    workReportJson(const {
+      'id': 'w3',
+      'user_id': 'u3',
+      'user_name': 'Imran Shaikh',
+      'day_status': 'leave',
+      'rating': null,
+      'reasons': <Object>[],
+      'metrics': <String, Object?>{},
+      'summary': 'On leave.',
+    }),
+  ],
+  '/work-reports/summary': {
+    'date': '2026-12-21',
+    'live': false,
+    'saved': true,
+    'total': 3,
+    'by_status': {'on_duty': 0, 'present': 1, 'no_checkout': 1, 'leave': 1, 'no_record': 0},
+    'by_rating': {'good': 1, 'ok': 0, 'needs_attention': 1},
+    'reviewed': 1,
+    'visits': 9,
+    'collections': 45000.0,
+  },
+  '/work-reports/u-exec/day/2026-12-21': workReportJson(const {'details': _workReportDetails}),
+  '/work-reports/u-exec/day/2026-12-22': _workReportToday,
   '/audit': [
     _auditJson,
     {..._auditJson, 'id': 'a2', 'action': 'USER_REJECTED', 'actor_name': null, 'actor_role': null},
@@ -580,6 +774,9 @@ final _saved = {
 class FakeApi implements ApiClient {
   /// Every change sent, e.g. `POST /leads {"company_name":"Metro"}`.
   final changes = <String>[];
+
+  /// Every address read, with its parameters.
+  final reads = <String>[];
   final Map<String, Object?> answers;
 
   /// The next changes fail with this message.
@@ -599,6 +796,7 @@ class FakeApi implements ApiClient {
 
   @override
   Future<Map<String, dynamic>> get(String path, {Map<String, dynamic>? queryParameters}) async {
+    reads.add('$path ${jsonEncode(queryParameters ?? const {})}');
     if (path == '/users') {
       final users = queryParameters?['status'] == 'pending'
           ? [
@@ -608,6 +806,7 @@ class FakeApi implements ApiClient {
       return {'data': users};
     }
     final data = answers[path];
+    if (data is ApiException) throw data;
     return {
       'data': data ?? const <Object>[],
       if (path == '/notifications' && data is List) ...{'total': data.length, 'unread_count': 2},

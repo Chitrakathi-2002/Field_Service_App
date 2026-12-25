@@ -23,6 +23,7 @@ IconData _iconFor(String category) => switch (category) {
   'expenses' => Icons.request_quote_outlined,
   'invoices' => Icons.receipt_long_outlined,
   'alerts' => Icons.warning_amber_outlined,
+  'work_reports' => Icons.assignment_ind_outlined,
   _ => Icons.notifications_none,
 };
 

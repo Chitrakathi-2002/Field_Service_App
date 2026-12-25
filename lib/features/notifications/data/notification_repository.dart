@@ -51,6 +51,7 @@ const notificationCategoryLabels = {
   'expenses': 'Expense claims',
   'invoices': 'Overdue payments',
   'alerts': 'Performance alerts',
+  'work_reports': 'Work reports',
   'system': 'System',
 };
 

@@ -100,6 +100,7 @@ Field_Service_App/
 │       ├── invoices_payments/               # [Planned] Invoices, PDF download, payments & aging buckets
 │       ├── complaints/                      # [Planned] Complaint logging, media upload & resolution
 │       ├── reports/                         # [Planned] EOD reports, market intel, expense claims, analytics
+│       ├── work_reports/                    # Automatic daily report per executive: list, detail, remark
 │       ├── dealers/                         # [Planned] Dealer targets & achievements
 │       ├── notifications/                   # [Planned] Notification inbox & read-state sync
 │       └── profile/                         # [Planned] Profile view, change password, language & logout
