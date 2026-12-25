@@ -181,6 +181,21 @@ const _myReports = NavItem(
   route: AppRoutes.reports,
   section: _insights,
 );
+const _workReports = NavItem(
+  label: 'Work Reports',
+  icon: Icons.assignment_ind_outlined,
+  selectedIcon: Icons.assignment_ind,
+  route: AppRoutes.workReports,
+  section: _insights,
+);
+const _myWorkReport = NavItem(
+  label: 'My Work Report',
+  shortLabel: 'My Work',
+  icon: Icons.assignment_ind_outlined,
+  selectedIcon: Icons.assignment_ind,
+  route: AppRoutes.workReports,
+  section: _insights,
+);
 const _targets = NavItem(
   label: 'Targets',
   icon: Icons.flag_outlined,
@@ -262,6 +277,7 @@ List<NavItem> navItemsFor(UserRole role) => switch (role) {
     _expenses,
     _complaints,
     _myPerformance,
+    _myWorkReport,
     _myReports,
     _targets,
     _alerts,
@@ -279,6 +295,7 @@ List<NavItem> navItemsFor(UserRole role) => switch (role) {
     _payments,
     _complaints,
     _analytics,
+    _workReports,
     _reports,
     _targets,
     _alerts,
@@ -301,6 +318,7 @@ List<NavItem> navItemsFor(UserRole role) => switch (role) {
     _expenses,
     _complaints,
     _analytics,
+    _workReports,
     _reports,
     _targets,
     _alerts,

@@ -26,6 +26,7 @@ const _groupLabels = {
   'notifications': 'Notifications',
   'lead_score': 'Lead scoring',
   'alerts': 'Performance alerts',
+  'work_reports': 'Automatic work reports',
   'forecast': 'Forecasting',
   'audit': 'Audit trail',
 };

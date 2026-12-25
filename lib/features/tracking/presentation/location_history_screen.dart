@@ -14,6 +14,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/fs_badges.dart';
 import '../../../core/widgets/fs_card.dart';
 import '../../../core/widgets/fs_info_row.dart';
+import '../../../core/widgets/fs_loader.dart';
 import '../../../core/widgets/fs_map.dart';
 import '../../../core/widgets/fs_page_parts.dart';
 import '../../../core/widgets/fs_stat_tile.dart';
@@ -148,6 +149,8 @@ class _DayView extends ConsumerWidget {
     return FsAsyncView<DayHistory>(
       value: async,
       what: 'location history',
+      // The standard placeholder is a list, which cannot be drawn inside this scrolling page.
+      loading: const Padding(padding: EdgeInsets.all(AppSpacing.huge), child: FsLoader()),
       onRetry: () => ref.invalidate(dayHistoryProvider((userId, day))),
       data: (h) => _DayContent(history: h),
     );

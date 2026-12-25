@@ -101,6 +101,11 @@ class ApiEndpoints {
   static String reportFile(String key) => '/reports/$key';
   static String invoicePdf(String id) => '/invoices/$id/pdf';
 
+  static const String workReports = '/work-reports';
+  static const String workReportSummary = '/work-reports/summary';
+  static String workReport(String userId, String day) => '/work-reports/$userId/day/$day';
+  static String reviewWorkReport(String id) => '/work-reports/$id/review';
+
   static const String audit = '/audit';
   static const String auditActions = '/audit/actions';
   static const String auditExport = '/audit/export';

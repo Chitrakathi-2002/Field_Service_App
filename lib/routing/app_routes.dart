@@ -40,6 +40,16 @@ abstract final class AppRoutes {
   static const settings = '/admin/settings';
   static const duplicates = '/admin/duplicates';
 
+  static const workReports = '/work-reports';
+
+  /// One person's days (`/work-reports?user_id=..`), or everyone's reports of one day.
+  static String workReportsFor({String? userId, DateTime? day}) => Uri(
+    path: workReports,
+    queryParameters: {'user_id': ?userId, if (day != null) 'date': isoDate(day)},
+  ).toString();
+  static String workReport(String userId, DateTime day) =>
+      '$workReports/$userId/day/${isoDate(day)}';
+
   static const locationHistory = '/location-history';
 
   /// A person's route on a day (`/location-history?user_id=..&date=yyyy-mm-dd`).

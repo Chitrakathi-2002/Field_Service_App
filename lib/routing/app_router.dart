@@ -38,6 +38,8 @@ import '../features/tracking/presentation/live_map_screen.dart';
 import '../features/tracking/presentation/location_history_screen.dart';
 import '../features/visits/presentation/journey_plan_screen.dart';
 import '../features/visits/presentation/log_visit_screen.dart';
+import '../features/work_reports/presentation/work_report_detail_screen.dart';
+import '../features/work_reports/presentation/work_reports_screen.dart';
 import 'app_routes.dart';
 
 export 'app_routes.dart';
@@ -169,6 +171,28 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           userId: state.uri.queryParameters['user_id'],
           day: DateTime.tryParse(state.uri.queryParameters['date'] ?? ''),
         ),
+      ),
+      GoRoute(
+        path: AppRoutes.workReports,
+        builder: (_, state) => WorkReportsScreen(
+          // Another day or person is another page, also when the menu opens the plain list.
+          key: ValueKey(state.uri),
+          userId: state.uri.queryParameters['user_id'],
+          day: DateTime.tryParse(state.uri.queryParameters['date'] ?? ''),
+        ),
+        routes: [
+          GoRoute(
+            path: ':userId/day/:date',
+            redirect: (_, state) => DateTime.tryParse(state.pathParameters['date']!) == null
+                ? AppRoutes.workReports
+                : null,
+            builder: (_, state) => WorkReportDetailScreen(
+              key: ValueKey(state.uri),
+              userId: state.pathParameters['userId']!,
+              day: DateTime.parse(state.pathParameters['date']!),
+            ),
+          ),
+        ],
       ),
       GoRoute(path: AppRoutes.liveMap, builder: (_, _) => const LiveMapScreen()),
       GoRoute(path: AppRoutes.analytics, builder: (_, _) => const AnalyticsScreen()),

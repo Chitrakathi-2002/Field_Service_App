@@ -14,6 +14,7 @@ import '../../../core/time/clock.dart';
 import '../../../core/widgets/fs_avatar.dart';
 import '../../../core/widgets/fs_badges.dart';
 import '../../../core/widgets/fs_card.dart';
+import '../../../core/widgets/fs_info_row.dart';
 import '../../../core/widgets/fs_live_refresh.dart';
 import '../../../core/widgets/fs_loader.dart';
 import '../../../core/widgets/fs_page_parts.dart';
@@ -24,6 +25,7 @@ import '../../../routing/app_routes.dart';
 import '../../auth/application/auth_notifier.dart';
 import '../../auth/data/auth_models.dart';
 import '../../tracking/presentation/attendance_card.dart';
+import '../../work_reports/data/work_report_repository.dart';
 import '../application/dashboard_provider.dart';
 import '../data/dashboard_repository.dart';
 
@@ -43,9 +45,15 @@ class DashboardScreen extends ConsumerWidget {
     return MainShellLayout(
       maxContentWidth: ContentWidth.dashboard,
       body: FsLiveRefresh(
-        onRefresh: () => ref.invalidate(dashboardDataProvider),
+        onRefresh: () {
+          ref.invalidate(dashboardDataProvider);
+          ref.invalidate(workReportSummaryProvider);
+        },
         child: RefreshIndicator(
-          onRefresh: () => ref.refresh(dashboardDataProvider.future),
+          onRefresh: () {
+            ref.invalidate(workReportSummaryProvider);
+            return ref.refresh(dashboardDataProvider.future);
+          },
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: EdgeInsets.all(size.pagePadding),
@@ -56,6 +64,7 @@ class DashboardScreen extends ConsumerWidget {
                 const AttendanceCard(),
                 const SizedBox(height: AppSpacing.xl),
               ],
+              if (user.role != UserRole.fieldSalesExecutive) const _WorkReportsCard(),
               const FsSectionHeader('Overview'),
               dashAsync.when(
                 skipLoadingOnRefresh: true,
@@ -169,6 +178,35 @@ class _WelcomeBanner extends ConsumerWidget {
               ],
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// How the last finished day went, for those who look at the reports. Not there until the first
+/// reports exist, and the dashboard works without it.
+class _WorkReportsCard extends ConsumerWidget {
+  const _WorkReportsCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final summary = ref.watch(workReportSummaryProvider((day: null, teamId: null))).value;
+    final day = summary?.day;
+    if (summary == null || day == null) return const SizedBox.shrink();
+    final attention = summary.withRating('needs_attention');
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+      child: FsCard(
+        onTap: () => context.push(AppRoutes.workReportsFor(day: day)),
+        child: FsInfoRow(
+          icon: Icons.assignment_ind_outlined,
+          tone: attention > 0 ? FsTone.warning : FsTone.success,
+          title: 'Work reports for ${DateFormats.dayMonth.format(day)}',
+          subtitle:
+              '${summary.total} ${summary.total == 1 ? 'executive' : 'executives'}, '
+              '${attention == 0 ? 'all fine' : '$attention ${attention == 1 ? 'needs' : 'need'} attention'}',
+          trailing: Icon(Icons.chevron_right, color: AppColors.textHint, size: AppIconSize.md),
+        ),
       ),
     );
   }

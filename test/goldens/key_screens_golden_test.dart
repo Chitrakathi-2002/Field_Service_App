@@ -25,6 +25,7 @@ import 'package:field_service_app/features/dashboard/data/dashboard_repository.d
 import 'package:field_service_app/features/leads/data/lead_repository.dart';
 import 'package:field_service_app/features/notifications/data/notification_repository.dart';
 import 'package:field_service_app/features/tracking/data/tracking_repository.dart';
+import 'package:field_service_app/features/work_reports/data/work_report_repository.dart';
 import 'package:field_service_app/routing/app_router.dart';
 
 /// Loads every font in the app's FontManifest (Inter, Material Icons) so goldens show real
@@ -200,6 +201,9 @@ Future<void> _pumpScreen(
         themeChoiceProvider.overrideWithValue(false),
         dashboardDataProvider.overrideWith(
           (ref) async => _dashboardFor(user?.role ?? UserRole.fieldSalesExecutive),
+        ),
+        workReportSummaryProvider.overrideWith(
+          (ref, _) async => WorkReportSummary.fromJson(const {}),
         ),
         customersListProvider.overrideWith(
           (ref, _) async => PagedList(customers, customers.length),
