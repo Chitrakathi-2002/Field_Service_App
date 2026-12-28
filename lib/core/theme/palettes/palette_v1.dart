@@ -30,6 +30,9 @@ const AppPalette paletteV1 = AppPalette(
   surface: Color(0xFFFFFFFF),
   surfaceAlt: Color(0xFFF8FAFC),
   skeleton: Color(0xFFE8EEF3),
+  brandSurface: Color(0xFF0E214D),
+  heroSurface: Color(0xFF0E214D),
+  usesGradients: true,
 
   // Text
   textPrimary: Color(0xFF0E214D),

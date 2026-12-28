@@ -28,6 +28,9 @@ class AppPalette {
   final Color surface;
   final Color surfaceAlt;
   final Color skeleton;
+  final Color brandSurface;
+  final Color heroSurface;
+  final bool usesGradients;
 
   // Text
   final Color textPrimary;
@@ -97,6 +100,9 @@ class AppPalette {
     required this.surface,
     required this.surfaceAlt,
     required this.skeleton,
+    required this.brandSurface,
+    required this.heroSurface,
+    required this.usesGradients,
     required this.textPrimary,
     required this.textDark,
     required this.textSecondary,
@@ -156,6 +162,9 @@ class AppPalette {
     Color? surface,
     Color? surfaceAlt,
     Color? skeleton,
+    Color? brandSurface,
+    Color? heroSurface,
+    bool? usesGradients,
     Color? textPrimary,
     Color? textDark,
     Color? textSecondary,
@@ -212,6 +221,9 @@ class AppPalette {
     surface: surface ?? this.surface,
     surfaceAlt: surfaceAlt ?? this.surfaceAlt,
     skeleton: skeleton ?? this.skeleton,
+    brandSurface: brandSurface ?? this.brandSurface,
+    heroSurface: heroSurface ?? this.heroSurface,
+    usesGradients: usesGradients ?? this.usesGradients,
     textPrimary: textPrimary ?? this.textPrimary,
     textDark: textDark ?? this.textDark,
     textSecondary: textSecondary ?? this.textSecondary,
@@ -261,16 +273,44 @@ class AppPalette {
   Color get accentTint18 => accent.withValues(alpha: 0.18);
   Color get infoTint35 => info.withValues(alpha: 0.35);
 
-  /// Gradients are used sparingly: brand surfaces only.
-  LinearGradient get primaryGradient => LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [primaryDark, primary, teal],
-  );
+  /// Gradients are used sparingly: brand surfaces only, and disabled when [usesGradients] is false.
+  LinearGradient? get primaryGradient => usesGradients
+      ? LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [primaryDark, primary, teal],
+        )
+      : null;
 
-  LinearGradient get growthGradient => LinearGradient(
-    begin: Alignment.centerLeft,
-    end: Alignment.centerRight,
-    colors: [primary, teal, accent],
-  );
+  LinearGradient? get growthGradient => usesGradients
+      ? LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [primary, teal, accent],
+        )
+      : null;
+
+  RadialGradient? get splashBackgroundGradient => usesGradients
+      ? RadialGradient(
+          center: const Alignment(0, -0.25),
+          radius: 1.15,
+          colors: [splashGlow, primary, primaryDark],
+          stops: const [0, 0.45, 1],
+        )
+      : null;
+
+  LinearGradient? get splashTitleGradient =>
+      usesGradients ? LinearGradient(colors: [white, mint]) : null;
+
+  LinearGradient? splashSweepGradient(double progress) {
+    if (!usesGradients) return null;
+    final c = -0.25 + progress * 1.5;
+    double s(double v) => v.clamp(0.0, 1.0);
+    return LinearGradient(
+      begin: const Alignment(-1, -0.6),
+      end: const Alignment(1, 0.6),
+      colors: [highlightClear, highlight, highlightClear],
+      stops: [s(c - 0.14), s(c), s(c + 0.14)],
+    );
+  }
 }

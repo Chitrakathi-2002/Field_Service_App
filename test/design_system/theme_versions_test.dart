@@ -30,6 +30,8 @@ const _v1 = {
   'surface': 0xFFFFFFFF,
   'surfaceAlt': 0xFFF8FAFC,
   'skeleton': 0xFFE8EEF3,
+  'brandSurface': 0xFF0E214D,
+  'heroSurface': 0xFF0E214D,
   'textPrimary': 0xFF0E214D,
   'textDark': 0xFF1E293B,
   'textSecondary': 0xFF64748B,
@@ -70,8 +72,19 @@ const _v1 = {
   'highlightClear': 0x00FFFFFF,
 };
 
+Color _over(Color fg, Color bg) {
+  if (fg.a >= 1.0) return fg;
+  final a = fg.a;
+  return Color.from(
+    alpha: 1.0,
+    red: fg.r * a + bg.r * (1.0 - a),
+    green: fg.g * a + bg.g * (1.0 - a),
+    blue: fg.b * a + bg.b * (1.0 - a),
+  );
+}
+
 double contrast(Color a, Color b) {
-  final (x, y) = (a.computeLuminance(), b.computeLuminance());
+  final (x, y) = (_over(a, b).computeLuminance(), b.computeLuminance());
   return (max(x, y) + 0.05) / (min(x, y) + 0.05);
 }
 
@@ -82,6 +95,11 @@ Map<String, (Color, Color)> pairsOf(AppPalette p) => {
   'app bar text': (p.textLight, p.primaryDark),
   'text on navy': (p.textLight, p.primary),
   'selected menu item': (p.accentBright, p.primaryDark),
+  'banner title': (p.textLight, p.heroSurface),
+  'banner muted text': (p.textOnDarkMuted, p.heroSurface),
+  'login subtitle': (p.textOnDarkMuted, p.brandSurface),
+  'link on dark': (p.accentBright, p.brandSurface),
+  'link on card': (p.accentDark, p.surface),
   'title on a card': (p.textPrimary, p.surface),
   'text on a card': (p.textDark, p.surface),
   'small text on a card': (p.textSecondary, p.surface),
@@ -103,6 +121,7 @@ void main() {
       _v1,
       reason: 'V1 is released. Put a changed colour in a later palette.',
     );
+    expect(paletteV1.usesGradients, isTrue);
   });
 
   test('a new version changes only the colours it names', () {
@@ -115,7 +134,7 @@ void main() {
   test('gradients and see-through shades follow the version', () {
     const orange = Color(0xFFEA580C);
     final p = paletteV1.copyWith(accent: orange);
-    expect(p.growthGradient.colors.last, orange);
+    expect(p.growthGradient!.colors.last, orange);
     expect(p.accentTint16, orange.withValues(alpha: 0.16));
   });
 
@@ -128,12 +147,14 @@ void main() {
   });
 
   // 4.5:1 is the WCAG AA limit for text. V1 is below it in a few places and stays as it is;
-  // a later version may not be worse than V1 there.
+  // V2 and later must reach 4.5 everywhere.
   for (final version in AppThemeVersion.values) {
     test('${version.name} is readable', () {
       final v1 = pairsOf(paletteV1);
       pairsOf(version.palette).forEach((where, pair) {
-        final needed = min(4.5, contrast(v1[where]!.$1, v1[where]!.$2));
+        final needed = version == AppThemeVersion.v1
+            ? min(4.5, contrast(v1[where]!.$1, v1[where]!.$2))
+            : 4.5;
         expect(
           contrast(pair.$1, pair.$2),
           greaterThanOrEqualTo(needed - 0.01),

@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:field_service_app/app.dart';
 import 'package:field_service_app/core/theme/app_colors.dart';
 import 'package:field_service_app/core/theme/palettes/palette_v1.dart';
+import 'package:field_service_app/core/theme/palettes/palette_v2.dart';
 import 'package:field_service_app/core/theme/theme_controller.dart';
 import 'package:field_service_app/core/theme/theme_version.dart';
 
@@ -90,6 +91,40 @@ void main() {
 
         expect(_differentPixels(v1, switched), greaterThan(0), reason: 'nothing changed');
         expect(_differentPixels(switched, startedInOther), 0, reason: 'an old colour stayed');
+        expect(_differentPixels(back, v1), 0, reason: 'V1 did not come back exactly');
+      });
+    }
+  }
+
+  final v2Screens = [
+    ('welcome', null, '/welcome'),
+    ('login', null, '/login'),
+    ('dashboard of an executive', executive, '/dashboard'),
+    ('dashboard of an admin', admin, '/dashboard'),
+    ('customers', supervisor, '/customers'),
+    ('reports', admin, '/reports'),
+    ('profile', supervisor, '/profile'),
+  ];
+
+  for (final (kind, size) in [('phone', phone), ('desktop', desktop)]) {
+    for (final (name, user, route) in v2Screens) {
+      testWidgets('$name ($kind) switches cleanly to V2 and back', (tester) async {
+        AppColors.use(paletteV2);
+        await openApp(tester, size: size, user: user, route: route);
+        final startedInV2 = await _picture(tester);
+        await tester.pumpWidget(const SizedBox());
+
+        AppColors.use(paletteV1);
+        await openApp(tester, size: size, user: user, route: route);
+        final v1 = await _picture(tester);
+
+        showPalette(paletteV2);
+        final switched = await _picture(tester);
+        showPalette(paletteV1);
+        final back = await _picture(tester);
+
+        expect(_differentPixels(v1, switched), greaterThan(0), reason: 'nothing changed');
+        expect(_differentPixels(switched, startedInV2), 0, reason: 'an old colour stayed');
         expect(_differentPixels(back, v1), 0, reason: 'V1 did not come back exactly');
       });
     }

@@ -28,6 +28,11 @@ final _rules = [
     'copyWith an AppTextStyles style',
   ),
   _Rule(
+    'inline Gradient',
+    RegExp(r'(^|[^A-Za-z_])(Linear|Radial|Sweep)?Gradient\('),
+    'define gradients in AppPalette',
+  ),
+  _Rule(
     'direct SnackBar',
     RegExp(r'ScaffoldMessenger\.of\('),
     'use showFsSnackBar / showFsError',
@@ -79,12 +84,14 @@ void main() {
       'color: Colors.white,',
       'borderRadius: BorderRadius.circular(12),',
       "style: const TextStyle(fontSize: 12),",
+      'gradient: LinearGradient(colors: [AppColors.primary, AppColors.teal]),',
       'ScaffoldMessenger.of(context).showSnackBar(x);',
     ];
     const fine = [
       'color: AppColors.white,',
       'borderRadius: AppRadius.mdAll,',
       'style: AppTextStyles.body.copyWith(fontSize: 12),',
+      'gradient: AppColors.primaryGradient,',
       'borderRadius: BorderRadius.circular(size * 0.3),',
     ];
     for (var i = 0; i < _rules.length; i++) {
