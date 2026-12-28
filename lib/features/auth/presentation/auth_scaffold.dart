@@ -33,7 +33,10 @@ class AuthScaffold extends StatelessWidget {
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
         body: DecoratedBox(
-          decoration: BoxDecoration(gradient: AppColors.primaryGradient),
+          decoration: BoxDecoration(
+            color: AppColors.brandSurface,
+            gradient: AppColors.primaryGradient,
+          ),
           child: SafeArea(
             child: Stack(
               children: [

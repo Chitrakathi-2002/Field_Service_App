@@ -2,6 +2,6 @@
 <!-- Native launch background: brand navy, so the Flutter splash takes over without a white flash. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
-        <color android:color="#FF081533" />
+        <color android:color="#FF0F172A" />
     </item>
 </layer-list>

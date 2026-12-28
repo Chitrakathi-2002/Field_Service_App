@@ -37,6 +37,9 @@ abstract final class AppColors {
   static Color get surface => _palette.surface;
   static Color get surfaceAlt => _palette.surfaceAlt;
   static Color get skeleton => _palette.skeleton;
+  static Color get brandSurface => _palette.brandSurface;
+  static Color get heroSurface => _palette.heroSurface;
+  static bool get usesGradients => _palette.usesGradients;
 
   // Text
   static Color get textPrimary => _palette.textPrimary;
@@ -96,9 +99,13 @@ abstract final class AppColors {
   static Color get accentTint18 => _palette.accentTint18;
   static Color get infoTint35 => _palette.infoTint35;
 
-  // Gradients (used sparingly: brand surfaces only)
-  static LinearGradient get primaryGradient => _palette.primaryGradient;
-  static LinearGradient get growthGradient => _palette.growthGradient;
+  // Gradients (used sparingly: brand surfaces only; null when usesGradients is false)
+  static LinearGradient? get primaryGradient => _palette.primaryGradient;
+  static LinearGradient? get growthGradient => _palette.growthGradient;
+  static RadialGradient? get splashBackgroundGradient => _palette.splashBackgroundGradient;
+  static LinearGradient? get splashTitleGradient => _palette.splashTitleGradient;
+  static LinearGradient? splashSweepGradient(double progress) =>
+      _palette.splashSweepGradient(progress);
 }
 
 /// Semantic colour pairs for badges, icon tiles and banners. Pick by meaning, not by look.

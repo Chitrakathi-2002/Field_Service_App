@@ -121,6 +121,7 @@ class _WelcomeBanner extends ConsumerWidget {
         vertical: wide ? AppSpacing.lg + 2 : AppSpacing.mdPlus,
       ),
       decoration: BoxDecoration(
+        color: AppColors.heroSurface,
         gradient: AppColors.growthGradient,
         borderRadius: AppRadius.lgAll,
         boxShadow: AppShadows.medium,

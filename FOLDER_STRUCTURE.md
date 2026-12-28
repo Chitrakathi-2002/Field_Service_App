@@ -163,7 +163,8 @@ The backend reads the same `APP_THEME` for its PDF and Excel files (`app/reports
 3. A new version needs its palette file, a name in `AppThemeVersion`, and its line in `palette`.
 4. A colour that does not exist yet becomes a `required` field of `AppPalette`. In V1 give it the colour that place shows today.
 5. No `if (theme == v2)` in a widget: the difference belongs in the palette. Layout, fonts and shapes are shared by all versions.
-6. Colours are not `const`. Read them in `build`; do not keep one in a field.
+6. Gradients belong in `AppPalette` and are nullable (`usesGradients` turns them off for flat themes like V2). Screens supply both the flat surface colour (`brandSurface` / `heroSurface`) and the nullable gradient.
+7. Colours are not `const`. Read them in `build`; do not keep one in a field.
 
 **Change these together**
 

@@ -66,12 +66,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
         backgroundColor: AppColors.primaryDark,
         body: DecoratedBox(
           decoration: BoxDecoration(
-            gradient: RadialGradient(
-              center: Alignment(0, -0.25),
-              radius: 1.15,
-              colors: [AppColors.splashGlow, AppColors.primary, AppColors.primaryDark],
-              stops: [0, 0.45, 1],
-            ),
+            color: AppColors.brandSurface,
+            gradient: AppColors.splashBackgroundGradient,
           ),
           child: SizedBox.expand(
             child: AnimatedBuilder(
@@ -217,17 +213,11 @@ class _LightSweep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (progress <= 0 || progress >= 1) return child;
-    final c = -0.25 + progress * 1.5;
-    double s(double v) => v.clamp(0.0, 1.0);
+    final gradient = AppColors.splashSweepGradient(progress);
+    if (gradient == null || progress <= 0 || progress >= 1) return child;
     return ShaderMask(
       blendMode: BlendMode.srcATop,
-      shaderCallback: (rect) => LinearGradient(
-        begin: const Alignment(-1, -0.6),
-        end: const Alignment(1, 0.6),
-        colors: [AppColors.highlightClear, AppColors.highlight, AppColors.highlightClear],
-        stops: [s(c - 0.14), s(c), s(c + 0.14)],
-      ).createShader(rect),
+      shaderCallback: (rect) => gradient.createShader(rect),
       child: child,
     );
   }
@@ -345,24 +335,27 @@ class _Title extends StatelessWidget {
   Widget build(BuildContext context) {
     final title = _iv(t, 0.52, 0.80, Curves.easeOutCubic);
     final tagline = _iv(t, 0.68, 0.95, Curves.easeOut);
+    final titleGradient = AppColors.splashTitleGradient;
+    final titleText = Text(
+      AppConfig.appName,
+      style: AppTextStyles.brandTitle.copyWith(
+        fontSize: 28,
+        letterSpacing: 3 + 9 * (1 - title),
+      ),
+    );
     return Column(
       children: [
         Opacity(
           opacity: title,
           child: Transform.translate(
             offset: Offset(0, 14 * (1 - title)),
-            child: ShaderMask(
-              blendMode: BlendMode.srcIn,
-              shaderCallback: (rect) =>
-                  LinearGradient(colors: [AppColors.white, AppColors.mint]).createShader(rect),
-              child: Text(
-                AppConfig.appName,
-                style: AppTextStyles.brandTitle.copyWith(
-                  fontSize: 28,
-                  letterSpacing: 3 + 9 * (1 - title),
-                ),
-              ),
-            ),
+            child: titleGradient == null
+                ? titleText
+                : ShaderMask(
+                    blendMode: BlendMode.srcIn,
+                    shaderCallback: (rect) => titleGradient.createShader(rect),
+                    child: titleText,
+                  ),
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
