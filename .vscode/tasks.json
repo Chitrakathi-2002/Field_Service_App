@@ -1,0 +1,14 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      // -d: the phone on the USB cable, also when an emulator is running.
+      "label": "adb reverse",
+      "type": "process",
+      "command": "adb",
+      "args": ["-d", "reverse", "tcp:8000", "tcp:8000"],
+      "problemMatcher": [],
+      "presentation": { "reveal": "silent" }
+    }
+  ]
+}

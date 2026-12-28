@@ -44,3 +44,6 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Holds the IP address of your own PC; copy env/local_wifi.example.json
+/env/local_wifi.json

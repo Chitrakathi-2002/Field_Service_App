@@ -37,6 +37,8 @@ FastAPI Backend (Field_Service_API)
 
 ```text
 Field_Service_App/
+├── env/                                     # Public settings per device, for --dart-define-from-file (see RUN_GUIDE.md)
+├── web_dev_config.yaml                      # Fixed port of `flutter run -d chrome`
 ├── assets/
 │   ├── images/                              # [Planned] App logos & static illustrations
 │   └── lang/                                # [Planned] Localization JSONs (eng.json, hin.json)
@@ -150,7 +152,7 @@ Colour values are written only in `lib/core/theme/palettes/`. Screens use `AppCo
 | Where | How |
 |---|---|
 | Release | `AppThemeVersion.standard` in `theme_version.dart` |
-| Your PC | `APP_THEME=v2` in the workspace `.env`, then `tool/run_flutter.ps1` |
+| Your PC | `"APP_THEME": "v1"` in the `env/*.json` file you run with |
 | One build | `--dart-define=APP_THEME=v2` |
 | Compare while running | Profile > Theme, only when `APP_ENV` is `development` |
 

@@ -1,0 +1,30 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Chrome",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart",
+      "deviceId": "chrome",
+      "toolArgs": ["--dart-define-from-file=env/chrome.json"]
+    },
+    {
+      // Uses the device chosen in the status bar, so it works with any phone.
+      "name": "USB phone",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart",
+      "preLaunchTask": "adb reverse",
+      "toolArgs": ["--dart-define-from-file=env/local_usb.json"]
+    },
+    {
+      "name": "Emulator",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart",
+      "deviceId": "emulator-5554",
+      "toolArgs": ["--dart-define-from-file=env/emulator.json"]
+    }
+  ]
+}
