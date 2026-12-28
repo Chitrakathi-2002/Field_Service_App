@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:field_service_app/core/theme/app_colors.dart';
 import 'package:field_service_app/core/theme/palettes/app_palette.dart';
 import 'package:field_service_app/core/theme/palettes/palette_v1.dart';
+import 'package:field_service_app/core/theme/palettes/palette_v2.dart';
 import 'package:field_service_app/core/theme/theme_version.dart';
 
 import '../support/palette_colors.dart';
@@ -72,6 +73,67 @@ const _v1 = {
   'highlightClear': 0x00FFFFFF,
 };
 
+/// V2 as released. Put any future colour changes in V3.
+const _v2 = {
+  'primary': 0xFF1E293B,
+  'primaryDark': 0xFF0F172A,
+  'primaryLight': 0xFF334155,
+  'teal': 0xFF0F766E,
+  'tealLight': 0xFFCCFBF1,
+  'accent': 0xFF2563EB,
+  'accentBright': 0xFF60A5FA,
+  'accentDark': 0xFF1D4ED8,
+  'accentLight': 0xFFDBEAFE,
+  'white': 0xFFFFFFFF,
+  'black': 0xFF000000,
+  'transparent': 0x00000000,
+  'background': 0xFFF1F5F9,
+  'backgroundAlt': 0xFFE2E8F0,
+  'surface': 0xFFFFFFFF,
+  'surfaceAlt': 0xFFF8FAFC,
+  'skeleton': 0xFFE2E8F0,
+  'brandSurface': 0xFF0F172A,
+  'heroSurface': 0xFF1E3A8A,
+  'textPrimary': 0xFF1E293B,
+  'textDark': 0xFF1E293B,
+  'textSecondary': 0xFF475569,
+  'textLight': 0xFFFFFFFF,
+  'textHint': 0xFF64748B,
+  'textOnDarkMuted': 0xB3FFFFFF,
+  'border': 0xFFCBD5E1,
+  'borderLight': 0xFFE2E8F0,
+  'grey500': 0xFF64748B,
+  'success': 0xFF16A34A,
+  'successDark': 0xFF166534,
+  'successLight': 0xFFDCFCE7,
+  'warning': 0xFFF59E0B,
+  'warningDark': 0xFF92400E,
+  'warningLight': 0xFFFEF3C7,
+  'error': 0xFFB91C1C,
+  'errorDark': 0xFF991B1B,
+  'errorLight': 0xFFFEE2E2,
+  'errorOnDark': 0xFFFCA5A5,
+  'info': 0xFF6D28D9,
+  'infoLight': 0xFFEDE9FE,
+  'shadow': 0x0D0F172A,
+  'shadowStrong': 0x1A0F172A,
+  'scrim': 0x730F172A,
+  'surfaceOnDark': 0x14FFFFFF,
+  'hoverOnDark': 0x0FFFFFFF,
+  'borderOnDark': 0x29FFFFFF,
+  'chipOnDark': 0x2EFFFFFF,
+  'chipOnDarkShade': 0x2E000000,
+  'ringOnDark': 0x3DFFFFFF,
+  'trackOnDark': 0x22FFFFFF,
+  'splashGlow': 0xFF14456A,
+  'extrusionNear': 0xFF334155,
+  'extrusionFar': 0xFF020617,
+  'orbit': 0xFF93C5FD,
+  'mint': 0xFFBFF3E0,
+  'highlight': 0x8CFFFFFF,
+  'highlightClear': 0x00FFFFFF,
+};
+
 Color _over(Color fg, Color bg) {
   if (fg.a >= 1.0) return fg;
   final a = fg.a;
@@ -122,6 +184,15 @@ void main() {
       reason: 'V1 is released. Put a changed colour in a later palette.',
     );
     expect(paletteV1.usesGradients, isTrue);
+  });
+
+  test('V2 is locked', () {
+    expect(
+      colorsOf(paletteV2).map((name, color) => MapEntry(name, color.toARGB32())),
+      _v2,
+      reason: 'V2 is released. Put a changed colour in a later palette.',
+    );
+    expect(paletteV2.usesGradients, isFalse);
   });
 
   test('a new version changes only the colours it names', () {

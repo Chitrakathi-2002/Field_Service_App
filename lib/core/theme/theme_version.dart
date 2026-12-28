@@ -13,7 +13,7 @@ enum AppThemeVersion {
 
   /// The theme of a build that does not set the `APP_THEME` flag. Change this line to release
   /// the app in another theme, or to go back.
-  static const AppThemeVersion standard = v1;
+  static const AppThemeVersion standard = v2;
 
   AppPalette get palette => switch (this) {
     v1 => paletteV1,
