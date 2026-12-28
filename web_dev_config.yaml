@@ -1,0 +1,4 @@
+# Read by `flutter run -d chrome`. A fixed port keeps you signed in between runs. Not 8080: other
+# Docker projects often use it, and Chrome would then open theirs. For one run: --web-port 8095
+server:
+  port: 8090

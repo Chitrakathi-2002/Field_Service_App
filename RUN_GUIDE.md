@@ -2,7 +2,18 @@
 
 This guide explains how to run **FIELD SERVICE** (`Field_Service_App`) on **Android Emulator**, **Chrome (Web)**, **Windows Desktop**, and a **USB-Connected Physical Android Phone**, with **expected command outputs** and troubleshooting steps.
 
-> **Configuration:** Both apps read the workspace-root `.env`. The backend loads its server settings directly; `tool/run_flutter.ps1` passes only the Flutter API URL and Supabase public client settings into the app. Database credentials and backend secrets are never compiled into Flutter.
+> **Configuration:** The app gets its settings from a file in `env/`, chosen in the run command. The backend reads the workspace-root `.env`. Everything in `env/` ends up inside the app, so never put a password or secret there.
+>
+> | File | For |
+> |---|---|
+> | `env/chrome.json` | Chrome and Windows desktop |
+> | `env/local_usb.json` | A phone on a USB cable |
+> | `env/emulator.json` | Android emulator |
+> | `env/local_wifi.json` | A phone on the same Wi-Fi: your own copy of `env/local_wifi.example.json`, not in git |
+>
+> Run the commands from the `Field_Service_App` folder. After changing a file, stop the app and run it again; hot reload does not pick it up. Do not build a release from these files: they point to your own PC.
+>
+> In VS Code, open the `Field_Service_App` folder, choose **Chrome**, **USB phone** or **Emulator** under Run and Debug, and press F5. The older `tool/run_flutter.ps1` still works.
 
 ---
 
@@ -24,10 +35,8 @@ This guide explains how to run **FIELD SERVICE** (`Field_Service_App`) on **Andr
 
 ## 2. Running on Each Platform
 
-After signing in on any platform, open `/todos` to view the Supabase example. It reads the `name` column from the `todos` table, so that table and its read policy must be configured in Supabase.
-
 ### A. Android Emulator
-Android emulators reach the host at `10.0.2.2`; the shared `.env` defaults to `127.0.0.1` for web and desktop.
+Android emulators reach the PC at `10.0.2.2`, which is the address in `env/emulator.json`.
 
 1. List & launch an emulator:
    ```powershell
@@ -36,7 +45,7 @@ Android emulators reach the host at `10.0.2.2`; the shared `.env` defaults to `1
    ```
 2. Run the app:
    ```powershell
-   .\tool\run_flutter.ps1 --api-base-url http://10.0.2.2:8000/api/v1 run
+   flutter run -d emulator-5554 --dart-define-from-file=env/emulator.json
    ```
 **Expected Output (short):**
 ```text
@@ -51,10 +60,10 @@ You will see the **FIELD SERVICE** login screen on the emulator.
 ---
 
 ### B. Google Chrome (Web)
-The shared `.env` supplies `API_BASE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `APP_ENV`. An optional `APP_THEME` (`v1`, `v2`) picks the colour theme:
+`web_dev_config.yaml` fixes the port to 8090. For the links in password-reset emails to open the app, set `PUBLIC_APP_URL=http://localhost:8090` in the workspace `.env` and recreate the backend containers. To see another colour theme, add `--dart-define=APP_THEME=v1`.
 
 ```powershell
-.\tool\run_flutter.ps1 run -d chrome --web-port 8080
+flutter run -d chrome --dart-define-from-file=env/chrome.json
 ```
 **Expected Output (short):**
 ```text
@@ -62,15 +71,15 @@ Launching lib\main.dart on Chrome in debug mode...
 Waiting for connection from debug service on Chrome...
 Debug service listening on ws://127.0.0.1:...
 ```
-Chrome opens automatically at `http://localhost:8080` showing the **FIELD SERVICE** login screen.
+Chrome opens automatically at `http://localhost:8090` showing the **FIELD SERVICE** login screen.
 
-*(Alternative headless web server: `.\tool\run_flutter.ps1 run -d web-server --web-port 8080 --web-hostname 127.0.0.1` → open `http://127.0.0.1:8080` manually.)*
+*(To open the app in a browser yourself: `flutter run -d web-server --dart-define-from-file=env/chrome.json`, then `http://localhost:8090`.)*
 
 ---
 
 ### C. Windows Desktop
 ```powershell
-.\tool\run_flutter.ps1 run -d windows
+flutter run -d windows --dart-define-from-file=env/chrome.json
 ```
 **Expected Output (short):**
 ```text
@@ -104,10 +113,10 @@ The **FIELD SERVICE** desktop window opens automatically.
      ```powershell
      adb reverse tcp:8000 tcp:8000
      ```
-     **Expected Output:** `8000` (or empty exit code `0`).
+     **Expected Output:** `8000` (or empty exit code `0`). Repeat this after unplugging the cable or restarting the phone.
      Then run:
      ```powershell
-     .\tool\run_flutter.ps1 --api-base-url http://127.0.0.1:8000/api/v1 run -d <device_id>
+     flutter run -d <device_id> --dart-define-from-file=env/local_usb.json
      ```
      **Expected Output (short):**
      ```text
@@ -117,10 +126,11 @@ The **FIELD SERVICE** desktop window opens automatically.
 
    - **Method 2 — Same Wi-Fi / LAN IP:**
      1. Run `ipconfig` on your PC to get your IPv4 address (e.g., `192.168.1.25`).
-     2. Ensure `Field_Service_API` is started with `--host 0.0.0.0`.
-     3. Run:
+     2. Let the backend accept other devices: `API_BIND=0.0.0.0` in the workspace `.env` for Docker, or `--host 0.0.0.0` for uvicorn. Allow port `8000` in Windows Firewall.
+     3. Copy `env/local_wifi.example.json` to `env/local_wifi.json` and put your IP in it.
+     4. Run:
         ```powershell
-        .\tool\run_flutter.ps1 --api-base-url http://192.168.1.25:8000/api/v1 run -d <device_id>
+        flutter run -d <device_id> --dart-define-from-file=env/local_wifi.json
         ```
 
 ---
@@ -156,8 +166,10 @@ flutter test
 
 | Issue | Cause | Solution |
 |---|---|---|
-| `Network error` / `Connection refused` on **Android Emulator** | Backend not running, or host URL used instead of `10.0.2.2` | Start the API on port `8000` and pass `--api-base-url http://10.0.2.2:8000/api/v1` to `run_flutter.ps1` |
-| `XMLHttpRequest error` / CORS blocked in **Chrome** | Random web port or missing origin in backend `.env` | Always pass `--web-port 8080` and add `http://localhost:8080,http://127.0.0.1:8080` to the shared workspace `.env` `CORS_ORIGINS` |
+| `Network error` / `Connection refused` on **Android Emulator** | Backend not running, or the wrong env file | Start the API on port `8000` and use `env/emulator.json` |
+| `XMLHttpRequest error` / CORS blocked in **Chrome** | Backend not running, or its `APP_ENV` is not `development` | Open `http://127.0.0.1:8000/docs`; in development every `localhost` port is allowed |
+| Chrome shows another project, or port `8090` is in use | Another program uses the port | Add `--web-port 8095` |
+| More than one device in `adb` | An emulator runs next to the phone | `adb -d reverse tcp:8000 tcp:8000` picks the USB phone |
 | `Connection refused` on **USB Phone** | USB disconnected (clears `adb reverse`) or Windows Firewall blocked port `8000` | Re-run `adb reverse tcp:8000 tcp:8000` or allow TCP port `8000` in Windows Defender Firewall |
 | `adb` not recognized in PowerShell | Android `platform-tools` not in `PATH` | Run `$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe reverse tcp:8000 tcp:8000` |
 | `No devices found` for USB phone | Charge-only cable or USB debugging disabled | Use a data USB cable, set USB mode to **File Transfer (MTP)**, and accept the phone's RSA prompt |
